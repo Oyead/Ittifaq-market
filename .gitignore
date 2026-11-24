@@ -1,0 +1,9 @@
+TECH_STACK.md
+.env
+Database_Design.md
+
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
