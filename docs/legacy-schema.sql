@@ -1,3 +1,5 @@
+-- Historical reference only. Superseded by marketplace/migrations/.
+
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS users (
