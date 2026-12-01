@@ -35,7 +35,17 @@ class Payment(models.Model):
     status = models.TextField(choices=Status.choices, default=Status.PENDING)
     provider = models.TextField(null=True, blank=True)
     provider_ref = models.TextField(null=True, blank=True)
+    currency = models.CharField(max_length=3, default="USD")
+    idempotency_key = models.CharField(max_length=128, unique=True, null=True, blank=True)
+    refund_of = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="refunds",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "payments"

@@ -2,6 +2,12 @@ from django.db import models
 
 
 class Category(models.Model):
+    class RiskLevel(models.TextChoices):
+        LOW = "low", "Low"
+        STANDARD = "standard", "Standard"
+        HIGH = "high", "High"
+        RESTRICTED = "restricted", "Restricted"
+
     id = models.BigAutoField(primary_key=True)
     name = models.TextField()
     parent = models.ForeignKey(
@@ -13,6 +19,10 @@ class Category(models.Model):
         related_name="children",
         db_index=False,
     )
+    risk_level = models.CharField(
+        max_length=16, choices=RiskLevel.choices, default=RiskLevel.LOW
+    )
+    requires_preapproval = models.BooleanField(default=False)
 
     class Meta:
         db_table = "categories"

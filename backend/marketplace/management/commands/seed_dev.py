@@ -6,7 +6,18 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from marketplace.models import Category, Listing, Order, Payment, User
+from marketplace.models import (
+    AuditEvent,
+    Category,
+    Listing,
+    Order,
+    Payment,
+    PhoneOTP,
+    Role,
+    SellerProfile,
+    User,
+    grant_role,
+)
 
 
 class Command(BaseCommand):
@@ -53,6 +64,8 @@ class Command(BaseCommand):
         Order.objects.all().delete()
         Listing.objects.all().delete()
         Category.objects.all().delete()
+        PhoneOTP.objects.all().delete()
+        AuditEvent.objects.all().delete()
         User.objects.all().delete()
 
     def _create_users(self):
@@ -60,27 +73,37 @@ class Command(BaseCommand):
             ("layla@example.com", "+971501000001", "Layla Hassan", date(1992, 4, 12), "Dubai, UAE", True, "4.80", 23),
             ("omar@example.com", "+971501000002", "Omar Al-Farsi", date(1988, 9, 3), "Abu Dhabi, UAE", True, "4.60", 17),
             ("sara@example.com", "+966501000003", "Sara Mahmoud", date(1995, 1, 22), "Riyadh, Saudi Arabia", True, "4.90", 31),
-            ("khalid@example.com", "+974501000004", "Khalid Nasser", date(1990, 11, 5), "Doha, Qatar", False, "4.20", 8),
-            ("nour@example.com", "+202501000005", "Nour Ibrahim", date(1997, 6, 18), "Cairo, Egypt", True, "4.70", 14),
-            ("youssef@example.com", "+962501000006", "Youssef Saleh", date(1985, 3, 30), "Amman, Jordan", False, "3.90", 5),
+            ("khalid@example.com", "+97433123456", "Khalid Nasser", date(1990, 11, 5), "Doha, Qatar", False, "4.20", 8),
+            ("nour@example.com", "+201001234567", "Nour Ibrahim", date(1997, 6, 18), "Cairo, Egypt", True, "4.70", 14),
+            ("youssef@example.com", "+962791234567", "Youssef Saleh", date(1985, 3, 30), "Amman, Jordan", False, "3.90", 5),
         ]
-        return User.objects.bulk_create(
-            [
-                User(
-                    user_email=email,
-                    user_name=name,
-                    user_dob=dob,
-                    password_hash="dev-only-not-a-real-hash",
-                    picture_url=f"/media/avatars/{email.split('@')[0]}.jpg",
-                    phone=phone,
-                    location=location,
-                    is_verified=verified,
-                    rating_avg=Decimal(rating_avg),
-                    rating_count=rating_count,
-                )
-                for email, phone, name, dob, location, verified, rating_avg, rating_count in specs
-            ]
-        )
+        users = []
+        for email, phone, name, dob, location, verified, rating_avg, rating_count in specs:
+            user = User.objects.create_user(
+                phone=phone,
+                user_email=email,
+                user_name=name,
+                user_dob=dob,
+                picture_url=f"/media/avatars/{email.split('@')[0]}.jpg",
+                location=location,
+                is_verified=verified,
+                phone_verified_at=timezone.now() if verified else None,
+                rating_avg=Decimal(rating_avg),
+                rating_count=rating_count,
+            )
+            grant_role(user, Role.SELLER, reason="Seeded seller")
+            profile = user.seller_profile
+            profile.status = SellerProfile.Status.ACTIVE
+            profile.tier = (
+                SellerProfile.Tier.ESTABLISHED if verified else SellerProfile.Tier.VERIFIED
+            )
+            profile.active_listing_limit = SellerProfile.TIER_LIMITS[profile.tier]
+            profile.id_verified = verified
+            profile.address_verified = verified
+            profile.payout_verified = verified
+            profile.save()
+            users.append(user)
+        return users
 
     def _create_categories(self):
         root_names = [
@@ -93,7 +116,19 @@ class Command(BaseCommand):
             "Fashion",
             "Pets",
         ]
-        roots = Category.objects.bulk_create([Category(name=name) for name in root_names])
+        high_risk = {"Vehicles", "Property", "Electronics"}
+        roots = Category.objects.bulk_create(
+            [
+                Category(
+                    name=name,
+                    risk_level=(
+                        Category.RiskLevel.HIGH if name in high_risk else Category.RiskLevel.LOW
+                    ),
+                    requires_preapproval=name in {"Vehicles", "Property"},
+                )
+                for name in root_names
+            ]
+        )
         by_name = {category.name: category for category in roots}
 
         child_specs = [
@@ -143,6 +178,12 @@ class Command(BaseCommand):
                     description=description,
                     picture_url=f"/media/listings/{image}",
                     expires_at=now + timedelta(days=expires_in_days),
+                    moderation_status=(
+                        Listing.ModerationStatus.AUTO_APPROVED
+                        if status == "active"
+                        else Listing.ModerationStatus.PENDING_REVIEW
+                    ),
+                    published_at=now if status == "active" else None,
                 )
                 for seller_index, category_name, price, status, condition, location, description, image, expires_in_days in specs
             ]

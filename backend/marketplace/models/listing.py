@@ -18,6 +18,12 @@ class Listing(models.Model):
         USED = "used", "Used"
         REFURBISHED = "refurbished", "Refurbished"
 
+    class ModerationStatus(models.TextChoices):
+        AUTO_APPROVED = "auto_approved", "Auto approved"
+        PENDING_REVIEW = "pending_review", "Pending review"
+        HELD = "held", "Held"
+        REJECTED = "rejected", "Rejected"
+
     listing_id = models.BigAutoField(primary_key=True)
     price = models.DecimalField(max_digits=12, decimal_places=2)
     category = models.ForeignKey(
@@ -41,6 +47,22 @@ class Listing(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     expires_at = models.DateTimeField(null=True, blank=True)
+    moderation_status = models.CharField(
+        max_length=20,
+        choices=ModerationStatus.choices,
+        default=ModerationStatus.PENDING_REVIEW,
+    )
+    risk_score = models.PositiveSmallIntegerField(default=0)
+    hold_reason = models.TextField(blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    moderated_by = models.ForeignKey(
+        "marketplace.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="moderated_listings",
+    )
+    moderated_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "listings"
@@ -65,4 +87,8 @@ class Listing(models.Model):
                 fields=["status", "-created_at"], name="idx_listings_status_created_at"
             ),
             models.Index(fields=["expires_at"], name="idx_listings_expires_at"),
+            models.Index(
+                fields=["moderation_status", "-created_at"],
+                name="idx_listings_moderation_date",
+            ),
         ]
