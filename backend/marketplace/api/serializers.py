@@ -147,6 +147,13 @@ class OrderSerializer(serializers.ModelSerializer):
             "cancelled_at",
             "fulfillment_method",
         ]
+        read_only_fields = fields
+
+
+class OrderCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Order
+        fields = ["listing", "location", "fulfillment_method"]
 
 
 class PaymentSerializer(serializers.ModelSerializer):

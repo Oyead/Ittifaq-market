@@ -147,3 +147,69 @@ class ListingCrudTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data["results"]), 1)
 
+
+class OrderTests(APITestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Furniture")
+        self.seller = make_user("+971501000004", "Seller")
+        self.buyer = make_user("+971501000005", "Buyer")
+        self.other = make_user("+971501000006", "Other")
+        self.listing = Listing.objects.create(
+            price="100.00",
+            category=self.category,
+            seller=self.seller,
+            status=Listing.Status.ACTIVE,
+        )
+
+    def test_buyer_creates_order_with_server_side_price(self):
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.post(
+            reverse("order-list"),
+            {"listing": self.listing.listing_id, "fulfillment_method": "pickup"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        order = Order.objects.get()
+        self.assertEqual(order.buyer, self.buyer)
+        self.assertEqual(order.seller, self.seller)
+        self.assertEqual(str(order.price), "100.00")
+
+    def test_seller_cannot_buy_own_listing(self):
+        self.client.force_authenticate(user=self.seller)
+        response = self.client.post(
+            reverse("order-list"), {"listing": self.listing.listing_id}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_buyer_cannot_read_another_buyers_order(self):
+        order = Order.objects.create(
+            listing=self.listing,
+            price=self.listing.price,
+            seller=self.seller,
+            buyer=self.buyer,
+        )
+        self.client.force_authenticate(user=self.other)
+        response = self.client.get(reverse("order-detail", args=[order.order_id]))
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_order_status_transitions(self):
+        order = Order.objects.create(
+            listing=self.listing,
+            price=self.listing.price,
+            seller=self.seller,
+            buyer=self.buyer,
+            status=Order.Status.PAID,
+        )
+        self.client.force_authenticate(user=self.seller)
+        response = self.client.post(reverse("order-fulfill", args=[order.order_id]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.FULFILLED)
+
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.post(reverse("order-complete", args=[order.order_id]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        order.refresh_from_db()
+        self.assertEqual(order.status, Order.Status.COMPLETED)
+
+

@@ -39,6 +39,7 @@ from .serializers import (
     ListingModerationSerializer,
     ListingSerializer,
     ListingWriteSerializer,
+    OrderCreateSerializer,
     OrderSerializer,
     PaymentSerializer,
     UserPublicSerializer,
@@ -179,12 +180,79 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
             status=status.HTTP_201_CREATED,
         )
 
-class OrderViewSet(ReadOnlyModelViewSet):
-    queryset = Order.objects.select_related("listing", "seller", "buyer").order_by(
-        "order_id"
-    )
-    serializer_class = OrderSerializer
+    @action(detail=True, methods=["post"], permission_classes=[CanModerateListing])
+    def moderate(self, request, pk=None):
+        listing = self.get_object()
+        serializer = self.get_serializer(listing, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(moderated_by=request.user, moderated_at=timezone.now())
+        AuditEvent.objects.create(
+            actor=request.user,
+            action="listing.moderate",
+            target_type="listing",
+            target_id=str(listing.pk),
+            metadata=serializer.validated_data,
+        )
+        return Response(ListingSerializer(listing, context={"request": request}).data)
 
+
+class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
+    serializer_class = OrderSerializer
+    http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
+    write_scope = "order_write"
+
+    def get_queryset(self):
+        queryset = Order.objects.select_related("listing", "seller", "buyer")
+        user = self.request.user
+        if not user.is_authenticated:
+            return queryset.none()
+        if user.has_any_role(*STAFF_ROLES):
+            return queryset.order_by("order_id")
+        return queryset.filter(
+            Q(buyer=user) | Q(seller=user)
+        ).distinct().order_by("order_id")
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return OrderCreateSerializer
+        return OrderSerializer
+
+    def get_permissions(self):
+        if self.action == "create":
+            return [IsVerifiedUser()]
+        if self.action in ("cancel", "complete"):
+            return [IsAuthenticated(), IsOrderBuyer()]
+        if self.action == "fulfill":
+            return [IsAuthenticated(), IsOrderSeller()]
+        if self.action == "refund":
+            return [CanRefundPayment()]
+        return [IsAuthenticated(), IsOrderParticipant()]
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        listing = Listing.objects.select_for_update().get(
+            pk=serializer.validated_data["listing"].pk
+        )
+        if listing.status != Listing.Status.ACTIVE:
+            raise drf_serializers.ValidationError("Listing is not available")
+        if listing.seller_id == self.request.user.pk:
+            raise drf_serializers.ValidationError("You cannot buy your own listing")
+        serializer.save(
+            buyer=self.request.user,
+            seller=listing.seller,
+            price=listing.price,
+            status=Order.Status.PENDING,
+        )
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        order = self.get_object()
+        if order.status not in (Order.Status.PENDING, Order.Status.PAID):
+            return Response({"detail": "Order cannot be cancelled"}, status=400)
+        order.status = Order.Status.CANCELLED
+        order.cancelled_at = timezone.now()
+        order.save(update_fields=["status", "cancelled_at", "updated_at"])
+        return Response(self.get_serializer(order).data)
 
 class PaymentViewSet(ReadOnlyModelViewSet):
     queryset = Payment.objects.select_related("order").order_by("id")
