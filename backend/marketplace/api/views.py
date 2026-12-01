@@ -308,4 +308,11 @@ class PaymentViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
 
     def get_permissions(self):
         return [IsAuthenticated(), CanViewPayment()]
+
+
+class UserViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
+    queryset = User.objects.filter(is_active=True).order_by("user_id")
     serializer_class = UserPublicSerializer
+
+    def get_permissions(self):
+        return [IsAuthenticated()]
