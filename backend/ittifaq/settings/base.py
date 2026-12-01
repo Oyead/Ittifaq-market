@@ -83,9 +83,30 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 REST_FRAMEWORK = {
-    "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticatedOrReadOnly",
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "marketplace.auth.authentication.JWTAuthentication",
+        "marketplace.auth.authentication.VersionedSessionAuthentication",
     ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": os.environ.get("THROTTLE_ANON", "120/min"),
+        "user": os.environ.get("THROTTLE_USER", "1000/day"),
+        "public_read": "120/min",
+        "listing_write": "20/min",
+        "order_write": "20/min",
+        "payment_read": "60/min",
+        "auth": "10/min",
+        "otp": "5/min",
+        "refresh": os.environ.get("THROTTLE_REFRESH", "60/min"),
+    },
+    "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 20,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
@@ -137,3 +158,27 @@ CORS_ALLOWED_ORIGINS = [
 ]
 CORS_ALLOW_CREDENTIALS = True
 DEFAULT_PHONE_REGION = os.environ.get("DEFAULT_PHONE_REGION", "AE")
+
+JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "RS256")
+JWT_ISSUER = os.environ.get("JWT_ISSUER", "ittifaq")
+JWT_AUDIENCE = os.environ.get("JWT_AUDIENCE", "ittifaq-api")
+JWT_ACCESS_TTL_SECONDS = int(os.environ.get("JWT_ACCESS_TTL_SECONDS", "900"))
+JWT_REFRESH_TTL_SECONDS = int(os.environ.get("JWT_REFRESH_TTL_SECONDS", "1209600"))
+JWT_REFRESH_ABSOLUTE_TTL_SECONDS = int(
+    os.environ.get("JWT_REFRESH_ABSOLUTE_TTL_SECONDS", "2592000")
+)
+JWT_REFRESH_GRACE_SECONDS = int(os.environ.get("JWT_REFRESH_GRACE_SECONDS", "15"))
+JWT_LEEWAY_SECONDS = int(os.environ.get("JWT_LEEWAY_SECONDS", "30"))
+JWT_KEYS_DIR = os.environ.get("JWT_KEYS_DIR", str(BASE_DIR / "keys"))
+JWT_ALLOW_EPHEMERAL_KEYS = (
+    os.environ.get("JWT_ALLOW_EPHEMERAL_KEYS", "1" if DEBUG else "0") == "1"
+)
+JWT_CHECK_REVOCATION = os.environ.get("JWT_CHECK_REVOCATION", "1") == "1"
+
+REFRESH_COOKIE_NAME = os.environ.get("REFRESH_COOKIE_NAME", "ittifaq_refresh")
+REFRESH_COOKIE_PATH = os.environ.get("REFRESH_COOKIE_PATH", "/api/v1/auth")
+REFRESH_COOKIE_SAMESITE = os.environ.get("REFRESH_COOKIE_SAMESITE", "Lax")
+REFRESH_COOKIE_SECURE = (
+    os.environ.get("REFRESH_COOKIE_SECURE", "0" if DEBUG else "1") == "1"
+)
+
