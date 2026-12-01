@@ -306,6 +306,6 @@ class PaymentViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
             Q(order__buyer=user) | Q(order__seller=user)
         ).distinct().order_by("id")
 
-class UserViewSet(ReadOnlyModelViewSet):
-    queryset = User.objects.order_by("user_id")
+    def get_permissions(self):
+        return [IsAuthenticated(), CanViewPayment()]
     serializer_class = UserPublicSerializer
