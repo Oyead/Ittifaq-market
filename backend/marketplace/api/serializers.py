@@ -19,6 +19,46 @@ class UserPublicSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class UserSelfSerializer(serializers.ModelSerializer):
+    roles = serializers.SerializerMethodField()
+    seller_tier = serializers.CharField(source="seller_profile.tier", read_only=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "user_id",
+            "phone",
+            "user_email",
+            "user_name",
+            "user_dob",
+            "picture_url",
+            "location",
+            "is_verified",
+            "phone_verified_at",
+            "email_verified_at",
+            "rating_avg",
+            "rating_count",
+            "created_at",
+            "roles",
+            "seller_tier",
+        ]
+        read_only_fields = [
+            "user_id",
+            "phone",
+            "is_verified",
+            "phone_verified_at",
+            "email_verified_at",
+            "rating_avg",
+            "rating_count",
+            "created_at",
+            "roles",
+            "seller_tier",
+        ]
+
+    def get_roles(self, obj):
+        return sorted(obj.roles)
+
+
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category

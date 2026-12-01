@@ -1,3 +1,4 @@
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .views import (
@@ -9,10 +10,13 @@ from .views import (
 )
 
 router = DefaultRouter()
-router.register("categories", CategoryViewSet)
-router.register("listings", ListingViewSet)
-router.register("orders", OrderViewSet)
-router.register("payments", PaymentViewSet)
-router.register("users", UserViewSet)
+router.register("categories", CategoryViewSet, basename="category")
+router.register("listings", ListingViewSet, basename="listing")
+router.register("orders", OrderViewSet, basename="order")
+router.register("payments", PaymentViewSet, basename="payment")
+router.register("users", UserViewSet, basename="user")
 
-urlpatterns = router.urls
+urlpatterns = [
+    path("auth/", include("marketplace.api.auth_urls")),
+    *router.urls,
+]

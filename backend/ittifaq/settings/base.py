@@ -182,3 +182,11 @@ REFRESH_COOKIE_SECURE = (
     os.environ.get("REFRESH_COOKIE_SECURE", "0" if DEBUG else "1") == "1"
 )
 
+TEXTBEE_API_KEY = os.environ.get("TEXTBEE_API_KEY", "")
+TEXTBEE_DEVICE_ID = os.environ.get("TEXTBEE_DEVICE_ID", "")
+TEXTBEE_BASE_URL = os.environ.get(
+    "TEXTBEE_BASE_URL", "https://api.textbee.dev/api/v1"
+)
+OTP_TTL_SECONDS = int(os.environ.get("OTP_TTL_SECONDS", "300"))
+OTP_MAX_ATTEMPTS = int(os.environ.get("OTP_MAX_ATTEMPTS", "5"))
+OTP_DEV_REVEAL = DEBUG
