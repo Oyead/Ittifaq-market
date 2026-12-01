@@ -1,27 +1,55 @@
-from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from marketplace.models import Category, Listing, User
+from marketplace.models import (
+    Category,
+    Listing,
+    Order,
+    Payment,
+    Role,
+    SellerProfile,
+    User,
+    grant_role,
+)
+
+
+def make_user(phone, name, verified=True):
+    user = User.objects.create_user(phone=phone, user_name=name)
+    if verified:
+        user.phone_verified_at = timezone.now()
+        user.save(update_fields=["phone_verified_at"])
+    return user
 
 
 class ApiSmokeTests(APITestCase):
-    def test_categories_endpoint(self):
+    def setUp(self):
+        self.user = make_user("+971501000001", "Test User")
+
+    def test_categories_endpoint_is_public(self):
         Category.objects.create(name="Electronics")
         response = self.client.get(reverse("category-list"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["results"][0]["name"], "Electronics")
 
-    def test_users_endpoint_hides_password_hash(self):
-        User.objects.create(
-            user_email="test@example.com",
-            user_name="Test User",
-            password_hash="secret",
-        )
+    def test_users_endpoint_hides_sensitive_fields(self):
+        self.client.force_authenticate(user=self.user)
         response = self.client.get(reverse("user-list"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertNotIn("password_hash", response.data["results"][0])
+        result = response.data["results"][0]
+        for field in ("password", "password_hash", "phone", "user_email", "token_version"):
+            self.assertNotIn(field, result)
+
+    def test_anonymous_cannot_read_orders_or_payments(self):
+        self.assertEqual(
+            self.client.get(reverse("order-list")).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.get(reverse("payment-list")).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
 
 
 class ListingCrudTests(APITestCase):
