@@ -213,3 +213,42 @@ class OrderTests(APITestCase):
         self.assertEqual(order.status, Order.Status.COMPLETED)
 
 
+class PaymentTests(APITestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Services")
+        self.seller = make_user("+971501000007", "Seller")
+        self.buyer = make_user("+971501000008", "Buyer")
+        self.finance = make_user("+971501000009", "Finance")
+        grant_role(self.finance, Role.FINANCE)
+        listing = Listing.objects.create(
+            price="50.00", category=self.category, seller=self.seller
+        )
+        self.order = Order.objects.create(
+            listing=listing, price=listing.price, seller=self.seller, buyer=self.buyer
+        )
+        self.payment = Payment.objects.create(
+            order=self.order,
+            type=Payment.Type.PAYMENT,
+            price="50.00",
+            status=Payment.Status.CAPTURED,
+            provider="PayTabs",
+            provider_ref="PT-123456",
+        )
+
+    def test_buyer_sees_masked_provider_ref(self):
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.get(reverse("payment-detail", args=[self.payment.id]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["provider_ref"], "***3456")
+
+    def test_finance_sees_full_provider_ref(self):
+        self.client.force_authenticate(user=self.finance)
+        response = self.client.get(reverse("payment-detail", args=[self.payment.id]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["provider_ref"], "PT-123456")
+
+    def test_unrelated_user_cannot_read_payment(self):
+        other = make_user("+971501000010", "Other")
+        self.client.force_authenticate(user=other)
+        response = self.client.get(reverse("payment-detail", args=[self.payment.id]))
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)

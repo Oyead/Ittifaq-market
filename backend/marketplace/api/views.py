@@ -254,10 +254,57 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
         order.save(update_fields=["status", "cancelled_at", "updated_at"])
         return Response(self.get_serializer(order).data)
 
-class PaymentViewSet(ReadOnlyModelViewSet):
-    queryset = Payment.objects.select_related("order").order_by("id")
-    serializer_class = PaymentSerializer
+    @action(detail=True, methods=["post"])
+    def fulfill(self, request, pk=None):
+        order = self.get_object()
+        if order.status != Order.Status.PAID:
+            return Response({"detail": "Only paid orders can be fulfilled"}, status=400)
+        order.status = Order.Status.FULFILLED
+        order.save(update_fields=["status", "updated_at"])
+        maybe_promote_seller(order.seller)
+        return Response(self.get_serializer(order).data)
 
+    @action(detail=True, methods=["post"])
+    def complete(self, request, pk=None):
+        order = self.get_object()
+        if order.status != Order.Status.FULFILLED:
+            return Response({"detail": "Only fulfilled orders can be completed"}, status=400)
+        order.status = Order.Status.COMPLETED
+        order.completed_at = timezone.now()
+        order.save(update_fields=["status", "completed_at", "updated_at"])
+        maybe_promote_seller(order.seller)
+        return Response(self.get_serializer(order).data)
+
+    @action(detail=True, methods=["post"], permission_classes=[CanRefundPayment])
+    def refund(self, request, pk=None):
+        order = self.get_object()
+        if order.status not in (Order.Status.PAID, Order.Status.FULFILLED):
+            return Response({"detail": "Order is not refundable"}, status=400)
+        order.status = Order.Status.REFUNDED
+        order.save(update_fields=["status", "updated_at"])
+        AuditEvent.objects.create(
+            actor=request.user,
+            action="order.refund",
+            target_type="order",
+            target_id=str(order.pk),
+        )
+        return Response(self.get_serializer(order).data)
+
+
+class PaymentViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
+    serializer_class = PaymentSerializer
+    throttle_scope = "payment_read"
+
+    def get_queryset(self):
+        queryset = Payment.objects.select_related("order")
+        user = self.request.user
+        if not user.is_authenticated:
+            return queryset.none()
+        if user.has_any_role(Role.FINANCE, Role.ADMIN, Role.SUPERADMIN, Role.SUPPORT):
+            return queryset.order_by("id")
+        return queryset.filter(
+            Q(order__buyer=user) | Q(order__seller=user)
+        ).distinct().order_by("id")
 
 class UserViewSet(ReadOnlyModelViewSet):
     queryset = User.objects.order_by("user_id")

@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from marketplace.models import Category, Listing, Order, Payment, User
+from marketplace.models import Category, Listing, Order, Payment, Role, User
 
 
 class UserPublicSerializer(serializers.ModelSerializer):
@@ -168,5 +168,16 @@ class PaymentSerializer(serializers.ModelSerializer):
             "status",
             "provider",
             "provider_ref",
+            "currency",
             "created_at",
         ]
+        read_only_fields = fields
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        user = self.context["request"].user
+        if not (user.is_authenticated and user.has_any_role(Role.FINANCE, Role.ADMIN, Role.SUPERADMIN)):
+            ref = data.get("provider_ref")
+            if ref:
+                data["provider_ref"] = f"***{ref[-4:]}"
+        return data
