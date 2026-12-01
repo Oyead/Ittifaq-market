@@ -127,9 +127,9 @@ class ListingCrudTests(APITestCase):
             price="25.50", category=self.category, seller=self.seller
         )
         self.client.force_authenticate(user=self.seller)
+        url = reverse("listing-detail", args=[listing.listing_id])
         response = self.client.patch(url, {"price": "40.00"}, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        url = reverse("listing-detail", args=[listing.listing_id])
         response = self.client.delete(url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         listing.refresh_from_db()
