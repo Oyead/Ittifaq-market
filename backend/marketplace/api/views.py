@@ -1,28 +1,183 @@
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+from rest_framework import serializers as drf_serializers
+from rest_framework import status
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
 from rest_framework.viewsets import ModelViewSet, ReadOnlyModelViewSet
 
-from marketplace.models import Category, Listing, Order, Payment, User
+from marketplace.api.permissions import (
+    CanCreateListing,
+    CanManageCategories,
+    CanModerateListing,
+    CanRefundPayment,
+    CanViewPayment,
+    IsListingOwnerOrStaff,
+    IsOrderBuyer,
+    IsOrderParticipant,
+    IsOrderSeller,
+    IsVerifiedUser,
+)
+from marketplace.models import (
+    AuditEvent,
+    Category,
+    Listing,
+    ListingInquiry,
+    Order,
+    Payment,
+    Role,
+    User,
+)
+from marketplace.services.listing_risk_service import evaluate_listing
+from marketplace.services.trust_service import can_publish, maybe_promote_seller
 
 from .serializers import (
     CategorySerializer,
+    ListingContactSerializer,
+    ListingModerationSerializer,
     ListingSerializer,
+    ListingWriteSerializer,
     OrderSerializer,
     PaymentSerializer,
     UserPublicSerializer,
 )
 
+STAFF_ROLES = {Role.MODERATOR, Role.ADMIN, Role.SUPERADMIN, Role.SUPPORT, Role.FINANCE}
 
-class CategoryViewSet(ReadOnlyModelViewSet):
+
+class ScopedThrottleMixin:
+    read_scope = "public_read"
+    write_scope = "listing_write"
+
+    def get_throttles(self):
+        self.throttle_scope = (
+            self.write_scope if self.request.method not in ("GET", "HEAD", "OPTIONS") else self.read_scope
+        )
+        return super().get_throttles()
+
+
+class CategoryViewSet(ScopedThrottleMixin, ModelViewSet):
     queryset = Category.objects.select_related("parent").order_by("id")
     serializer_class = CategorySerializer
+    write_scope = "listing_write"
+
+    def get_permissions(self):
+        if self.action in ("list", "retrieve"):
+            return [AllowAny()]
+        return [CanManageCategories()]
 
 
-class ListingViewSet(ModelViewSet):
-    queryset = Listing.objects.select_related("category", "seller").order_by(
-        "listing_id"
-    )
+class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
     serializer_class = ListingSerializer
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
 
+    def get_queryset(self):
+        queryset = Listing.objects.select_related("category", "seller", "seller__seller_profile")
+        user = self.request.user
+        if user.is_authenticated and user.has_any_role(
+            Role.MODERATOR, Role.ADMIN, Role.SUPERADMIN
+        ):
+            return queryset.order_by("listing_id")
+        if user.is_authenticated:
+            return queryset.filter(
+                Q(status=Listing.Status.ACTIVE) | Q(seller=user)
+            ).distinct().order_by("listing_id")
+        return queryset.filter(status=Listing.Status.ACTIVE).order_by("listing_id")
+
+    def get_serializer_class(self):
+        if self.action == "contact":
+            return ListingContactSerializer
+        if self.action == "moderate":
+            return ListingModerationSerializer
+        if self.action in ("create", "update", "partial_update"):
+            return ListingWriteSerializer
+        return ListingSerializer
+
+    def get_permissions(self):
+        if self.action in ("list", "retrieve"):
+            return [AllowAny()]
+        if self.action == "create":
+            return [CanCreateListing()]
+        if self.action == "contact":
+            return [IsVerifiedUser()]
+        if self.action == "moderate":
+            return [CanModerateListing()]
+        return [IsAuthenticated(), IsListingOwnerOrStaff()]
+
+    def perform_create(self, serializer):
+        listing = serializer.save(seller=self.request.user)
+        evaluate_listing(listing)
+        if listing.status == Listing.Status.ACTIVE:
+            allowed, reason = can_publish(self.request.user, listing)
+            if not allowed:
+                listing.status = Listing.Status.DRAFT
+                listing.hold_reason = reason
+                listing.save(update_fields=["status", "hold_reason", "updated_at"])
+
+    def perform_update(self, serializer):
+        listing = serializer.instance
+        previous_status = listing.status
+        updated = serializer.save()
+        evaluate_listing(updated)
+        if updated.status == Listing.Status.ACTIVE and previous_status != Listing.Status.ACTIVE:
+            allowed, reason = can_publish(self.request.user, updated)
+            if not allowed:
+                updated.status = Listing.Status.DRAFT
+                updated.hold_reason = reason
+                updated.save(update_fields=["status", "hold_reason", "updated_at"])
+
+    def destroy(self, request, *args, **kwargs):
+        listing = self.get_object()
+        listing.status = Listing.Status.REMOVED
+        listing.save(update_fields=["status", "updated_at"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"])
+    def publish(self, request, pk=None):
+        listing = self.get_object()
+        allowed, reason = can_publish(request.user, listing)
+        if not allowed:
+            return Response({"detail": reason}, status=status.HTTP_403_FORBIDDEN)
+        listing.status = Listing.Status.ACTIVE
+        if listing.moderation_status == Listing.ModerationStatus.AUTO_APPROVED:
+            listing.published_at = timezone.now()
+        listing.save(update_fields=["status", "published_at", "updated_at"])
+        AuditEvent.objects.create(
+            actor=request.user,
+            action="listing.publish",
+            target_type="listing",
+            target_id=str(listing.pk),
+        )
+        return Response(self.get_serializer(listing).data)
+
+    @action(detail=True, methods=["post"])
+    def contact(self, request, pk=None):
+        listing = self.get_object()
+        if listing.seller_id == request.user.pk:
+            return Response({"detail": "You cannot contact yourself"}, status=status.HTTP_400_BAD_REQUEST)
+        if listing.status != Listing.Status.ACTIVE:
+            return Response({"detail": "Listing is not available"}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        inquiry = ListingInquiry.objects.create(
+            listing=listing,
+            sender=request.user,
+            recipient=listing.seller,
+            message=serializer.validated_data["message"],
+        )
+        AuditEvent.objects.create(
+            actor=request.user,
+            action="listing.contact",
+            target_type="listing",
+            target_id=str(listing.pk),
+            metadata={"inquiry_id": inquiry.inquiry_id},
+        )
+        return Response(
+            {"detail": "Message sent to the seller", "inquiry_id": inquiry.inquiry_id},
+            status=status.HTTP_201_CREATED,
+        )
 
 class OrderViewSet(ReadOnlyModelViewSet):
     queryset = Order.objects.select_related("listing", "seller", "buyer").order_by(

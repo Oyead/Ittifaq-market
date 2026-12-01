@@ -62,10 +62,12 @@ class UserSelfSerializer(serializers.ModelSerializer):
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ["id", "name", "parent"]
+        fields = ["id", "name", "parent", "risk_level", "requires_preapproval"]
 
 
 class ListingSerializer(serializers.ModelSerializer):
+    seller = UserPublicSerializer(read_only=True)
+
     class Meta:
         model = Listing
         fields = [
@@ -81,8 +83,51 @@ class ListingSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "expires_at",
+            "moderation_status",
+            "risk_score",
+            "published_at",
+        ]
+        read_only_fields = [
+            "listing_id",
+            "seller",
+            "created_at",
+            "updated_at",
+            "moderation_status",
+            "risk_score",
+            "published_at",
         ]
         extra_kwargs = {"price": {"min_value": 0}}
+
+
+class ListingWriteSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Listing
+        fields = [
+            "price",
+            "category",
+            "description",
+            "picture_url",
+            "status",
+            "condition",
+            "location",
+            "expires_at",
+        ]
+        extra_kwargs = {"price": {"min_value": 0}}
+
+    def validate_status(self, value):
+        if value not in (Listing.Status.DRAFT, Listing.Status.ACTIVE, Listing.Status.SOLD):
+            raise serializers.ValidationError("Invalid listing status")
+        return value
+
+
+class ListingContactSerializer(serializers.Serializer):
+    message = serializers.CharField(max_length=2000, trim_whitespace=True)
+
+
+class ListingModerationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Listing
+        fields = ["moderation_status", "hold_reason", "status"]
 
 
 class OrderSerializer(serializers.ModelSerializer):

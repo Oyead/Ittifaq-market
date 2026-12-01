@@ -55,20 +55,19 @@ class ApiSmokeTests(APITestCase):
 class ListingCrudTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Electronics")
-        self.seller = User.objects.create(
-            user_email="seller@example.com",
-            user_name="Seller",
-            password_hash="secret",
-        )
-        self.auth_user = get_user_model().objects.create_user(
-            username="seller", password="pass"
-        )
+        self.seller = make_user("+971501000002", "Seller")
+        grant_role(self.seller, Role.SELLER)
+        profile = self.seller.seller_profile
+        profile.status = SellerProfile.Status.ACTIVE
+        profile.tier = SellerProfile.Tier.VERIFIED
+        profile.active_listing_limit = 10
+        profile.save()
+        self.other = make_user("+971501000003", "Other")
         self.payload = {
             "price": "25.50",
             "category": self.category.id,
-            "seller": self.seller.user_id,
             "description": "Used laptop",
-            "status": "active",
+            "status": "draft",
         }
 
     def test_anonymous_post_is_rejected(self):
@@ -78,61 +77,73 @@ class ListingCrudTests(APITestCase):
             [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN],
         )
 
-    def test_authenticated_post_creates_listing(self):
-        self.client.force_authenticate(user=self.auth_user)
-        response = self.client.post(reverse("listing-list"), self.payload, format="json")
+    def test_seller_creates_listing_with_authenticated_seller(self):
+        self.client.force_authenticate(user=self.seller)
+        payload = {**self.payload, "seller": self.other.pk}
+        response = self.client.post(reverse("listing-list"), payload, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(Listing.objects.count(), 1)
-        self.assertEqual(Listing.objects.first().seller, self.seller)
+        self.assertEqual(Listing.objects.get().seller, self.seller)
 
     def test_negative_price_is_rejected(self):
-        self.client.force_authenticate(user=self.auth_user)
-        payload = {**self.payload, "price": "-1.00"}
-        response = self.client.post(reverse("listing-list"), payload, format="json")
+        self.client.force_authenticate(user=self.seller)
+        response = self.client.post(
+            reverse("listing-list"), {**self.payload, "price": "-1.00"}, format="json"
+        )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_anonymous_update_and_delete_are_rejected(self):
+    def test_publish_requires_active_seller_profile(self):
+        profile = self.seller.seller_profile
+        profile.status = SellerProfile.Status.PENDING
+        profile.save()
+        listing = Listing.objects.create(
+            price="25.50", category=self.category, seller=self.seller, status="draft"
+        )
+        self.client.force_authenticate(user=self.seller)
+        response = self.client.post(reverse("listing-publish", args=[listing.listing_id]))
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_publish_succeeds_for_active_seller(self):
+        listing = Listing.objects.create(
+            price="25.50", category=self.category, seller=self.seller, status="draft"
+        )
+        self.client.force_authenticate(user=self.seller)
+        response = self.client.post(reverse("listing-publish", args=[listing.listing_id]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        listing.refresh_from_db()
+        self.assertEqual(listing.status, Listing.Status.ACTIVE)
+
+    def test_other_user_cannot_update_or_delete(self):
         listing = Listing.objects.create(
             price="25.50", category=self.category, seller=self.seller
         )
+        self.client.force_authenticate(user=self.other)
         url = reverse("listing-detail", args=[listing.listing_id])
         for method in ("put", "patch", "delete"):
             response = getattr(self.client, method)(url, self.payload, format="json")
-            self.assertIn(
-                response.status_code,
-                [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN],
-            )
+            self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-    def test_authenticated_put_updates_listing(self):
-        self.client.force_authenticate(user=self.auth_user)
+    def test_owner_can_update_and_soft_delete(self):
         listing = Listing.objects.create(
             price="25.50", category=self.category, seller=self.seller
         )
-        url = reverse("listing-detail", args=[listing.listing_id])
-        payload = {**self.payload, "price": "30.00", "description": "Updated"}
-        response = self.client.put(url, payload, format="json")
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        listing.refresh_from_db()
-        self.assertEqual(str(listing.price), "30.00")
-        self.assertEqual(listing.description, "Updated")
-
-    def test_authenticated_patch_updates_listing(self):
-        self.client.force_authenticate(user=self.auth_user)
-        listing = Listing.objects.create(
-            price="25.50", category=self.category, seller=self.seller
-        )
-        url = reverse("listing-detail", args=[listing.listing_id])
+        self.client.force_authenticate(user=self.seller)
         response = self.client.patch(url, {"price": "40.00"}, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        listing.refresh_from_db()
-        self.assertEqual(str(listing.price), "40.00")
-
-    def test_authenticated_delete_removes_listing(self):
-        self.client.force_authenticate(user=self.auth_user)
-        listing = Listing.objects.create(
-            price="25.50", category=self.category, seller=self.seller
-        )
         url = reverse("listing-detail", args=[listing.listing_id])
         response = self.client.delete(url)
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertEqual(Listing.objects.count(), 0)
+        listing.refresh_from_db()
+        self.assertEqual(listing.status, Listing.Status.REMOVED)
+        self.assertEqual(Listing.objects.count(), 1)
+
+    def test_guest_sees_only_active_listings(self):
+        Listing.objects.create(
+            price="10", category=self.category, seller=self.seller, status="active"
+        )
+        Listing.objects.create(
+            price="20", category=self.category, seller=self.seller, status="draft"
+        )
+        response = self.client.get(reverse("listing-list"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data["results"]), 1)
+
