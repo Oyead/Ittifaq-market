@@ -1,0 +1,167 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { ListingCard } from "@/components/listing-card";
+import { PageIntro, MarketShell } from "@/components/market-shell";
+import {
+  Badge,
+  Breadcrumbs,
+  Medallion,
+  SectionHeading,
+  StarRating,
+  Stat,
+  TrustStrip,
+} from "@/components/ui";
+import { getSeller, getSellerListings, reviews } from "@/lib/marketplace";
+
+type SellerPageProps = {
+  params: Promise<{ id: string }>;
+};
+
+export async function generateMetadata({ params }: SellerPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const seller = getSeller(id);
+  if (!seller) return { title: "Seller not found" };
+  return { title: seller.shop, description: seller.bio };
+}
+
+export default async function SellerPage({ params }: SellerPageProps) {
+  const { id } = await params;
+  const seller = getSeller(id);
+
+  if (!seller) notFound();
+
+  const sellerListings = await getSellerListings(seller.id);
+  const sellerReviews = reviews.filter((review) => review.sellerId === seller.id);
+
+  return (
+    <MarketShell>
+      <PageIntro
+        actions={
+          <>
+            <Link className="btn-primary" href={`/messages?seller=${seller.id}`}>
+              Message seller
+            </Link>
+            <Link className="btn-secondary" href="/browse">
+              Keep browsing
+            </Link>
+          </>
+        }
+        description={seller.bio}
+        eyebrow="Verified stall"
+        title={seller.shop}
+      >
+        <Breadcrumbs
+          items={[
+            { label: "Home", href: "/" },
+            { label: "Browse", href: "/browse" },
+            { label: seller.shop },
+          ]}
+        />
+      </PageIntro>
+
+      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="arch-card-sm border border-terracotta/20 bg-cream/85 p-6 shadow-market sm:p-8">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+              <Medallion
+                className="h-24 w-20 sm:h-28 sm:w-24"
+                glyph={seller.glyph}
+                patternId={`seller-${seller.id}-medallion`}
+                tone={seller.tone}
+              />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-3xl text-ink">{seller.name}</h2>
+                  {seller.verified ? <Badge tone="teal">Phone verified</Badge> : null}
+                </div>
+                <p className="mt-1 text-sm text-ink-soft">{seller.location} · Joined {seller.joined}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-3">
+                  <StarRating count={seller.reviewCount} rating={seller.rating} />
+                  <span className="text-xs text-ink-soft">{seller.responseTime}</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-6 grid grid-cols-3 gap-3">
+              <Stat label="finds sold" value={`${seller.sales}`} />
+              <Stat label="review score" value={seller.rating} />
+              <Stat label="stall age" value="5 yr" />
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {seller.badges.map((badge) => (
+                <Badge key={badge} tone={seller.tone}>
+                  {badge}
+                </Badge>
+              ))}
+            </div>
+          </div>
+
+          <div className="arch-card-sm relative overflow-hidden border border-gold/35 bg-navy p-6 text-parchment shadow-lantern sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">The stall promise</p>
+            <h2 className="mt-2 font-display text-3xl leading-tight text-cream">
+              Honest finds, packed with care.
+            </h2>
+            <p className="mt-3 text-sm leading-7 text-sandstone/75">
+              Every listing from {seller.name.split(" ")[0]} is checked before it goes live. If something arrives unlike the
+              description, open the order within 48 hours and we will help.
+            </p>
+            <div className="mt-5">
+              <TrustStrip items={["Phone verified", "Secure payments", "Buyer protection"]} />
+            </div>
+          </div>
+        </div>
+
+        <section className="mt-14">
+          <SectionHeading
+            action={<Link className="btn-secondary" href="/browse">Browse more stalls</Link>}
+            description={`${sellerListings.length} finds currently on the shelf.`}
+            eyebrow="On the shelf"
+            title="From this stall"
+          />
+          <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+            {sellerListings.map((listing) => (
+              <ListingCard
+                badge={listing.badge}
+                category={listing.category}
+                glyph={listing.glyph}
+                href={`/listing/${listing.id}`}
+                key={listing.id}
+                location={listing.location}
+                note={listing.note}
+                patternId={`seller-card-${listing.id}`}
+                price={listing.price}
+                title={listing.title}
+                tone={listing.tone}
+              />
+            ))}
+          </div>
+        </section>
+
+        <section className="mt-14">
+          <SectionHeading
+            description="Buyers can only review a seller after a completed order."
+            eyebrow="Reputation"
+            title="Words from the market"
+          />
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {sellerReviews.map((review) => (
+              <blockquote className="rounded-2xl border border-terracotta/15 bg-cream/80 p-6" key={review.id}>
+                <div className="flex items-center justify-between gap-3">
+                  <StarRating rating={`${review.rating}.0`} />
+                  <span className="text-xs text-ink-soft">{review.date}</span>
+                </div>
+                <p className="mt-3 text-sm leading-7 text-ink-soft">“{review.body}”</p>
+                <footer className="mt-4 border-t border-terracotta/15 pt-3 text-xs font-semibold text-ink">
+                  {review.from} · {review.listingTitle}
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </section>
+      </div>
+    </MarketShell>
+  );
+}
+
+export const instant = false;
