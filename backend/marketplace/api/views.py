@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import serializers as drf_serializers
 from rest_framework import status
@@ -64,6 +64,17 @@ class CategoryViewSet(ScopedThrottleMixin, ModelViewSet):
     serializer_class = CategorySerializer
     write_scope = "listing_write"
 
+    def get_queryset(self):
+        return (
+            Category.objects.select_related("parent")
+            .annotate(
+                listing_count=Count(
+                    "listing", filter=Q(listing__status=Listing.Status.ACTIVE)
+                )
+            )
+            .order_by("id")
+        )
+
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
             return [AllowAny()]
@@ -80,12 +91,18 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
         if user.is_authenticated and user.has_any_role(
             Role.MODERATOR, Role.ADMIN, Role.SUPERADMIN
         ):
-            return queryset.order_by("listing_id")
-        if user.is_authenticated:
-            return queryset.filter(
+            queryset = queryset.order_by("listing_id")
+        elif user.is_authenticated:
+            queryset = queryset.filter(
                 Q(status=Listing.Status.ACTIVE) | Q(seller=user)
             ).distinct().order_by("listing_id")
-        return queryset.filter(status=Listing.Status.ACTIVE).order_by("listing_id")
+        else:
+            queryset = queryset.filter(status=Listing.Status.ACTIVE).order_by("listing_id")
+
+        slug = self.request.query_params.get("slug")
+        if slug:
+            queryset = queryset.filter(slug=slug)
+        return queryset
 
     def get_serializer_class(self):
         if self.action == "contact":

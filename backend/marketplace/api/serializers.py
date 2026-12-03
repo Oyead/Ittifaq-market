@@ -1,3 +1,4 @@
+from django.utils.text import slugify
 from rest_framework import serializers
 
 from marketplace.models import Category, Listing, Order, Payment, Role, User
@@ -60,23 +61,51 @@ class UserSelfSerializer(serializers.ModelSerializer):
 
 
 class CategorySerializer(serializers.ModelSerializer):
+    listing_count = serializers.SerializerMethodField()
+
     class Meta:
         model = Category
-        fields = ["id", "name", "parent", "risk_level", "requires_preapproval"]
+        fields = ["id", "name", "parent", "risk_level", "requires_preapproval", "listing_count"]
+        read_only_fields = ["listing_count"]
+
+    def get_listing_count(self, obj):
+        annotated = getattr(obj, "listing_count", None)
+        if annotated is not None:
+            return annotated
+        return obj.listing.filter(status=Listing.Status.ACTIVE).count()
 
 
 class ListingSerializer(serializers.ModelSerializer):
     seller = UserPublicSerializer(read_only=True)
+    category_name = serializers.CharField(source="category.name", read_only=True)
+    category_slug = serializers.SerializerMethodField()
+    seller_slug = serializers.SerializerMethodField()
 
     class Meta:
         model = Listing
         fields = [
             "listing_id",
+            "title",
+            "slug",
             "price",
             "category",
+            "category_name",
+            "category_slug",
             "seller",
+            "seller_slug",
             "description",
+            "note",
             "picture_url",
+            "glyph",
+            "tone",
+            "badge",
+            "condition_label",
+            "views",
+            "saved",
+            "negotiable",
+            "delivery",
+            "specs",
+            "includes",
             "status",
             "condition",
             "location",
@@ -98,15 +127,34 @@ class ListingSerializer(serializers.ModelSerializer):
         ]
         extra_kwargs = {"price": {"min_value": 0}}
 
+    def get_category_slug(self, obj):
+        return slugify(obj.category.name)
+
+    def get_seller_slug(self, obj):
+        return slugify(obj.seller.user_name)
+
 
 class ListingWriteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Listing
         fields = [
+            "title",
+            "slug",
             "price",
             "category",
             "description",
+            "note",
             "picture_url",
+            "glyph",
+            "tone",
+            "badge",
+            "condition_label",
+            "views",
+            "saved",
+            "negotiable",
+            "delivery",
+            "specs",
+            "includes",
             "status",
             "condition",
             "location",
