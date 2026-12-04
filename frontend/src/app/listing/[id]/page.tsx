@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { ListingCard } from "@/components/listing-card";
 import { MashrabiyaOverlay, MarketGlyph } from "@/components/ornaments";
@@ -14,7 +15,7 @@ import {
   StarRating,
   TrustStrip,
 } from "@/components/ui";
-import { getListing, getListings, getSeller, reviews } from "@/lib/marketplace";
+import { getAllListings, getListing, getSeller, reviews } from "@/lib/marketplace";
 
 type ListingPageProps = {
   params: Promise<{ id: string }>;
@@ -38,9 +39,19 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
   };
 }
 
-export default async function ListingPage({ params }: ListingPageProps) {
+export default function ListingPage({ params }: ListingPageProps) {
+  return (
+    <Suspense fallback={<ListingFallback />}>
+      <MarketShell>
+        <ListingContent params={params} />
+      </MarketShell>
+    </Suspense>
+  );
+}
+
+async function ListingContent({ params }: ListingPageProps) {
   const { id } = await params;
-  const allListings = await getListings();
+  const allListings = await getAllListings();
   const listing = allListings.find((item) => item.id === id);
 
   if (!listing) notFound();
@@ -58,7 +69,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
         );
 
   return (
-    <MarketShell>
+    <>
       <PageIntro compact description={listing.note} eyebrow={listing.category} title={listing.title}>
         <Breadcrumbs
           items={[
@@ -276,8 +287,24 @@ export default async function ListingPage({ params }: ListingPageProps) {
           </section>
         ) : null}
       </div>
-    </MarketShell>
+    </>
   );
 }
 
-export const instant = false;
+function ListingFallback() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10">
+      <div className="h-4 w-32 animate-pulse rounded-full bg-terracotta/15" />
+      <div className="mt-4 h-12 w-3/4 animate-pulse rounded-2xl bg-terracotta/10" />
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="arch-card aspect-[4/3] animate-pulse bg-terracotta/10" />
+        <div className="space-y-4">
+          <div className="h-40 animate-pulse rounded-2xl bg-terracotta/10" />
+          <div className="h-28 animate-pulse rounded-2xl bg-terracotta/10" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const unstable_dynamicStaleTime = 30;
