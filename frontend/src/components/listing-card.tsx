@@ -1,5 +1,5 @@
-import Link from "next/link";
-
+import { IntentPrefetchLink } from "./intent-prefetch-link";
+import { LazyListingImage } from "./lazy-listing-image";
 import { MashrabiyaOverlay, MarketGlyph, type MarketGlyphName } from "./ornaments";
 
 type ListingCardProps = {
@@ -22,6 +22,17 @@ const tones = {
   ruby: "from-[#b7453d] via-ruby to-[#5e1715]",
 };
 
+const placeholderColors = {
+  clay: "7a2f1f",
+  teal: "1e4d4f",
+  gold: "8a5b1f",
+  ruby: "5e1715",
+};
+
+function placeholderImage(title: string, tone: ListingCardProps["tone"]) {
+  return `https://placehold.co/800x600/${placeholderColors[tone]}/fbf6ec.png?text=${encodeURIComponent(title)}`;
+}
+
 export function ListingCard({
   title,
   category,
@@ -35,16 +46,10 @@ export function ListingCard({
   href,
 }: ListingCardProps) {
   const card = (
-    <article className="arch-card group overflow-hidden border border-terracotta/20 bg-cream shadow-market transition duration-300 hover:-translate-y-1 hover:border-gold/70 hover:shadow-lantern">
+    <article className="arch-card group flex h-full flex-col overflow-hidden border border-terracotta/20 bg-cream shadow-market transition duration-300 hover:-translate-y-1 hover:border-gold/70 hover:shadow-lantern">
       <div
         className={`relative aspect-[4/3] overflow-hidden bg-linear-to-br ${tones[tone]}`}
       >
-        <MashrabiyaOverlay
-          className="pointer-events-none absolute inset-0 text-cream opacity-[0.14]"
-          id={patternId}
-        />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,249,239,0.34),transparent_38%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-night/55 to-transparent" />
         <div className="relative flex h-full flex-col items-center justify-center gap-4 p-8 text-cream">
           <span className="grid h-24 w-20 place-items-center rounded-t-[5rem] border border-cream/35 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-sm">
             <MarketGlyph className="h-12 w-12" name={glyph} />
@@ -53,14 +58,25 @@ export function ListingCard({
             {category}
           </span>
         </div>
+        <LazyListingImage
+          alt={title}
+          className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+          src={placeholderImage(title, tone)}
+        />
+        <MashrabiyaOverlay
+          className="pointer-events-none absolute inset-0 z-10 text-cream opacity-[0.14]"
+          id={patternId}
+        />
+        <div className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(circle_at_30%_18%,rgba(255,249,239,0.34),transparent_38%)]" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-28 bg-linear-to-t from-night/55 to-transparent" />
         {badge ? (
-          <span className="absolute bottom-4 right-4 whitespace-nowrap rounded-full border border-gold/60 bg-gold/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-night shadow-sm">
+          <span className="absolute bottom-4 right-4 z-20 whitespace-nowrap rounded-full border border-gold/60 bg-gold/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-night shadow-sm">
             {badge}
           </span>
         ) : null}
       </div>
 
-      <div className="p-5 sm:p-6">
+      <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <h3 className="font-display text-2xl leading-tight text-ink transition group-hover:text-terracotta">
             {title}
@@ -70,7 +86,7 @@ export function ListingCard({
           </p>
         </div>
         <p className="mt-3 text-sm leading-6 text-ink-soft">{note}</p>
-        <div className="mt-5 flex items-center gap-2 border-t border-terracotta/15 pt-4 text-xs font-medium text-ink-soft">
+        <div className="mt-auto flex items-center gap-2 border-t border-terracotta/15 pt-4 text-xs font-medium text-ink-soft">
           <svg
             aria-hidden="true"
             className="h-4 w-4 text-deep-teal"
@@ -93,8 +109,8 @@ export function ListingCard({
   if (!href) return card;
 
   return (
-    <Link className="block focus-visible:rounded-[8rem]" href={href}>
+    <IntentPrefetchLink className="block h-full focus-visible:rounded-[8rem]" href={href}>
       {card}
-    </Link>
+    </IntentPrefetchLink>
   );
 }
