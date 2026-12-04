@@ -1,4 +1,6 @@
 import type { MarketGlyphName } from "@/components/ornaments";
+import { cacheLife } from "next/cache";
+import { connection } from "next/server";
 
 export type MarketTone = "clay" | "teal" | "gold" | "ruby";
 
@@ -45,6 +47,7 @@ export type Listing = {
   sellerId: string;
   condition: string;
   posted: string;
+  createdAt: string;
   negotiable: boolean;
   delivery: string;
   views: number;
@@ -247,11 +250,11 @@ function formatPrice(value: string): string {
   })}`;
 }
 
-function formatPosted(value: string): string {
+function formatPosted(value: string, now: number): string {
   const posted = new Date(value);
   if (Number.isNaN(posted.getTime())) return "Recently";
 
-  const minutes = Math.max(0, Math.round((Date.now() - posted.getTime()) / 60000));
+  const minutes = Math.max(0, Math.round((now - posted.getTime()) / 60000));
   if (minutes < 60) return minutes <= 1 ? "Just now" : `${minutes} minutes ago`;
 
   const hours = Math.round(minutes / 60);
@@ -266,7 +269,7 @@ function formatPosted(value: string): string {
   }).format(posted);
 }
 
-function mapListing(record: ApiListing): Listing | null {
+function mapListing(record: ApiListing, now: number): Listing | null {
   if (!record.slug) return null;
   const priceValue = Number(record.price);
   if (!Number.isFinite(priceValue)) return null;
@@ -288,7 +291,8 @@ function mapListing(record: ApiListing): Listing | null {
     badge: record.badge || undefined,
     sellerId,
     condition: record.condition_label,
-    posted: formatPosted(record.created_at),
+    posted: formatPosted(record.created_at, now),
+    createdAt: record.created_at,
     negotiable: record.negotiable,
     delivery: record.delivery,
     views: record.views,
@@ -299,6 +303,9 @@ function mapListing(record: ApiListing): Listing | null {
 }
 
 async function fetchListings(query = ""): Promise<ApiListing[]> {
+  "use cache";
+  cacheLife("minutes");
+
   const response = await fetch(`${API_BASE}/listings/${query}`, {
     cache: "no-store",
   });
@@ -309,14 +316,35 @@ async function fetchListings(query = ""): Promise<ApiListing[]> {
   return body.results ?? [];
 }
 
-export async function getListings(): Promise<Listing[]> {
+async function fetchAllListings(): Promise<Listing[]> {
+  "use cache";
+  cacheLife("minutes");
+
   const records = await fetchListings("?page_size=100");
+  const now = Date.now();
   return records
-    .map(mapListing)
+    .map((record) => mapListing(record, now))
+    .filter((listing): listing is Listing => listing !== null);
+}
+
+export async function getAllListings(): Promise<Listing[]> {
+  return fetchAllListings();
+}
+
+export async function getListings(): Promise<Listing[]> {
+  await connection();
+
+  const records = await fetchListings("?page_size=100");
+  const now = Date.now();
+  return records
+    .map((record) => mapListing(record, now))
     .filter((listing): listing is Listing => listing !== null);
 }
 
 async function fetchCategories(): Promise<ApiCategory[]> {
+  "use cache";
+  cacheLife("minutes");
+
   const response = await fetch(`${API_BASE}/categories/?page_size=100`, {
     cache: "no-store",
   });
@@ -328,6 +356,8 @@ async function fetchCategories(): Promise<ApiCategory[]> {
 }
 
 export async function getCategories(): Promise<Category[]> {
+  await connection();
+
   const records = await fetchCategories();
   const counts = new Map(
     records.map((record) => [slugify(record.name), record.listing_count]),
@@ -339,9 +369,8 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
-  const records = await fetchListings(`?slug=${encodeURIComponent(id)}`);
-  const listing = records.map(mapListing).find((item) => item?.id === id);
-  return listing ?? undefined;
+  const listings = await getAllListings();
+  return listings.find((listing) => listing.id === id);
 }
 
 export const orders = [

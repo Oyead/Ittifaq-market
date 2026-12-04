@@ -39,7 +39,7 @@ export function PageIntro({
 }) {
   return (
     <section
-      className={`relative isolate overflow-hidden px-4 sm:px-6 lg:px-10 ${
+      className={`relative isolate overflow-hidden ${
         compact ? "pb-8 pt-8" : "pb-12 pt-10 lg:pb-16 lg:pt-14"
       }`}
     >
@@ -48,18 +48,24 @@ export function PageIntro({
         className="pointer-events-none absolute inset-0 -z-10 text-terracotta opacity-[0.045]"
         id={`page-intro-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
       />
-      <div className="mx-auto max-w-7xl">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div className="max-w-3xl">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta">{eyebrow}</p>
-            <h1 className="mt-3 font-display text-4xl leading-[1.02] text-ink sm:text-5xl lg:text-6xl">
-              {title}
-            </h1>
-            {description ? (
-              <p className="mt-4 max-w-2xl text-base leading-8 text-ink-soft">{description}</p>
-            ) : null}
-          </div>
-          {actions ? <div className="flex flex-wrap gap-3">{actions}</div> : null}
+      <div className="page-measure">
+        <div className="grid gap-x-8 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta sm:col-start-1 sm:row-start-1">
+            {eyebrow}
+          </p>
+          <h1 className="font-display text-4xl leading-[1.02] text-ink sm:col-start-1 sm:row-start-2 sm:text-5xl lg:text-6xl">
+            {title}
+          </h1>
+          {description ? (
+            <p className="mt-1 max-w-2xl text-base leading-8 text-ink-soft sm:col-start-1 sm:row-start-3">
+              {description}
+            </p>
+          ) : null}
+          {actions ? (
+            <div className="mt-3 flex flex-wrap gap-3 sm:col-start-2 sm:row-start-2 sm:mt-0 sm:self-center">
+              {actions}
+            </div>
+          ) : null}
         </div>
         {children ? <div className="mt-7">{children}</div> : null}
         <OrnateDivider className="mt-8 opacity-70" />

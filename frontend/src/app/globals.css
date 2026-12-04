@@ -94,6 +94,25 @@
     border-radius: var(--radius-arch-sm);
   }
 
+  .page-measure {
+    width: 100%;
+    max-width: 80rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .page-measure {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .page-measure {
+      padding-inline: 2.5rem;
+    }
+  }
+
   .bg-lantern {
     background-image: linear-gradient(135deg, #e0a94e 0%, #c4703a 58%, #9e2b25 100%);
   }
@@ -143,7 +162,7 @@
     content: "";
     position: absolute;
     inset: 4px;
-    border: 1px dashed rgba(255, 249, 239, 0.42);
+    border: 1px rgba(255, 249, 239, 0.42);
     border-radius: inherit;
     pointer-events: none;
   }
@@ -230,7 +249,7 @@
     content: "";
     position: absolute;
     inset: 6px;
-    border: 1px dashed rgba(196, 112, 58, 0.28);
+    border: 1px rgba(196, 112, 58, 0.28);
     border-radius: inherit;
     pointer-events: none;
   }
