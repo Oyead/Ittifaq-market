@@ -7,6 +7,7 @@ import { IntegerInput } from "@/components/integer-input";
 import { ListingCard } from "@/components/listing-card";
 import { MarketGlyph } from "@/components/ornaments";
 import { PageIntro, MarketShell } from "@/components/market-shell";
+import { ArrowRight } from "@/components/icons";
 import { Breadcrumbs, EmptyState, SectionHeading } from "@/components/ui";
 import { getCategories, getListings } from "@/lib/marketplace";
 
@@ -215,8 +216,8 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
               <p className="mt-2 font-display text-2xl leading-tight text-cream">
                 A good listing tells the truth about the little marks.
               </p>
-              <Link className="mt-4 inline-flex text-sm font-bold text-gold" href="/trust-safety">
-                Read the trust guide →
+              <Link className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-gold" href="/trust-safety">
+                Read the trust guide <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </aside>

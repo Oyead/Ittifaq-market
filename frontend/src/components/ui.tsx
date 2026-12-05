@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { MarketTone } from "@/lib/marketplace";
+import { Check } from "./icons";
 import { MashrabiyaOverlay, MarketGlyph, type MarketGlyphName } from "./ornaments";
 
 const toneClasses: Record<MarketTone, string> = {
@@ -80,18 +81,23 @@ export function StarRating({
   rating,
   count,
   className = "",
+  tone = "default",
 }: {
   rating: string;
   count?: number;
   className?: string;
+  tone?: "default" | "light";
 }) {
+  const valueClass = tone === "light" ? "text-sandstone" : "text-ink";
+  const countClass = tone === "light" ? "text-sandstone/70" : "text-ink-soft";
+
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`}>
       <svg aria-hidden="true" className="h-4 w-4 text-gold" fill="currentColor" viewBox="0 0 20 20">
         <path d="m10 1.5 2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8 2.4-5Z" />
       </svg>
-      <span className="font-bold text-ink">{rating}</span>
-      {count ? <span className="text-ink-soft">({count})</span> : null}
+      <span className={`font-bold ${valueClass}`}>{rating}</span>
+      {count ? <span className={countClass}>({count})</span> : null}
     </span>
   );
 }
@@ -127,13 +133,15 @@ export function EmptyState({
   title,
   body,
   action,
+  className = "",
 }: {
   title: string;
   body: string;
   action?: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="arch-card-sm border border-dashed border-terracotta/30 bg-cream/65 px-6 py-14 text-center">
+    <div className={`arch-card-sm border border-dashed border-terracotta/30 bg-cream/65 px-6 py-14 text-center ${className}`}>
       <span className="mx-auto grid h-16 w-14 place-items-center rounded-t-[3rem] border border-terracotta/25 bg-sand/70 text-terracotta">
         <MarketGlyph className="h-7 w-7" name="collectible" />
       </span>
@@ -156,15 +164,7 @@ export function TrustStrip({
           className="inline-flex items-center gap-1.5 rounded-full border border-deep-teal/20 bg-deep-teal/5 px-3 py-1.5 text-xs font-semibold text-deep-teal"
           key={item}
         >
-          <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 20 20">
-            <path
-              d="m4 10 3.5 3.5L16 5"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-            />
-          </svg>
+          <Check className="h-3.5 w-3.5" />
           {item}
         </span>
       ))}
@@ -178,19 +178,49 @@ export function Breadcrumbs({
   items: { label: string; href?: string }[];
 }) {
   return (
-    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-soft">
-      {items.map((item, index) => (
-        <span className="inline-flex items-center gap-2" key={`${item.label}-${index}`}>
-          {index > 0 ? <span aria-hidden="true" className="text-terracotta/50">/</span> : null}
-          {item.href ? (
-            <Link className="transition hover:text-terracotta" href={item.href}>
-              {item.label}
-            </Link>
-          ) : (
-            <span className="text-ink">{item.label}</span>
-          )}
-        </span>
-      ))}
+    <nav
+      aria-label="Breadcrumb"
+      className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-terracotta/20 bg-cream/75 px-4 py-2 text-xs font-semibold text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_8px_18px_rgba(27,42,74,0.06)] backdrop-blur-sm"
+    >
+      {items.map((item, index) => {
+        const isLast = index === items.length - 1;
+
+        return (
+          <span className="inline-flex min-w-0 items-center gap-2" key={`${item.label}-${index}`}>
+            {index > 0 ? (
+              <svg
+                aria-hidden="true"
+                className="h-3 w-3 shrink-0 text-terracotta/50"
+                fill="none"
+                viewBox="0 0 12 12"
+              >
+                <path
+                  d="m4.5 2.5 3.5 3.5-3.5 3.5"
+                  stroke="currentColor"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="1.5"
+                />
+              </svg>
+            ) : null}
+            {item.href && !isLast ? (
+              <Link
+                className="truncate rounded-full px-1 py-0.5 transition hover:bg-gold/15 hover:text-terracotta"
+                href={item.href}
+              >
+                {item.label}
+              </Link>
+            ) : (
+              <span
+                aria-current={isLast ? "page" : undefined}
+                className={`truncate ${isLast ? "font-bold text-ink" : "text-ink-soft"}`}
+              >
+                {item.label}
+              </span>
+            )}
+          </span>
+        );
+      })}
     </nav>
   );
 }
@@ -224,12 +254,14 @@ export function ProgressSteps({
 export function Stat({
   value,
   label,
+  className = "",
 }: {
   value: string;
   label: string;
+  className?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-terracotta/15 bg-cream/70 p-4">
+    <div className={`rounded-2xl border border-terracotta/15 bg-cream/70 p-4 ${className}`}>
       <p className="font-display text-3xl leading-none text-terracotta">{value}</p>
       <p className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">{label}</p>
     </div>

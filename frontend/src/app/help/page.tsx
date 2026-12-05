@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageIntro, MarketShell } from "@/components/market-shell";
+import { ArrowRight } from "@/components/icons";
 import { Badge, Breadcrumbs, TrustStrip } from "@/components/ui";
 import { faqs } from "@/lib/marketplace";
 
@@ -43,7 +44,9 @@ export default function HelpPage() {
             >
               <h2 className="font-display text-2xl text-ink transition group-hover:text-terracotta">{topic.title}</h2>
               <p className="mt-2 text-sm leading-6 text-ink-soft">{topic.body}</p>
-              <span className="mt-4 inline-flex text-sm font-bold text-terracotta">Read more →</span>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-terracotta">
+                Read more <ArrowRight className="h-4 w-4" />
+              </span>
             </Link>
           ))}
         </div>
@@ -94,8 +97,8 @@ export default function HelpPage() {
             <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5 text-sm leading-6 text-ink-soft">
               <p className="font-bold text-ink">Urgent safety concern?</p>
               <p className="mt-1">If someone is threatening or pressuring you, stop the conversation and report it immediately. Do not send money outside the platform.</p>
-              <Link className="mt-3 inline-flex font-bold text-terracotta" href="/trust-safety">
-                Open the safety guide →
+              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/trust-safety">
+                Open the safety guide <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageIntro, MarketShell } from "@/components/market-shell";
+import { ArrowRight } from "@/components/icons";
 import { Badge, Breadcrumbs, ProgressSteps, TrustStrip } from "@/components/ui";
 import { categories } from "@/lib/marketplace";
 
@@ -190,8 +191,8 @@ export default function SellPage() {
                   </li>
                 ))}
               </ul>
-              <Link className="mt-4 inline-flex text-sm font-bold text-terracotta" href="/help">
-                Read the full guide →
+              <Link className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-terracotta" href="/help">
+                Read the full guide <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 

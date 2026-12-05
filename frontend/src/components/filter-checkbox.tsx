@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Check } from "./icons";
+
 export function FilterCheckbox({
   children,
   defaultChecked = false,
@@ -21,14 +23,7 @@ export function FilterCheckbox({
           defaultChecked={defaultChecked}
           type="checkbox"
         />
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none absolute h-4 w-4 text-cream opacity-0 transition peer-checked:opacity-100"
-          fill="none"
-          viewBox="0 0 12 12"
-        >
-          <path d="m2.5 6.2 2.2 2.2 4.8-4.8" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
-        </svg>
+        <Check className="pointer-events-none absolute h-4 w-4 text-cream opacity-0 transition peer-checked:opacity-100" />
       </span>
       <span className="m-0 flex min-h-7 items-center p-0 leading-7">{children}</span>
     </label>

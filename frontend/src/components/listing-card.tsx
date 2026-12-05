@@ -78,7 +78,7 @@ export function ListingCard({
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <h3 className="font-display text-2xl leading-tight text-ink transition group-hover:text-terracotta">
+          <h3 className="min-w-0 break-words font-display text-2xl leading-tight text-ink transition group-hover:text-terracotta">
             {title}
           </h3>
           <p className="shrink-0 rounded-full bg-terracotta/10 px-3 py-1 text-sm font-bold text-terracotta">

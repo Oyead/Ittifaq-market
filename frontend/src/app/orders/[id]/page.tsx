@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageIntro, MarketShell } from "@/components/market-shell";
+import { ArrowRight } from "@/components/icons";
 import {
   Badge,
   Breadcrumbs,
@@ -146,8 +147,8 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
             <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5 text-sm leading-6 text-ink-soft">
               <p className="font-bold text-ink">Need to report an issue?</p>
               <p className="mt-1">Open a report within 48 hours of delivery. Keep the packaging and add a few photos.</p>
-              <Link className="mt-3 inline-flex font-bold text-terracotta" href="/help">
-                Get help →
+              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/help">
+                Get help <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 

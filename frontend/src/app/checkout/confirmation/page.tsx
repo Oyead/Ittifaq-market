@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { MashrabiyaOverlay, OrnateDivider } from "@/components/ornaments";
+import { ArrowRight } from "@/components/icons";
 import { MarketShell } from "@/components/market-shell";
 import { Badge, PriceTag, ProgressSteps, TrustStrip } from "@/components/ui";
 import { getListings, getSeller } from "@/lib/marketplace";
@@ -69,8 +70,8 @@ export default async function ConfirmationPage() {
             <p className="mt-2 max-w-48 text-sm leading-6 text-ink-soft">
               Keep this order in your account. If anything is wrong on arrival, report it within 48 hours.
             </p>
-            <Link className="mt-3 inline-flex text-sm font-bold text-terracotta" href="/trust-safety">
-              Read the guide →
+            <Link className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-terracotta" href="/trust-safety">
+              Read the guide <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         </div>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageIntro, MarketShell } from "@/components/market-shell";
+import { ArrowRight } from "@/components/icons";
 import { Badge, Breadcrumbs, Medallion, PriceTag, StarRating, TrustStrip } from "@/components/ui";
 import { getConversation, getListings, getSeller } from "@/lib/marketplace";
 
@@ -142,8 +143,8 @@ export default async function MessageThread({ params }: MessageThreadProps) {
                 Pay inside Ittifaq so the order and conversation stay linked. If a seller asks you to move the deal elsewhere, pause
                 and report it.
               </p>
-              <Link className="mt-3 inline-flex font-bold text-terracotta" href="/trust-safety">
-                Safety guide →
+              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/trust-safety">
+                Safety guide <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 

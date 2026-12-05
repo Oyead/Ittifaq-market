@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageIntro, MarketShell } from "@/components/market-shell";
+import { ArrowRight } from "@/components/icons";
 import { Badge, Breadcrumbs, TrustStrip } from "@/components/ui";
 import { notifications } from "@/lib/marketplace";
 
@@ -84,9 +85,9 @@ export default function NotificationsPage() {
 
         <div className="mt-8 rounded-2xl border border-terracotta/15 bg-cream/70 p-5 text-sm leading-6 text-ink-soft">
           <p className="font-bold text-ink">Too many lanterns?</p>
-          <p className="mt-1">You can pause price-drop alerts and saved-find reminders from Account → Settings.</p>
-          <Link className="mt-2 inline-flex font-bold text-terracotta" href="/account">
-            Manage notifications →
+          <p className="mt-1">You can pause price-drop alerts and saved-find reminders from Account settings.</p>
+          <Link className="mt-2 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/account">
+            Manage notifications <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 

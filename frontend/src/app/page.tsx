@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ListingCard } from "@/components/listing-card";
+import { ArrowRight } from "@/components/icons";
 import {
   LanternIcon,
   MashrabiyaOverlay,
@@ -60,20 +61,7 @@ export default async function Home() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link className="btn-primary" href="/browse">
                 Browse the market
-                <svg
-                  aria-hidden="true"
-                  className="h-4 w-4"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    d="M5 12h14M13 6l6 6-6 6"
-                    stroke="currentColor"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="1.8"
-                  />
-                </svg>
+                <ArrowRight className="h-4 w-4" />
               </Link>
               <Link className="btn-secondary" href="/sell">
                 Open a stall
@@ -234,9 +222,9 @@ export default async function Home() {
               <p className="mt-2 max-w-xs text-sm leading-6 text-ink-soft">
                 {category.blurb}
               </p>
-              <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-terracotta">
+              <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-terracotta">
                 Wander in
-                <span aria-hidden="true">→</span>
+                <ArrowRight className="h-4 w-4" />
               </span>
             </Link>
           ))}

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageIntro, MarketShell } from "@/components/market-shell";
+import { ArrowRight } from "@/components/icons";
 import { Badge, Breadcrumbs, Medallion, TrustStrip } from "@/components/ui";
 import { conversations, getListings, getSeller } from "@/lib/marketplace";
 
@@ -114,8 +115,8 @@ export default async function MessagesPage() {
               <p className="mt-1">
                 Never share card details or pay outside Ittifaq. If someone asks you to, report the conversation.
               </p>
-              <Link className="mt-3 inline-flex font-bold text-terracotta" href="/trust-safety">
-                Safety guide →
+              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/trust-safety">
+                Safety guide <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
           </aside>
