@@ -110,7 +110,7 @@ function ProfileMenu() {
               onClick={() => setOpen(false)}
               role="menuitem"
             >
-              Account settings
+              Account
             </Link>
             <Link
               className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sandstone transition hover:bg-white/5 hover:text-gold"
@@ -119,6 +119,22 @@ function ProfileMenu() {
               role="menuitem"
             >
               Your orders
+            </Link>
+            <Link
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sandstone transition hover:bg-white/5 hover:text-gold"
+              href="/account/reviews"
+              onClick={() => setOpen(false)}
+              role="menuitem"
+            >
+              Your reviews
+            </Link>
+            <Link
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sandstone transition hover:bg-white/5 hover:text-gold"
+              href="/settings"
+              onClick={() => setOpen(false)}
+              role="menuitem"
+            >
+              Settings
             </Link>
             <button
               className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#eaa39d] transition hover:bg-ruby/20 hover:text-[#f5c3be] cursor-pointer"
@@ -379,7 +395,7 @@ export function SiteHeader() {
                     href="/account"
                     onClick={() => setOpen(false)}
                   >
-                    Account settings
+                    Account setting
                   </Link>
                   <button
                     className="btn-secondary !bg-transparent !text-sandstone"

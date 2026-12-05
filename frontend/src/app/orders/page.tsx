@@ -108,7 +108,7 @@ export default async function OrdersPage() {
                     <Link className="text-sm font-bold text-terracotta" href={`/listing/${listing.id}`}>
                       Buy again
                     </Link>
-                    <Link className="text-sm font-bold text-terracotta" href="/reviews">
+                    <Link className="text-sm font-bold text-terracotta" href="/account/reviews">
                       Leave a review
                     </Link>
                   </div>

@@ -33,6 +33,7 @@ export type Seller = {
 
 export type Listing = {
   id: string;
+  listingId: number;
   title: string;
   category: string;
   categorySlug: string;
@@ -45,6 +46,7 @@ export type Listing = {
   tone: MarketTone;
   badge?: string;
   sellerId: string;
+  sellerUserId: number | null;
   condition: string;
   posted: string;
   createdAt: string;
@@ -192,6 +194,7 @@ type ApiListing = {
   category_name: string;
   category_slug: string;
   seller: {
+    user_id: number;
     user_name: string;
     location: string | null;
   } | null;
@@ -278,6 +281,7 @@ function mapListing(record: ApiListing, now: number): Listing | null {
 
   return {
     id: record.slug,
+    listingId: record.listing_id,
     title: record.title || record.category_name,
     category: record.category_name,
     categorySlug: record.category_slug,
@@ -290,6 +294,7 @@ function mapListing(record: ApiListing, now: number): Listing | null {
     tone: asTone(record.tone),
     badge: record.badge || undefined,
     sellerId,
+    sellerUserId: record.seller?.user_id ?? null,
     condition: record.condition_label,
     posted: formatPosted(record.created_at, now),
     createdAt: record.created_at,
@@ -527,7 +532,7 @@ export const notifications = [
     time: "Yesterday",
     tone: "ruby",
     unread: false,
-    href: "/reviews",
+    href: "/account/reviews",
   },
   {
     id: "n5",
@@ -642,7 +647,7 @@ export const faqs = [
   {
     question: "How do I close my stall?",
     answer:
-      "You can pause or close your stall from Account → Settings. Existing orders and conversations stay available until they are complete, so buyers are never left without a record.",
+      "You can pause or close your stall from Account settings. Existing orders and conversations stay available until they are complete, so buyers are never left without a record.",
   },
   {
     question: "How are featured finds chosen?",

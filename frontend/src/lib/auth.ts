@@ -9,7 +9,15 @@ export type CurrentUser = {
   phone: string;
   user_email: string | null;
   user_name: string;
+  user_dob?: string | null;
+  picture_url?: string | null;
+  location?: string | null;
+  is_verified?: boolean;
   phone_verified_at: string | null;
+  email_verified_at?: string | null;
+  rating_avg?: string | number;
+  rating_count?: number;
+  created_at?: string;
   roles: string[];
   seller_tier: string | null;
 };

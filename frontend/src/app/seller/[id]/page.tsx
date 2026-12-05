@@ -7,13 +7,15 @@ import { PageIntro, MarketShell } from "@/components/market-shell";
 import {
   Badge,
   Breadcrumbs,
+  EmptyState,
   Medallion,
   SectionHeading,
   StarRating,
   Stat,
   TrustStrip,
 } from "@/components/ui";
-import { getSeller, getSellerListings, reviews } from "@/lib/marketplace";
+import { getSeller, getSellerListings } from "@/lib/marketplace";
+import { formatReviewDate, getReviewSummary, getSellerReviews } from "@/lib/reviews";
 
 type SellerPageProps = {
   params: Promise<{ id: string }>;
@@ -33,7 +35,14 @@ export default async function SellerPage({ params }: SellerPageProps) {
   if (!seller) notFound();
 
   const sellerListings = await getSellerListings(seller.id);
-  const sellerReviews = reviews.filter((review) => review.sellerId === seller.id);
+  const sellerUserId = sellerListings[0]?.sellerUserId ?? null;
+  const [sellerReviews, sellerSummary] = await Promise.all([
+    sellerUserId ? getSellerReviews(sellerUserId) : Promise.resolve([]),
+    sellerUserId ? getReviewSummary(sellerUserId) : Promise.resolve(null),
+  ]);
+  const ratingCount = sellerSummary?.count ?? seller.reviewCount;
+  const ratingValue =
+    sellerSummary && sellerSummary.count > 0 ? sellerSummary.average : seller.rating;
 
   return (
     <MarketShell>
@@ -78,14 +87,14 @@ export default async function SellerPage({ params }: SellerPageProps) {
                 </div>
                 <p className="mt-1 text-sm text-ink-soft">{seller.location} · Joined {seller.joined}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <StarRating count={seller.reviewCount} rating={seller.rating} />
+                  <StarRating count={ratingCount} rating={ratingValue} />
                   <span className="text-xs text-ink-soft">{seller.responseTime}</span>
                 </div>
               </div>
             </div>
             <div className="mt-6 grid grid-cols-3 gap-3">
               <Stat label="finds sold" value={`${seller.sales}`} />
-              <Stat label="review score" value={seller.rating} />
+              <Stat label="review score" value={ratingCount > 0 ? ratingValue : "—"} />
               <Stat label="stall age" value="5 yr" />
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -145,18 +154,31 @@ export default async function SellerPage({ params }: SellerPageProps) {
             title="Words from the market"
           />
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            {sellerReviews.map((review) => (
-              <blockquote className="rounded-2xl border border-terracotta/15 bg-cream/80 p-6" key={review.id}>
-                <div className="flex items-center justify-between gap-3">
-                  <StarRating rating={`${review.rating}.0`} />
-                  <span className="text-xs text-ink-soft">{review.date}</span>
-                </div>
-                <p className="mt-3 text-sm leading-7 text-ink-soft">“{review.body}”</p>
-                <footer className="mt-4 border-t border-terracotta/15 pt-3 text-xs font-semibold text-ink">
-                  {review.from} · {review.listingTitle}
-                </footer>
-              </blockquote>
-            ))}
+            {sellerReviews.length > 0 ? (
+              sellerReviews.map((review) => (
+                <blockquote
+                  className="rounded-2xl border border-terracotta/15 bg-cream/80 p-6"
+                  key={review.review_id}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <StarRating rating={`${review.rating}.0`} />
+                    <span className="text-xs text-ink-soft">
+                      {formatReviewDate(review.created_at)}
+                    </span>
+                  </div>
+                  <p className="mt-3 text-sm leading-7 text-ink-soft">“{review.body}”</p>
+                  <footer className="mt-4 border-t border-terracotta/15 pt-3 text-xs font-semibold text-ink">
+                    {review.buyer_name} · {review.listing_title}
+                  </footer>
+                </blockquote>
+              ))
+            ) : (
+              <EmptyState
+                body="This stall has not received any reviews yet. Buyers can review a seller after a completed order."
+                className="md:col-span-2"
+                title="No reviews yet."
+              />
+            )}
           </div>
         </section>
       </div>

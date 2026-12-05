@@ -18,6 +18,7 @@ const columns = [
       { label: "Sign in", href: "/login" },
       { label: "Create account", href: "/register" },
       { label: "Orders & pickups", href: "/orders" },
+      { label: "Your reviews", href: "/account/reviews" },
       { label: "Messages", href: "/messages" },
     ],
   },
@@ -26,7 +27,6 @@ const columns = [
     links: [
       { label: "Trust & safety", href: "/trust-safety" },
       { label: "Help centre", href: "/help" },
-      { label: "Reviews", href: "/reviews" },
       { label: "Contact support", href: "/messages" },
     ],
   },
