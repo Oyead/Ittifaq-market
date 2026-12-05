@@ -1,10 +1,10 @@
 import type { MarketGlyphName } from "@/components/ornaments";
-import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 
 export type MarketTone = "clay" | "teal" | "gold" | "ruby";
 
 export type Category = {
+  id?: number;
   slug: string;
   name: string;
   count: number;
@@ -308,9 +308,6 @@ function mapListing(record: ApiListing, now: number): Listing | null {
 }
 
 async function fetchListings(query = ""): Promise<ApiListing[]> {
-  "use cache";
-  cacheLife("minutes");
-
   const response = await fetch(`${API_BASE}/listings/${query}`, {
     cache: "no-store",
   });
@@ -322,9 +319,6 @@ async function fetchListings(query = ""): Promise<ApiListing[]> {
 }
 
 async function fetchAllListings(): Promise<Listing[]> {
-  "use cache";
-  cacheLife("minutes");
-
   const records = await fetchListings("?page_size=100");
   const now = Date.now();
   return records
@@ -347,9 +341,6 @@ export async function getListings(): Promise<Listing[]> {
 }
 
 async function fetchCategories(): Promise<ApiCategory[]> {
-  "use cache";
-  cacheLife("minutes");
-
   const response = await fetch(`${API_BASE}/categories/?page_size=100`, {
     cache: "no-store",
   });
@@ -364,13 +355,17 @@ export async function getCategories(): Promise<Category[]> {
   await connection();
 
   const records = await fetchCategories();
-  const counts = new Map(
-    records.map((record) => [slugify(record.name), record.listing_count]),
+  const bySlug = new Map(
+    records.map((record) => [slugify(record.name), record]),
   );
-  return categoryDefinitions.map((category) => ({
-    ...category,
-    count: counts.get(category.slug) ?? 0,
-  }));
+  return categoryDefinitions.map((category) => {
+    const record = bySlug.get(category.slug);
+    return {
+      ...category,
+      id: record?.id,
+      count: record?.listing_count ?? 0,
+    };
+  });
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {

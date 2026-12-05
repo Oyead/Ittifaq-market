@@ -30,6 +30,7 @@ from marketplace.models import (
     Payment,
     Review,
     Role,
+    SellerProfile,
     User,
 )
 from marketplace.services.listing_risk_service import evaluate_listing
@@ -87,6 +88,17 @@ class CategoryViewSet(ScopedThrottleMixin, ModelViewSet):
         return [CanManageCategories()]
 
 
+def ensure_seller_profile(user):
+    profile, _ = SellerProfile.objects.get_or_create(
+        user=user,
+        defaults={"status": SellerProfile.Status.ACTIVE, "tier": SellerProfile.Tier.NEW},
+    )
+    if profile.status == SellerProfile.Status.NONE:
+        profile.status = SellerProfile.Status.ACTIVE
+        profile.save(update_fields=["status", "updated_at"])
+    return profile
+
+
 class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
     serializer_class = ListingSerializer
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
@@ -131,6 +143,7 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
         return [IsAuthenticated(), IsListingOwnerOrStaff()]
 
     def perform_create(self, serializer):
+        ensure_seller_profile(self.request.user)
         listing = serializer.save(seller=self.request.user)
         evaluate_listing(listing)
         if listing.status == Listing.Status.ACTIVE:
@@ -141,6 +154,7 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
                 listing.save(update_fields=["status", "hold_reason", "updated_at"])
 
     def perform_update(self, serializer):
+        ensure_seller_profile(self.request.user)
         listing = serializer.instance
         previous_status = listing.status
         updated = serializer.save()
@@ -161,6 +175,7 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
     @action(detail=True, methods=["post"])
     def publish(self, request, pk=None):
         listing = self.get_object()
+        ensure_seller_profile(request.user)
         allowed, reason = can_publish(request.user, listing)
         if not allowed:
             return Response({"detail": reason}, status=status.HTTP_403_FORBIDDEN)

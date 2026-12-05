@@ -9,3 +9,5 @@ __pycache__/
 .pytest_cache/
 backend/keys/
 keys/
+
+frontend/.pnpm-store/

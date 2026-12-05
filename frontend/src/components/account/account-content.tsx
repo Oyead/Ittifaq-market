@@ -18,6 +18,7 @@ import {
   TrustStrip,
 } from "@/components/ui";
 import type { Listing, MarketTone } from "@/lib/marketplace";
+import { getMyListings, type MyListing } from "@/lib/my-listings";
 import { getMyOrders, type ApiOrder } from "@/lib/orders";
 
 function titleCase(value: string): string {
@@ -46,6 +47,8 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
   const { user, ready } = useAuth();
   const [recentOrders, setRecentOrders] = useState<ApiOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
+  const [myListings, setMyListings] = useState<MyListing[]>([]);
+  const [listingsLoading, setListingsLoading] = useState(true);
 
   useEffect(() => {
     if (ready && !user) router.replace("/login");
@@ -71,12 +74,29 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
     };
   }, [ready, user]);
 
+  useEffect(() => {
+    if (!ready || !user) return;
+    let active = true;
+    getMyListings()
+      .then((items) => {
+        if (active) setMyListings(items.filter((l) => l.status !== "removed").slice(0, 6));
+      })
+      .catch(() => {
+        if (active) setMyListings([]);
+      })
+      .finally(() => {
+        if (active) setListingsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [ready, user]);
+
   if (!ready || !user) return <AccountSkeleton />;
 
   const userListings = listings.filter(
     (listing) => listing.sellerUserId === user.user_id,
   );
-  const myListings = userListings.slice(0, 3);
   const listingByRecordId = new Map(
     listings.map((listing) => [listing.listingId, listing]),
   );
@@ -87,7 +107,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
     ? new Date(user.created_at).getFullYear().toString()
     : "—";
   const firstName = user.user_name.split(/\s+/).filter(Boolean)[0] ?? user.user_name;
-  const primaryListing = userListings[0];
+  const primaryListing = userListings[0] ?? myListings[0];
   const tierTones: Record<string, MarketTone> = {
     new: "clay",
     verified: "teal",
@@ -171,7 +191,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                 At a glance
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Stat label="listings" value={String(userListings.length)} />
+                <Stat label="listings" value={String(myListings.length || userListings.length)} />
                 <Stat
                   label="rating"
                   value={ratingCount > 0 ? ratingValue.toFixed(1) : "—"}
@@ -191,14 +211,14 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
               Next on your shelf
             </p>
             <h2 className="mt-2 font-display text-3xl leading-tight text-cream">
-              {userListings.length > 0
+              {(myListings.length || userListings.length) > 0
                 ? "Your stall is open."
                 : "Your shelf is waiting."}
             </h2>
             <p className="mt-3 text-sm leading-7 text-sandstone/75">
-              {userListings.length > 0
-                ? `You have ${userListings.length} find${
-                    userListings.length === 1 ? "" : "s"
+              {(myListings.length || userListings.length) > 0
+                ? `You have ${myListings.length || userListings.length} find${
+                    (myListings.length || userListings.length) === 1 ? "" : "s"
                   } on the market. Keep an eye on messages and saved prices.`
                 : "List your first find and give it a story. Buyers can browse before they verify, so your stall can go live today."}
             </p>
@@ -251,29 +271,36 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
 
           <section className="flex flex-col">
             <h2 className="font-display text-3xl text-ink">Your listings</h2>
-            {myListings.length > 0 ? (
+            {listingsLoading ? (
+              <div className="mt-4 h-24 animate-pulse rounded-2xl bg-terracotta/10" />
+            ) : myListings.length > 0 ? (
               <div className="mt-4 flex flex-1 flex-col gap-3">
                 {myListings.map((listing) => (
                   <Link
                     className="flex items-center gap-4 rounded-2xl border border-terracotta/15 bg-cream/80 p-4 transition hover:border-gold/60"
-                    href={`/listing/${listing.id}`}
-                    key={listing.id}
+                    href={listing.slug ? `/listing/${listing.slug}` : "/account"}
+                    key={listing.listing_id}
                   >
                     <Medallion
                       className="h-16 w-14"
-                      glyph={listing.glyph}
-                      patternId={`account-listing-${listing.id}`}
-                      tone={listing.tone}
+                      glyph={(listing.glyph as Listing["glyph"]) || "collectible"}
+                      patternId={`account-listing-${listing.listing_id}`}
+                      tone={(listing.tone as MarketTone) || "clay"}
                     />
                     <div className="min-w-0 flex-1">
-                      <h3 className="line-clamp-2 font-display text-lg leading-tight text-ink sm:text-xl">
-                        {listing.title}
-                      </h3>
+                      <div className="flex items-center gap-2">
+                        <h3 className="line-clamp-2 font-display text-lg leading-tight text-ink sm:text-xl">
+                          {listing.title}
+                        </h3>
+                        {listing.status !== "active" ? (
+                          <Badge tone="clay">{titleCase(listing.status)}</Badge>
+                        ) : null}
+                      </div>
                       <p className="mt-0.5 text-xs text-ink-soft">
                         {listing.views} views · {listing.saved} saves
                       </p>
                     </div>
-                    <PriceTag>{listing.price}</PriceTag>
+                    <PriceTag>{formatOrderPrice(listing.price)}</PriceTag>
                   </Link>
                 ))}
               </div>
