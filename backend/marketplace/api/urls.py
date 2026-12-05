@@ -6,6 +6,7 @@ from .views import (
     ListingViewSet,
     OrderViewSet,
     PaymentViewSet,
+    ReviewViewSet,
     UserViewSet,
 )
 
@@ -14,6 +15,7 @@ router.register("categories", CategoryViewSet, basename="category")
 router.register("listings", ListingViewSet, basename="listing")
 router.register("orders", OrderViewSet, basename="order")
 router.register("payments", PaymentViewSet, basename="payment")
+router.register("reviews", ReviewViewSet, basename="review")
 router.register("users", UserViewSet, basename="user")
 
 urlpatterns = [

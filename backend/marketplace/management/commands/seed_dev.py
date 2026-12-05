@@ -13,6 +13,7 @@ from marketplace.models import (
     Order,
     Payment,
     PhoneOTP,
+    Review,
     Role,
     SellerProfile,
     User,
@@ -60,6 +61,7 @@ class Command(BaseCommand):
         )
 
     def _clear(self):
+        Review.objects.all().delete()
         Payment.objects.all().delete()
         Order.objects.all().delete()
         Listing.objects.all().delete()

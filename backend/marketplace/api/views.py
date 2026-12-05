@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Count, Q
+from django.db.models import Avg, Count, Q
 from django.utils import timezone
 from rest_framework import serializers as drf_serializers
 from rest_framework import status
@@ -18,6 +18,7 @@ from marketplace.api.permissions import (
     IsOrderBuyer,
     IsOrderParticipant,
     IsOrderSeller,
+    IsReviewSeller,
     IsVerifiedUser,
 )
 from marketplace.models import (
@@ -27,10 +28,12 @@ from marketplace.models import (
     ListingInquiry,
     Order,
     Payment,
+    Review,
     Role,
     User,
 )
 from marketplace.services.listing_risk_service import evaluate_listing
+from marketplace.services.review_service import mark_reply, recompute_seller_rating
 from marketplace.services.trust_service import can_publish, maybe_promote_seller
 
 from .serializers import (
@@ -42,6 +45,9 @@ from .serializers import (
     OrderCreateSerializer,
     OrderSerializer,
     PaymentSerializer,
+    ReviewCreateSerializer,
+    ReviewReplySerializer,
+    ReviewSerializer,
     UserPublicSerializer,
 )
 
@@ -325,6 +331,104 @@ class PaymentViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
 
     def get_permissions(self):
         return [IsAuthenticated(), CanViewPayment()]
+
+
+class ReviewViewSet(ScopedThrottleMixin, ModelViewSet):
+    serializer_class = ReviewSerializer
+    http_method_names = ["get", "post", "head", "options"]
+    read_scope = "public_read"
+    write_scope = "review_write"
+
+    def _seller_param(self):
+        raw = self.request.query_params.get("seller")
+        if not raw:
+            return None
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return None
+
+    def get_queryset(self):
+        queryset = Review.objects.select_related(
+            "listing", "seller", "buyer"
+        ).order_by("-created_at", "-review_id")
+
+        seller_id = self._seller_param()
+        if seller_id is not None:
+            return queryset.filter(seller_id=seller_id)
+
+        user = self.request.user
+        if not user.is_authenticated:
+            return queryset.none()
+
+        direction = self.request.query_params.get("direction")
+        if direction == "received":
+            return queryset.filter(seller=user)
+        if direction == "left":
+            return queryset.filter(buyer=user)
+        if user.has_any_role(*STAFF_ROLES):
+            return queryset
+        return queryset.filter(Q(seller=user) | Q(buyer=user)).distinct()
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return ReviewCreateSerializer
+        if self.action == "reply":
+            return ReviewReplySerializer
+        return ReviewSerializer
+
+    def get_permissions(self):
+        if self.action in ("list", "summary") and self._seller_param() is not None:
+            return [AllowAny()]
+        if self.action == "reply":
+            return [IsAuthenticated(), IsReviewSeller()]
+        return [IsAuthenticated()]
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        order = Order.objects.select_for_update().get(
+            pk=serializer.validated_data["order"].pk
+        )
+        serializer.validated_data["order"] = order
+        review = serializer.save()
+        recompute_seller_rating(review.seller_id)
+        AuditEvent.objects.create(
+            actor=self.request.user,
+            action="review.create",
+            target_type="review",
+            target_id=str(review.pk),
+            metadata={"order_id": review.order_id, "seller_id": review.seller_id},
+        )
+
+    @action(detail=True, methods=["post"])
+    def reply(self, request, pk=None):
+        review = self.get_object()
+        serializer = self.get_serializer(review, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        mark_reply(review, serializer.validated_data["reply"])
+        return Response(ReviewSerializer(review, context={"request": request}).data)
+
+    @action(detail=False, methods=["get"])
+    def summary(self, request):
+        seller_id = self._seller_param()
+        if seller_id is None and request.user.is_authenticated:
+            seller_id = request.user.pk
+        if seller_id is None:
+            return Response({"detail": "Seller is required"}, status=status.HTTP_400_BAD_REQUEST)
+
+        reviews = Review.objects.filter(seller_id=seller_id)
+        aggregate = reviews.aggregate(count=Count("review_id"), average=Avg("rating"))
+        count = aggregate["count"] or 0
+        average = aggregate["average"]
+        positive = reviews.filter(rating__gte=4).count() if count else 0
+        return Response(
+            {
+                "seller_id": seller_id,
+                "count": count,
+                "average": f"{average:.2f}" if average is not None else "0.00",
+                "positive_ratio": round((positive / count) * 100) if count else 0,
+            }
+        )
 
 
 class UserViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):

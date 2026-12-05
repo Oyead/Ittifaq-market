@@ -101,6 +101,7 @@ REST_FRAMEWORK = {
         "public_read": "120/min",
         "listing_write": "20/min",
         "order_write": "20/min",
+        "review_write": "20/min",
         "payment_read": "60/min",
         "auth": "10/min",
         "otp": "5/min",

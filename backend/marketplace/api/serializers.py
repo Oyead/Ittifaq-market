@@ -1,7 +1,7 @@
 from django.utils.text import slugify
 from rest_framework import serializers
 
-from marketplace.models import Category, Listing, Order, Payment, Role, User
+from marketplace.models import Category, Listing, Order, Payment, Review, Role, User
 
 
 class UserPublicSerializer(serializers.ModelSerializer):
@@ -202,6 +202,77 @@ class OrderCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ["listing", "location", "fulfillment_method"]
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    order_id = serializers.IntegerField(read_only=True)
+    listing_id = serializers.IntegerField(source="listing.listing_id", read_only=True)
+    listing_slug = serializers.CharField(source="listing.slug", read_only=True)
+    listing_title = serializers.CharField(source="listing.title", read_only=True)
+    seller_id = serializers.IntegerField(source="seller.user_id", read_only=True)
+    seller_name = serializers.CharField(source="seller.user_name", read_only=True)
+    buyer_id = serializers.IntegerField(source="buyer.user_id", read_only=True)
+    buyer_name = serializers.CharField(source="buyer.user_name", read_only=True)
+
+    class Meta:
+        model = Review
+        fields = [
+            "review_id",
+            "order_id",
+            "listing_id",
+            "listing_slug",
+            "listing_title",
+            "seller_id",
+            "seller_name",
+            "buyer_id",
+            "buyer_name",
+            "rating",
+            "body",
+            "reply",
+            "reply_at",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+
+class ReviewCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Review
+        fields = ["order", "rating", "body"]
+        extra_kwargs = {
+            "body": {"trim_whitespace": True, "min_length": 4, "max_length": 2000},
+            "rating": {"min_value": 1, "max_value": 5},
+        }
+
+    def validate_order(self, order):
+        user = self.context["request"].user
+        if order.buyer_id != user.pk:
+            raise serializers.ValidationError("You can only review orders you bought.")
+        if order.status != Order.Status.COMPLETED:
+            raise serializers.ValidationError("Only completed orders can be reviewed.")
+        if Review.objects.filter(order=order).exists():
+            raise serializers.ValidationError("This order has already been reviewed.")
+        return order
+
+    def create(self, validated_data):
+        order = validated_data["order"]
+        return Review.objects.create(
+            order=order,
+            listing=order.listing,
+            seller=order.seller,
+            buyer=self.context["request"].user,
+            rating=validated_data["rating"],
+            body=validated_data["body"],
+        )
+
+
+class ReviewReplySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Review
+        fields = ["reply"]
+        extra_kwargs = {
+            "reply": {"trim_whitespace": True, "min_length": 1, "max_length": 2000},
+        }
 
 
 class PaymentSerializer(serializers.ModelSerializer):

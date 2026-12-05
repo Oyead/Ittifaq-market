@@ -143,6 +143,15 @@ class IsOrderSeller(BasePermission):
         )
 
 
+class IsReviewSeller(BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and obj.seller_id == request.user.pk
+        )
+
+
 class CanViewPayment(BasePermission):
     def has_object_permission(self, request, view, obj):
         user = request.user

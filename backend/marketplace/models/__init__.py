@@ -5,6 +5,7 @@ from .listing import Listing
 from .order import Order
 from .otp import PhoneOTP
 from .payment import Payment
+from .review import Review
 from .role import Role, RoleAssignment, grant_role, revoke_role
 from .seller import SellerProfile
 from .token import RefreshToken, RefreshTokenFamily
@@ -20,6 +21,7 @@ __all__ = [
     "PhoneOTP",
     "RefreshToken",
     "RefreshTokenFamily",
+    "Review",
     "Role",
     "RoleAssignment",
     "SellerProfile",
