@@ -39,10 +39,10 @@ export default async function MessagesPage() {
                 <span className="rounded-full border border-gold/70 bg-gold/20 px-4 py-2 text-sm font-semibold text-ink">
                   All threads
                 </span>
-                <span className="rounded-full border border-terracotta/20 bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
+                <span className="rounded-full border border-border bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
                   Buying
                 </span>
-                <span className="rounded-full border border-terracotta/20 bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
+                <span className="rounded-full border border-border bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
                   Selling
                 </span>
               </div>
@@ -62,7 +62,7 @@ export default async function MessagesPage() {
 
                 return (
                   <Link
-                    className="group flex gap-4 rounded-2xl border border-terracotta/20 bg-cream/80 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-market sm:p-5"
+                    className="group flex gap-4 rounded-2xl border border-border bg-cream/80 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-soft sm:p-5"
                     href={`/messages/${conversation.id}`}
                     key={conversation.id}
                   >
@@ -75,7 +75,7 @@ export default async function MessagesPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <h2 className="font-display text-2xl leading-tight text-ink transition group-hover:text-terracotta">
+                          <h2 className="font-display text-2xl leading-tight text-ink transition group-hover:text-brand">
                             {seller.shop}
                           </h2>
                           <p className="mt-0.5 text-xs text-ink-soft">{listing.title}</p>
@@ -85,7 +85,7 @@ export default async function MessagesPage() {
                       <div className="mt-2 flex items-center justify-between gap-3">
                         <p className="line-clamp-1 text-sm text-ink-soft">{conversation.last}</p>
                         {conversation.unread > 0 ? (
-                          <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-ruby px-1.5 text-xs font-bold text-cream">
+                          <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-error px-1.5 text-xs font-bold text-cream">
                             {conversation.unread}
                           </span>
                         ) : null}
@@ -98,10 +98,10 @@ export default async function MessagesPage() {
           </section>
 
           <aside className="space-y-4  lg:top-24 lg:self-start">
-            <div className="arch-card-sm border border-gold/35 bg-navy p-6 text-parchment shadow-lantern">
+            <div className="arch-card-sm border border-gold/35 bg-brand p-6 text-parchment shadow-card">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">A good thread</p>
               <h2 className="mt-2 font-display text-3xl leading-tight text-cream">Ask directly, decide kindly.</h2>
-              <p className="mt-3 text-sm leading-7 text-sandstone/75">
+              <p className="mt-3 text-sm leading-7 text-cream/75">
                 Ask about marks, measurements, pickup, or the story behind a piece. A clear question is often the beginning of a
                 good deal.
               </p>
@@ -115,7 +115,7 @@ export default async function MessagesPage() {
               <p className="mt-1">
                 Never share card details or pay outside Ittifaq. If someone asks you to, report the conversation.
               </p>
-              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/trust-safety">
+              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand" href="/trust-safety">
                 Safety guide <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

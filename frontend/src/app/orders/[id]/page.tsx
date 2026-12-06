@@ -71,7 +71,7 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <section className="space-y-5">
-            <div className="rounded-2xl border border-terracotta/20 bg-cream/85 p-5 shadow-market sm:p-7">
+            <div className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Badge tone={toneMap[order.statusTone as keyof typeof toneMap]}>{order.status}</Badge>
                 <span className="text-xs text-ink-soft">Paid with Mada</span>
@@ -84,12 +84,12 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-terracotta/20 bg-cream/85 p-5 shadow-market sm:p-7">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">The find</p>
+            <div className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">The find</p>
               <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
                 <Medallion className="h-28 w-24" glyph={listing.glyph} patternId={`order-detail-${order.id}`} tone={listing.tone} />
                 <div className="min-w-0 flex-1">
-                  <Link className="font-display text-3xl leading-tight text-ink transition hover:text-terracotta" href={`/listing/${listing.id}`}>
+                  <Link className="font-display text-3xl leading-tight text-ink transition hover:text-brand" href={`/listing/${listing.id}`}>
                     {listing.title}
                   </Link>
                   <p className="mt-1 text-sm text-ink-soft">{listing.category} · {listing.condition}</p>
@@ -100,17 +100,17 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-terracotta/15 bg-cream/75 p-5">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Delivery</p>
+              <div className="rounded-2xl border border-border bg-cream/75 p-5">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Delivery</p>
                 <p className="mt-3 text-sm leading-7 text-ink-soft">
                   Villa 12, Street 8<br />
                   Al Barsha 2<br />
-                  Dubai, UAE
+                  Cairo, Egypt
                 </p>
                 <p className="mt-3 text-xs text-ink-soft">Courier to your door</p>
               </div>
-              <div className="rounded-2xl border border-terracotta/15 bg-cream/75 p-5">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Payment</p>
+              <div className="rounded-2xl border border-border bg-cream/75 p-5">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Payment</p>
                 <dl className="mt-3 space-y-2 text-sm">
                   <div className="flex justify-between gap-3">
                     <dt className="text-ink-soft">Item</dt>
@@ -118,11 +118,11 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-ink-soft">Delivery</dt>
-                    <dd className="font-semibold text-ink">AED 35</dd>
+                    <dd className="font-semibold text-ink">EGP 35</dd>
                   </div>
-                  <div className="flex justify-between gap-3 border-t border-terracotta/15 pt-2">
+                  <div className="flex justify-between gap-3 border-t border-border pt-2">
                     <dt className="font-bold text-ink">Total</dt>
-                    <dd className="font-bold text-terracotta">{order.total}</dd>
+                    <dd className="font-bold text-brand">{order.total}</dd>
                   </div>
                 </dl>
               </div>
@@ -130,8 +130,8 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
           </section>
 
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <div className="arch-card-sm border border-terracotta/20 bg-cream/85 p-6 shadow-market">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Sold by</p>
+            <div className="arch-card-sm border border-border bg-cream/85 p-6 shadow-soft">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Sold by</p>
               <div className="mt-3 flex items-center gap-3">
                 <Medallion className="h-14 w-12" glyph={seller.glyph} patternId={`order-seller-${order.id}`} tone={seller.tone} />
                 <div>
@@ -147,12 +147,12 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
             <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5 text-sm leading-6 text-ink-soft">
               <p className="font-bold text-ink">Need to report an issue?</p>
               <p className="mt-1">Open a report within 48 hours of delivery. Keep the packaging and add a few photos.</p>
-              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/help">
+              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand" href="/help">
                 Get help <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="rounded-2xl border border-terracotta/15 bg-cream/70 p-5">
+            <div className="rounded-2xl border border-border bg-cream/70 p-5">
               <TrustStrip items={["Buyer protection", "Saved receipt", "48h support"]} />
             </div>
           </aside>

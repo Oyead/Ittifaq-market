@@ -1,69 +1,110 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-
-type PhotoSlot = { id: string; url: string; name: string };
+import { useRef, useState } from "react";
 
 const MAX_PHOTOS = 4;
 const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_DIMENSION = 1280;
+const JPEG_QUALITY = 0.72;
 
-export function SellPhotoPicker() {
-  const [photos, setPhotos] = useState<PhotoSlot[]>([]);
+type SellPhotoPickerProps = {
+  photos: string[];
+  onChange: (photos: string[]) => void;
+};
+
+function readFile(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Could not decode image"));
+    image.src = src;
+  });
+}
+
+async function toOptimizedDataUrl(file: File): Promise<string> {
+  const original = await readFile(file);
+  const image = await loadImage(original);
+  let { width, height } = image;
+
+  if (width > MAX_DIMENSION || height > MAX_DIMENSION) {
+    const scale = Math.min(MAX_DIMENSION / width, MAX_DIMENSION / height);
+    width = Math.round(width * scale);
+    height = Math.round(height * scale);
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return original;
+
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+  return canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+}
+
+export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
   const [error, setError] = useState<string | null>(null);
+  const [processing, setProcessing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const photosRef = useRef<PhotoSlot[]>([]);
-
-  useEffect(() => {
-    photosRef.current = photos;
-  }, [photos]);
-
-  useEffect(() => {
-    return () => {
-      for (const p of photosRef.current) URL.revokeObjectURL(p.url);
-    };
-  }, []);
 
   function openPicker() {
     inputRef.current?.click();
   }
 
-  function onFiles(event: React.ChangeEvent<HTMLInputElement>) {
+  async function onFiles(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
     if (files.length === 0) return;
     setError(null);
 
     const remaining = MAX_PHOTOS - photos.length;
-    const accepted: PhotoSlot[] = [];
-    for (const file of files.slice(0, Math.max(0, remaining))) {
-      const isAllowedType = file.type === "image/jpeg" || file.type === "image/png";
-      const isAllowedExt = /\.(jpe?g|png)$/i.test(file.name);
-      if (!isAllowedType && !isAllowedExt) {
-        setError("Only JPG and PNG photos are accepted.");
-        continue;
-      }
-      if (file.size > MAX_BYTES) {
-        setError("Each photo must be 8 MB or smaller.");
-        continue;
-      }
-      accepted.push({
-        id: `${file.name}-${file.size}-${file.lastModified}-${Math.random().toString(36).slice(2)}`,
-        url: URL.createObjectURL(file),
-        name: file.name,
-      });
-    }
-    if (files.length > remaining) {
+    if (remaining <= 0) {
       setError(`You can add up to ${MAX_PHOTOS} photos.`);
+      return;
     }
-    if (accepted.length > 0) setPhotos((prev) => [...prev, ...accepted]);
-    event.target.value = "";
+
+    const accepted: string[] = [];
+    setProcessing(true);
+    try {
+      for (const file of files.slice(0, remaining)) {
+        const isAllowedType = file.type === "image/jpeg" || file.type === "image/png";
+        const isAllowedExt = /\.(jpe?g|png)$/i.test(file.name);
+        if (!isAllowedType && !isAllowedExt) {
+          setError("Only JPG and PNG photos are accepted.");
+          continue;
+        }
+        if (file.size > MAX_BYTES) {
+          setError("Each photo must be 8 MB or smaller.");
+          continue;
+        }
+        try {
+          accepted.push(await toOptimizedDataUrl(file));
+        } catch {
+          setError("One of those photos could not be read. Please try another.");
+        }
+      }
+      if (files.length > remaining) {
+        setError(`You can add up to ${MAX_PHOTOS} photos.`);
+      }
+      if (accepted.length > 0) onChange([...photos, ...accepted]);
+    } finally {
+      setProcessing(false);
+    }
   }
 
-  function removePhoto(id: string) {
-    setPhotos((prev) => {
-      const target = prev.find((p) => p.id === id);
-      if (target) URL.revokeObjectURL(target.url);
-      return prev.filter((p) => p.id !== id);
-    });
+  function removePhoto(index: number) {
+    onChange(photos.filter((_, i) => i !== index));
   }
 
   const slots = Array.from({ length: MAX_PHOTOS }, (_, i) => photos[i] ?? null);
@@ -82,14 +123,14 @@ export function SellPhotoPicker() {
         {slots.map((photo, index) =>
           photo ? (
             <div
-              className="group relative aspect-square overflow-hidden rounded-2xl border border-terracotta/20 bg-sand/30"
-              key={photo.id}
+              className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-sand/30"
+              key={`${index}-${photo.slice(-24)}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 alt={`Listing photo ${index + 1}`}
                 className="h-full w-full object-cover"
-                src={photo.url}
+                src={photo}
               />
               <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-night/70 to-transparent px-2.5 pb-2.5 pt-8">
                 <span className="truncate text-[0.65rem] font-semibold text-cream/90">
@@ -98,7 +139,7 @@ export function SellPhotoPicker() {
                 <button
                   aria-label={`Remove photo ${index + 1}`}
                   className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-cream/90 text-ink transition hover:bg-cream"
-                  onClick={() => removePhoto(photo.id)}
+                  onClick={() => removePhoto(index)}
                   type="button"
                 >
                   <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 16 16">
@@ -114,14 +155,15 @@ export function SellPhotoPicker() {
             </div>
           ) : (
             <button
-              className="grid aspect-square place-items-center rounded-2xl border border-dashed border-terracotta/35 bg-sand/30 text-terracotta transition hover:border-gold/70 hover:bg-gold/10"
+              className="grid aspect-square place-items-center rounded-2xl border border-dashed border-border bg-sand/30 text-brand transition hover:border-gold/70 hover:bg-gold/10 disabled:cursor-wait disabled:opacity-60"
+              disabled={processing}
               key={`empty-${index}`}
               onClick={openPicker}
               type="button"
             >
               <span className="text-center text-xs font-semibold">
-                <span className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-full bg-terracotta/10 text-xl leading-none">
-                  +
+                <span className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-full bg-brand/10 text-xl leading-none">
+                  {processing ? "…" : "+"}
                 </span>
                 <span className="block">Photo {index + 1}</span>
                 <span className="mt-0.5 block font-medium text-ink-soft/70">Add</span>
@@ -132,7 +174,7 @@ export function SellPhotoPicker() {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
         <p>JPG or PNG, up to 8 MB each. Natural light, no filters.</p>
-        <p className="font-semibold text-terracotta">
+        <p className="font-semibold text-brand">
           {photos.length}/{MAX_PHOTOS} added
         </p>
       </div>

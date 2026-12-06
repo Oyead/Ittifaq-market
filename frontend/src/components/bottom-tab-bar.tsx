@@ -62,7 +62,7 @@ export function BottomTabBar() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/25 bg-navy/95 px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 text-sandstone shadow-[0_-10px_30px_rgba(17,27,49,0.2)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/25 bg-brand px-2 pb-[env(safe-area-inset-bottom)] pt-1.5 text-cream/85 shadow-[0_-10px_30px_rgba(17,27,49,0.2)] backdrop-blur-xl md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5">
         {tabs.map((tab) => {
@@ -72,7 +72,7 @@ export function BottomTabBar() {
             <Link
               aria-current={active ? "page" : undefined}
               className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-1 text-[0.66rem] font-semibold transition ${
-                active ? "bg-gold/15 text-gold" : "text-sandstone/70 hover:text-cream"
+                active ? "bg-gold/15 text-gold" : "text-cream/70 hover:text-cream"
               }`}
               href={tab.href}
               key={tab.href}

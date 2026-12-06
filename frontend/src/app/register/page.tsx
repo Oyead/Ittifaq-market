@@ -18,7 +18,7 @@ export default function RegisterPage() {
         <p className="text-center">
           Already have an account?{" "}
           <Link
-            className="font-bold text-terracotta underline decoration-gold/50 underline-offset-4 transition hover:text-ruby"
+            className="font-bold text-brand underline decoration-gold/50 underline-offset-4 transition hover:text-ruby"
             href="/login"
           >
             Sign in

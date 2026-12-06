@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <MarketShell>
       <div className="mx-auto flex min-h-[65vh] max-w-3xl items-center px-4 py-16 sm:px-6 lg:px-10">
-        <div className="arch-card relative w-full overflow-hidden border border-gold/40 bg-navy p-8 text-center text-parchment shadow-lantern sm:p-12">
+        <div className="arch-card relative w-full overflow-hidden border border-gold/40 bg-brand p-8 text-center text-parchment shadow-card sm:p-12">
           <MashrabiyaOverlay
             className="pointer-events-none absolute inset-0 text-gold opacity-[0.1]"
             id="not-found-mashrabiya"
@@ -18,7 +18,7 @@ export default function NotFound() {
             </span>
             <p className="mt-6 text-xs font-bold uppercase tracking-[0.22em] text-gold">A wrong turn</p>
             <h1 className="mt-2 font-display text-5xl leading-tight text-cream">This stall has moved.</h1>
-            <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-sandstone/75">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-cream/75">
               The find may have sold, the street may have changed, or the lantern was simply turned another way. Let us walk you
               back to the market.
             </p>

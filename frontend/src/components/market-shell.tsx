@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { BottomTabBar } from "./bottom-tab-bar";
-import { MashrabiyaOverlay, OrnateDivider } from "./ornaments";
+import { OrnateDivider } from "./ornaments";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -39,18 +39,13 @@ export function PageIntro({
 }) {
   return (
     <section
-      className={`relative isolate overflow-hidden ${
+      className={`relative isolate overflow-hidden bg-sand/60 border-b border-border ${
         compact ? "pb-8 pt-8" : "pb-12 pt-10 lg:pb-16 lg:pt-14"
       }`}
     >
-      <div className="absolute inset-0 -z-10 bg-market-glow" />
-      <MashrabiyaOverlay
-        className="pointer-events-none absolute inset-0 -z-10 text-terracotta opacity-[0.045]"
-        id={`page-intro-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-      />
       <div className="page-measure">
         <div className="grid gap-x-8 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-terracotta sm:col-start-1 sm:row-start-1">
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand sm:col-start-1 sm:row-start-1">
             {eyebrow}
           </p>
           <h1 className="text-balance break-words font-display text-4xl leading-[1.02] text-ink sm:col-start-1 sm:row-start-2 sm:text-5xl lg:text-6xl">

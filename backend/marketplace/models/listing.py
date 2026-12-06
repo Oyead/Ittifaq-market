@@ -44,6 +44,7 @@ class Listing(models.Model):
     description = models.TextField(null=True, blank=True)
     note = models.TextField(blank=True, default="")
     picture_url = models.TextField(null=True, blank=True)
+    images = models.JSONField(default=list, blank=True)
     glyph = models.TextField(blank=True, default="collectible")
     tone = models.TextField(blank=True, default="clay")
     badge = models.TextField(blank=True, default="")

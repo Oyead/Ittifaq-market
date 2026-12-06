@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "./auth/auth-provider";
 import { LanguageToggle } from "./language-toggle";
-import { LanternIcon, MashrabiyaOverlay } from "./ornaments";
+import { LanternIcon } from "./ornaments";
 
 const links = [
   { href: "/browse", label: "Browse" },
@@ -66,11 +66,11 @@ function ProfileMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Open account menu"
-        className="flex shrink-0 items-center gap-2 rounded-full border border-gold/30 bg-white/5 py-1 pl-1 pr-3 text-sm font-medium text-sandstone transition hover:border-gold/70 hover:bg-white/10 hover:text-gold cursor-pointer"
+        className="flex shrink-0 items-center gap-2 rounded-full border border-gold/30 bg-white/5 py-1 pl-1 pr-3 text-sm font-medium text-cream/85 transition hover:border-gold/70 hover:bg-white/10 hover:text-gold cursor-pointer"
         onClick={() => setOpen((value) => !value)}
         type="button"
       >
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-linear-to-br from-gold to-terracotta text-xs font-bold text-cream">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-linear-to-br from-gold to-brand text-xs font-bold text-cream">
           {initialsFor(user.user_name)}
         </span>
         <span className="max-w-24 truncate">
@@ -94,18 +94,18 @@ function ProfileMenu() {
 
       {open ? (
         <div
-          className="absolute right-0 top-[calc(100%+0.6rem)] z-50 w-60 overflow-hidden rounded-2xl border border-gold/25 bg-night text-parchment shadow-lantern"
+          className="absolute right-0 top-[calc(100%+0.6rem)] z-50 w-60 overflow-hidden rounded-2xl border border-gold/25 bg-brand-deep text-parchment shadow-card"
           role="menu"
         >
           <div className="border-b border-gold/15 px-4 py-3">
             <p className="truncate font-semibold text-cream">{user.user_name}</p>
-            <p className="truncate text-xs text-sandstone/70">
+            <p className="truncate text-xs text-cream/70">
               {user.user_email ?? user.phone}
             </p>
           </div>
           <div className="p-1.5">
             <Link
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sandstone transition hover:bg-white/5 hover:text-gold"
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-cream/85 transition hover:bg-white/5 hover:text-gold"
               href="/account"
               onClick={() => setOpen(false)}
               role="menuitem"
@@ -113,7 +113,7 @@ function ProfileMenu() {
               Account
             </Link>
             <Link
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sandstone transition hover:bg-white/5 hover:text-gold"
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-cream/85 transition hover:bg-white/5 hover:text-gold"
               href="/orders"
               onClick={() => setOpen(false)}
               role="menuitem"
@@ -121,7 +121,7 @@ function ProfileMenu() {
               Your orders
             </Link>
             <Link
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sandstone transition hover:bg-white/5 hover:text-gold"
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-cream/85 transition hover:bg-white/5 hover:text-gold"
               href="/account/reviews"
               onClick={() => setOpen(false)}
               role="menuitem"
@@ -129,7 +129,7 @@ function ProfileMenu() {
               Your reviews
             </Link>
             <Link
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-sandstone transition hover:bg-white/5 hover:text-gold"
+              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-cream/85 transition hover:bg-white/5 hover:text-gold"
               href="/settings"
               onClick={() => setOpen(false)}
               role="menuitem"
@@ -137,7 +137,7 @@ function ProfileMenu() {
               Settings
             </Link>
             <button
-              className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#eaa39d] transition hover:bg-ruby/20 hover:text-[#f5c3be] cursor-pointer"
+              className="mt-1 flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-[#eaa39d] transition hover:bg-error/20 hover:text-[#f5c3be] cursor-pointer"
               onClick={handleSignOut}
               role="menuitem"
               type="button"
@@ -156,14 +156,14 @@ export function SiteHeader() {
   const { user, ready, signOut } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-gold/20 bg-navy/95 text-parchment shadow-[0_10px_30px_rgba(17,27,49,0.16)] backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-[#8f2a38] bg-brand text-cream">
       <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-10">
         <Link
           className="group flex shrink-0 items-center gap-3"
           href="/"
           onClick={() => setOpen(false)}
         >
-          <span className="grid h-11 w-11 place-items-center rounded-full border border-gold/50 bg-white/5 text-gold transition group-hover:bg-gold/15">
+          <span className="grid h-11 w-11 place-items-center rounded-full border border-gold/60 bg-white/5 text-gold transition group-hover:bg-white/10">
             <LanternIcon className="h-6 w-6" />
           </span>
           <span className="font-display text-3xl leading-none tracking-wide text-cream">
@@ -174,7 +174,7 @@ export function SiteHeader() {
         <nav className="ml-6 hidden items-center gap-1 lg:flex">
           {links.map((link) => (
             <Link
-              className="rounded-full px-4 py-2 text-sm font-medium text-sandstone transition hover:bg-white/5 hover:text-gold"
+              className="rounded-md px-4 py-2 text-sm font-medium text-cream/85 transition hover:bg-white/10 hover:text-cream"
               href={link.href}
               key={link.href}
             >
@@ -185,7 +185,7 @@ export function SiteHeader() {
 
         <form
           action="/browse"
-          className="ml-auto hidden w-full max-w-xs items-center rounded-full border border-gold/25 bg-white/5 px-4 py-2 text-cream shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition focus-within:border-gold/70 focus-within:bg-white/10 md:flex"
+          className="ml-auto hidden w-full max-w-xs items-center rounded-full border border-white/20 bg-white/10 px-4 py-2 text-cream transition focus-within:border-gold/70 focus-within:bg-white/15 md:flex"
           method="get"
           role="search"
         >
@@ -205,7 +205,7 @@ export function SiteHeader() {
           </svg>
           <input
             aria-label="Search the market"
-            className="min-w-0 flex-1 bg-transparent text-sm text-cream outline-none placeholder:text-sandstone/60"
+            className="min-w-0 flex-1 bg-transparent text-sm text-cream outline-none placeholder:text-cream/60"
             name="q"
             placeholder="Search the market..."
             type="search"
@@ -215,7 +215,7 @@ export function SiteHeader() {
         <div className="hidden items-center gap-1 xl:flex">
           <Link
             aria-label="Saved finds"
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sandstone transition hover:bg-white/5 hover:text-gold"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-cream/80 transition hover:bg-white/10 hover:text-gold"
             href="/favorites"
             title="Saved finds"
           >
@@ -230,7 +230,7 @@ export function SiteHeader() {
           </Link>
           <Link
             aria-label="Cart"
-            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-sandstone transition hover:bg-white/5 hover:text-gold"
+            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-cream/80 transition hover:bg-white/10 hover:text-gold"
             href="/cart"
             title="Cart"
           >
@@ -242,18 +242,18 @@ export function SiteHeader() {
           </Link>
           <Link
             aria-label="Messages"
-            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-sandstone transition hover:bg-white/5 hover:text-gold"
+            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-cream/80 transition hover:bg-white/10 hover:text-gold"
             href="/messages"
             title="Messages"
           >
             <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24">
               <path d="M4 6h16v11H9l-5 4V6Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" />
             </svg>
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-ruby" />
+            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-error" />
           </Link>
           <Link
             aria-label="Notifications"
-            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-sandstone transition hover:bg-white/5 hover:text-gold"
+            className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-cream/80 transition hover:bg-white/10 hover:text-gold"
             href="/notifications"
             title="Notifications"
           >
@@ -270,13 +270,13 @@ export function SiteHeader() {
           {!ready ? (
             <span
               aria-hidden="true"
-              className="hidden h-10 w-24 animate-pulse rounded-full border border-gold/20 bg-white/5 sm:block"
+              className="hidden h-10 w-24 animate-pulse rounded-full border border-white/20 bg-white/10 sm:block"
             />
           ) : user ? (
             <ProfileMenu/>
           ) : (
             <Link
-              className="hidden shrink-0 rounded-full px-4 py-2 text-sm font-medium text-sandstone transition hover:text-gold sm:inline-flex"
+              className="hidden shrink-0 rounded-md px-4 py-2 text-sm font-medium text-cream/85 transition hover:bg-white/10 hover:text-cream sm:inline-flex"
               href="/login"
             >
               Sign in
@@ -324,17 +324,13 @@ export function SiteHeader() {
 
       {open ? (
         <div
-          className="relative overflow-hidden border-t border-gold/15 bg-night lg:hidden"
+          className="relative overflow-hidden border-t border-white/15 bg-brand-deep lg:hidden"
           id="mobile-menu"
         >
-          <MashrabiyaOverlay
-            className="pointer-events-none absolute inset-0 text-gold opacity-[0.06]"
-            id="header-mashrabiya"
-          />
           <div className="relative space-y-2 px-4 py-5 sm:px-6">
             <form
               action="/browse"
-              className="mb-4 flex items-center rounded-full border border-gold/25 bg-white/5 px-4 py-2.5"
+              className="mb-4 flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-2.5"
               method="get"
               role="search"
             >
@@ -354,7 +350,7 @@ export function SiteHeader() {
               </svg>
               <input
                 aria-label="Search the market"
-                className="min-w-0 flex-1 bg-transparent text-sm text-cream outline-none placeholder:text-sandstone/60"
+                className="min-w-0 flex-1 bg-transparent text-sm text-cream outline-none placeholder:text-cream/60"
                 name="q"
                 placeholder="Search the market..."
                 type="search"
@@ -362,7 +358,7 @@ export function SiteHeader() {
             </form>
             {links.map((link) => (
               <Link
-                className="block rounded-2xl border border-transparent px-4 py-3 text-base text-sandstone transition hover:border-gold/20 hover:bg-white/5 hover:text-gold"
+                className="block rounded-xl border border-transparent px-4 py-3 text-base text-cream/85 transition hover:bg-white/10 hover:text-cream"
                 href={link.href}
                 key={link.href}
                 onClick={() => setOpen(false)}
@@ -378,7 +374,7 @@ export function SiteHeader() {
                 { href: "/notifications", label: "Alerts" },
               ].map((item) => (
                 <Link
-                  className="rounded-xl border border-gold/15 bg-white/5 px-2 py-2 text-center text-xs font-semibold text-sandstone transition hover:border-gold/40 hover:text-gold"
+                  className="rounded-xl border border-white/15 bg-white/5 px-2 py-2 text-center text-xs font-semibold text-cream/85 transition hover:bg-white/10 hover:text-gold"
                   href={item.href}
                   key={item.href}
                   onClick={() => setOpen(false)}
@@ -388,17 +384,17 @@ export function SiteHeader() {
               ))}
             </div>
             <div className="grid gap-2 pt-3 sm:grid-cols-2">
-              {ready && user ? (
+              {user ? (
                 <>
                   <Link
-                    className="btn-secondary !bg-transparent !text-sandstone"
+                    className="btn-secondary !border-white/35 !text-cream hover:!bg-white/10"
                     href="/account"
                     onClick={() => setOpen(false)}
                   >
-                    Account setting
+                    Account settings
                   </Link>
                   <button
-                    className="btn-secondary !bg-transparent !text-sandstone"
+                    className="btn-secondary !border-white/35 !text-cream hover:!bg-white/10"
                     onClick={async () => {
                       setOpen(false);
                       await signOut();
@@ -410,7 +406,7 @@ export function SiteHeader() {
                 </>
               ) : (
                 <Link
-                  className="btn-secondary !bg-transparent !text-sandstone"
+                  className="btn-secondary !border-white/35 !text-cream hover:!bg-white/10"
                   href="/login"
                   onClick={() => setOpen(false)}
                 >

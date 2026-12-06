@@ -54,6 +54,7 @@ export type Listing = {
   delivery: string;
   views: number;
   saved: number;
+  images: string[];
   specs: { label: string; value: string }[];
   includes: string[];
 };
@@ -65,7 +66,7 @@ const categoryDefinitions: Omit<Category, "count">[] = [
     blurb: "Hand-thrown ceramics, woven textiles, and lamps that turn a room golden.",
     glyph: "home",
     tone: "clay",
-    gradient: "from-terracotta/20 via-cream to-sand",
+    gradient: "from-brand/8 via-cream to-sand",
   },
   {
     slug: "devices",
@@ -73,7 +74,7 @@ const categoryDefinitions: Omit<Category, "count">[] = [
     blurb: "Tested phones, cameras, and small electronics from trusted sellers.",
     glyph: "device",
     tone: "teal",
-    gradient: "from-deep-teal/15 via-cream to-sand",
+    gradient: "from-success/10 via-cream to-sand",
   },
   {
     slug: "fashion",
@@ -81,7 +82,7 @@ const categoryDefinitions: Omit<Category, "count">[] = [
     blurb: "Tailored pieces, vintage abayas, and accessories with a story.",
     glyph: "fashion",
     tone: "gold",
-    gradient: "from-gold/25 via-cream to-sand",
+    gradient: "from-gold/15 via-cream to-sand",
   },
   {
     slug: "vehicles",
@@ -89,7 +90,7 @@ const categoryDefinitions: Omit<Category, "count">[] = [
     blurb: "Family cars, weekend rides, and well-kept daily drivers.",
     glyph: "vehicle",
     tone: "ruby",
-    gradient: "from-navy/10 via-cream to-sand",
+    gradient: "from-brand/6 via-cream to-sand",
   },
   {
     slug: "services",
@@ -97,7 +98,7 @@ const categoryDefinitions: Omit<Category, "count">[] = [
     blurb: "Repairs, tutoring, catering, and local craftspeople near you.",
     glyph: "service",
     tone: "teal",
-    gradient: "from-turquoise/15 via-cream to-sand",
+    gradient: "from-success/8 via-cream to-sand",
   },
   {
     slug: "collectibles",
@@ -105,7 +106,7 @@ const categoryDefinitions: Omit<Category, "count">[] = [
     blurb: "Books, coins, records, and rare objects with a little history.",
     glyph: "collectible",
     tone: "ruby",
-    gradient: "from-ruby/15 via-cream to-sand",
+    gradient: "from-gold/10 via-cream to-sand",
   },
 ];
 
@@ -119,7 +120,7 @@ export const sellers: Seller[] = [
     id: "layla-al-nuaimi",
     name: "Layla Al Nuaimi",
     shop: "Layla's Finds",
-    location: "Al Barsha, Dubai",
+    location: "Zamalek, Cairo",
     joined: "March 2021",
     rating: "4.9",
     reviewCount: 184,
@@ -135,7 +136,7 @@ export const sellers: Seller[] = [
     id: "sara-mansour",
     name: "Sara Mansour",
     shop: "Sara Stitches",
-    location: "Jumeirah, Dubai",
+    location: "Maadi, Cairo",
     joined: "August 2020",
     rating: "5.0",
     reviewCount: 76,
@@ -151,7 +152,7 @@ export const sellers: Seller[] = [
     id: "omar-haddad",
     name: "Omar Haddad",
     shop: "Omar's Workshop",
-    location: "Al Majaz, Sharjah",
+    location: "Dokki, Giza",
     joined: "January 2022",
     rating: "4.8",
     reviewCount: 96,
@@ -167,7 +168,7 @@ export const sellers: Seller[] = [
     id: "khalid-rahman",
     name: "Khalid Rahman",
     shop: "Rahman Rare",
-    location: "Al Reem, Abu Dhabi",
+    location: "Smouha, Alexandria",
     joined: "November 2019",
     rating: "4.7",
     reviewCount: 58,
@@ -202,6 +203,7 @@ type ApiListing = {
   description: string | null;
   note: string;
   picture_url: string | null;
+  images?: string[];
   glyph: string;
   tone: string;
   badge: string;
@@ -247,8 +249,8 @@ function slugify(value: string): string {
 
 function formatPrice(value: string): string {
   const amount = Number(value);
-  if (!Number.isFinite(amount)) return "AED —";
-  return `AED ${amount.toLocaleString("en-US", {
+  if (!Number.isFinite(amount)) return "EGP —";
+  return `EGP ${amount.toLocaleString("en-US", {
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   })}`;
 }
@@ -287,7 +289,7 @@ function mapListing(record: ApiListing, now: number): Listing | null {
     categorySlug: record.category_slug,
     price: formatPrice(record.price),
     priceValue,
-    location: record.location ?? record.seller?.location ?? "United Arab Emirates",
+    location: record.location ?? record.seller?.location ?? "Egypt",
     note: record.note,
     description: record.description ?? "",
     glyph: record.glyph as Listing["glyph"],
@@ -302,20 +304,30 @@ function mapListing(record: ApiListing, now: number): Listing | null {
     delivery: record.delivery,
     views: record.views,
     saved: record.saved,
+    images: record.images ?? [],
     specs: record.specs ?? [],
     includes: record.includes ?? [],
   };
 }
 
 async function fetchListings(query = ""): Promise<ApiListing[]> {
-  const response = await fetch(`${API_BASE}/listings/${query}`, {
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new Error(`Could not load listings (${response.status}).`);
+  try {
+    const response = await fetch(`${API_BASE}/listings/${query}`, {
+      cache: "no-store",
+    });
+    if (response.status === 429) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const retry = await fetch(`${API_BASE}/listings/${query}`, { cache: "no-store" });
+      if (!retry.ok) return [];
+      const body = (await retry.json()) as ListingPage;
+      return body.results ?? [];
+    }
+    if (!response.ok) return [];
+    const body = (await response.json()) as ListingPage;
+    return body.results ?? [];
+  } catch {
+    return [];
   }
-  const body = (await response.json()) as ListingPage;
-  return body.results ?? [];
 }
 
 async function fetchAllListings(): Promise<Listing[]> {
@@ -341,14 +353,23 @@ export async function getListings(): Promise<Listing[]> {
 }
 
 async function fetchCategories(): Promise<ApiCategory[]> {
-  const response = await fetch(`${API_BASE}/categories/?page_size=100`, {
-    cache: "no-store",
-  });
-  if (!response.ok) {
-    throw new Error(`Could not load categories (${response.status}).`);
+  try {
+    const response = await fetch(`${API_BASE}/categories/?page_size=100`, {
+      cache: "no-store",
+    });
+    if (response.status === 429) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      const retry = await fetch(`${API_BASE}/categories/?page_size=100`, { cache: "no-store" });
+      if (!retry.ok) return [];
+      const body = (await retry.json()) as CategoryPage;
+      return body.results ?? [];
+    }
+    if (!response.ok) return [];
+    const body = (await response.json()) as CategoryPage;
+    return body.results ?? [];
+  } catch {
+    return [];
   }
-  const body = (await response.json()) as CategoryPage;
-  return body.results ?? [];
 }
 
 export async function getCategories(): Promise<Category[]> {
@@ -369,8 +390,15 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
-  const listings = await getAllListings();
-  return listings.find((listing) => listing.id === id);
+  const response = await fetch(
+    `${API_BASE}/listings/?slug=${encodeURIComponent(id)}`,
+    { cache: "no-store" },
+  );
+  if (!response.ok) return undefined;
+  const body = (await response.json()) as ListingPage;
+  const record = body.results?.[0];
+  if (!record) return undefined;
+  return mapListing(record, Date.now()) ?? undefined;
 }
 
 export const orders = [
@@ -379,7 +407,7 @@ export const orders = [
     date: "Nov 26, 2026",
     status: "In transit",
     statusTone: "teal",
-    total: "AED 740",
+    total: "EGP 740",
     sellerId: "khalid-rahman",
     listingId: "vintage-film-camera",
     tracking: "Courier picked up today at 09:40",
@@ -391,7 +419,7 @@ export const orders = [
     date: "Nov 18, 2026",
     status: "Delivered",
     statusTone: "gold",
-    total: "AED 240",
+    total: "EGP 240",
     sellerId: "layla-al-nuaimi",
     listingId: "brass-lantern",
     tracking: "Delivered to your door",
@@ -403,7 +431,7 @@ export const orders = [
     date: "Nov 07, 2026",
     status: "Processing",
     statusTone: "clay",
-    total: "AED 620",
+    total: "EGP 620",
     sellerId: "sara-mansour",
     listingId: "embroidered-linen-abaya",
     tracking: "Seller is preparing your order",
@@ -415,7 +443,7 @@ export const orders = [
     date: "Oct 22, 2026",
     status: "Delivered",
     statusTone: "gold",
-    total: "AED 185",
+    total: "EGP 185",
     sellerId: "layla-al-nuaimi",
     listingId: "ceramic-tagine",
     tracking: "Delivered and reviewed",
@@ -514,7 +542,7 @@ export const notifications = [
   {
     id: "n3",
     title: "Price dropped on a saved find",
-    body: "The mid-century desk lamp is now AED 310, down from AED 350.",
+    body: "The mid-century desk lamp is now EGP 310, down from EGP 350.",
     time: "3 hours ago",
     tone: "gold",
     unread: true,

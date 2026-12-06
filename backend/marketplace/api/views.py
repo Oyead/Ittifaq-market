@@ -40,6 +40,7 @@ from marketplace.services.trust_service import can_publish, maybe_promote_seller
 from .serializers import (
     CategorySerializer,
     ListingContactSerializer,
+    ListingDetailSerializer,
     ListingModerationSerializer,
     ListingSerializer,
     ListingWriteSerializer,
@@ -117,6 +118,12 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
         else:
             queryset = queryset.filter(status=Listing.Status.ACTIVE).order_by("listing_id")
 
+        mine = self.request.query_params.get("mine")
+        if mine and mine.lower() in ("1", "true", "yes"):
+            if not user.is_authenticated:
+                return queryset.none()
+            return queryset.filter(seller=user).order_by("-listing_id")
+
         slug = self.request.query_params.get("slug")
         if slug:
             queryset = queryset.filter(slug=slug)
@@ -129,6 +136,10 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
             return ListingModerationSerializer
         if self.action in ("create", "update", "partial_update"):
             return ListingWriteSerializer
+        if self.action == "retrieve":
+            return ListingDetailSerializer
+        if self.action == "list" and self.request.query_params.get("slug"):
+            return ListingDetailSerializer
         return ListingSerializer
 
     def get_permissions(self):

@@ -17,7 +17,9 @@ export type MyListing = {
 type ListingPage = { results?: MyListing[] };
 
 export async function getMyListings(): Promise<MyListing[]> {
-  const response = await apiFetch<ListingPage | MyListing[]>("/listings/?page_size=100");
+  const response = await apiFetch<ListingPage | MyListing[]>(
+    "/listings/?mine=1&page_size=100",
+  );
   const items = Array.isArray(response) ? response : (response.results ?? []);
   return items;
 }

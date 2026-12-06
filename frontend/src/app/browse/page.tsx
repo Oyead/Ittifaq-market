@@ -116,7 +116,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[280px_1fr]">
           <aside className="space-y-4">
-            <details className="border border-terracotta/20 bg-cream/80 p-5 shadow-market lg:open" open>
+            <details className="border border-border bg-cream/80 p-5 shadow-soft lg:open" open>
               <summary className="cursor-pointer list-none font-display text-2xl text-ink lg:pointer-events-none">
                 Filters
               </summary>
@@ -144,7 +144,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
                   <p className="field-label">Categories</p>
                   <div className="space-y-1">
                     <Link
-                      className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-sand/70 hover:text-terracotta"
+                      className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-sand/70 hover:text-brand"
                       href={browseHref({ q: params.q, sort })}
                     >
                       All categories
@@ -153,8 +153,8 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
                       <Link
                         className={`grid grid-cols-[1fr_auto] items-center gap-3 rounded-xl px-3 py-2 text-sm transition hover:bg-sand/70 ${
                           category.slug === categorySlug
-                            ? "bg-gold/15 font-bold text-terracotta"
-                            : "font-medium text-ink-soft hover:text-terracotta"
+                            ? "bg-gold/15 font-bold text-brand"
+                            : "font-medium text-ink-soft hover:text-brand"
                         }`}
                         href={browseHref({ q: params.q, category: category.slug, sort })}
                         key={category.slug}
@@ -179,7 +179,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
                 </div>
 
                 <div>
-                  <p className="field-label">Price (AED)</p>
+                  <p className="field-label">Price (EGP)</p>
                   <div className="grid grid-cols-2 gap-2">
                     <label className="block">
                       <span className="mb-1 block text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ink-soft">
@@ -211,7 +211,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
               </div>
             </details>
 
-            <div className="border border-gold/30 bg-navy p-5 text-parchment shadow-market">
+            <div className="border border-gold/30 bg-brand p-5 text-parchment shadow-soft">
               <p className="text-[0.66rem] font-bold uppercase tracking-[0.2em] text-gold">Seller note</p>
               <p className="mt-2 font-display text-2xl leading-tight text-cream">
                 A good listing tells the truth about the little marks.
@@ -267,7 +267,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
             )}
 
             {totalPages > 1 ? (
-              <div className="mt-10 flex items-center justify-between border-t border-terracotta/15 pt-6">
+              <div className="mt-10 flex items-center justify-between border-t border-border pt-6">
                 <p className="text-sm text-ink-soft">
                   Page {page} of {totalPages}
                 </p>

@@ -43,7 +43,7 @@ export default async function OrdersPage() {
                 className={`rounded-full border px-4 py-2 text-sm font-semibold ${
                   index === 0
                     ? "border-gold/70 bg-gold/20 text-ink"
-                    : "border-terracotta/20 bg-cream/60 text-ink-soft"
+                    : "border-border bg-cream/60 text-ink-soft"
                 }`}
                 key={tab}
               >
@@ -61,8 +61,8 @@ export default async function OrdersPage() {
             if (!listing) return null;
 
             return (
-              <article className="rounded-2xl border border-terracotta/20 bg-cream/85 p-5 shadow-market sm:p-6" key={order.id}>
-                <div className="flex flex-col gap-4 border-b border-terracotta/15 pb-5 sm:flex-row sm:items-center sm:justify-between">
+              <article className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-6" key={order.id}>
+                <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-3">
                     <p className="text-xs font-bold uppercase tracking-[0.15em] text-ink-soft">Order {order.id}</p>
                     <span className="text-xs text-ink-soft/50">·</span>
@@ -70,7 +70,7 @@ export default async function OrdersPage() {
                     <Badge tone={statusTone[order.statusTone as keyof typeof statusTone]}>{order.status}</Badge>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button className="btn-ghost border border-terracotta/20 !px-4 !py-2 text-sm" type="button">
+                    <button className="btn-ghost border border-border !px-4 !py-2 text-sm" type="button">
                       View receipt
                     </button>
                     <Link className="btn-secondary !px-4 !py-2 text-sm" href={`/messages?order=${order.id}`}>
@@ -83,13 +83,13 @@ export default async function OrdersPage() {
                   <div className="flex gap-4">
                     <Medallion className="h-24 w-20" glyph={listing.glyph} patternId={`order-${order.id}`} tone={listing.tone} />
                     <div className="min-w-0">
-                      <Link className="font-display text-2xl leading-tight text-ink transition hover:text-terracotta" href={`/listing/${listing.id}`}>
+                      <Link className="font-display text-2xl leading-tight text-ink transition hover:text-brand" href={`/listing/${listing.id}`}>
                         {listing.title}
                       </Link>
                       <p className="mt-1 text-sm text-ink-soft">
                         {seller?.shop ?? "Verified seller"} · {listing.condition}
                       </p>
-                      <p className="mt-2 text-xs font-semibold text-deep-teal">{order.tracking}</p>
+                      <p className="mt-2 text-xs font-semibold text-success">{order.tracking}</p>
                     </div>
                   </div>
                   <div className="flex items-center justify-between gap-4 md:flex-col md:items-end">
@@ -102,13 +102,13 @@ export default async function OrdersPage() {
                   <ProgressSteps active={order.activeStep} steps={order.steps} />
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-terracotta/15 pt-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
                   <TrustStrip items={["Buyer protection", "Receipt saved"]} />
                   <div className="flex gap-2">
-                    <Link className="text-sm font-bold text-terracotta" href={`/listing/${listing.id}`}>
+                    <Link className="text-sm font-bold text-brand" href={`/listing/${listing.id}`}>
                       Buy again
                     </Link>
-                    <Link className="text-sm font-bold text-terracotta" href="/account/reviews">
+                    <Link className="text-sm font-bold text-brand" href="/account/reviews">
                       Leave a review
                     </Link>
                   </div>

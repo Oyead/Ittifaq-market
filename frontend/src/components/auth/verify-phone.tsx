@@ -48,7 +48,7 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
     <div className="space-y-5">
       <div className="rounded-2xl border border-gold/35 bg-gold/10 p-4">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold/20 text-terracotta">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold/20 text-brand">
             <svg
               aria-hidden="true"
               className="h-5 w-5"
@@ -95,7 +95,7 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
             />
           </div>
           {devCode ? (
-            <p className="rounded-xl border border-turquoise/30 bg-turquoise/10 px-3 py-2 text-sm text-deep-teal">
+            <p className="rounded-xl border border-turquoise/30 bg-turquoise/10 px-3 py-2 text-sm text-success">
               Developer code: <span className="font-bold">{devCode}</span>
             </p>
           ) : null}
@@ -116,7 +116,7 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
       {error ? (
         <p
           aria-live="polite"
-          className="rounded-xl border border-ruby/25 bg-ruby/10 px-3 py-2 text-sm text-ruby"
+          className="rounded-xl border border-ruby/25 bg-error/10 px-3 py-2 text-sm text-ruby"
           role="alert"
         >
           {error}

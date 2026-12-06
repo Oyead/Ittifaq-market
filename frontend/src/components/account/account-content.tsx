@@ -27,8 +27,8 @@ function titleCase(value: string): string {
 
 function formatOrderPrice(value: string): string {
   const amount = Number(value);
-  if (!Number.isFinite(amount)) return "AED —";
-  return `AED ${amount.toLocaleString("en-US", {
+  if (!Number.isFinite(amount)) return "EGP —";
+  return `EGP ${amount.toLocaleString("en-US", {
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   })}`;
 }
@@ -143,7 +143,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
 
       <div className="page-measure pb-16">
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="overflow-hidden rounded-2xl border border-terracotta/20 bg-cream/85 shadow-market">
+          <div className="overflow-hidden rounded-2xl border border-border bg-cream/85 shadow-soft">
             <div className="flex flex-col gap-5 p-6 sm:p-8 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
                 <Medallion
@@ -179,14 +179,14 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                 </div>
               </div>
               <Link
-                className="btn-ghost shrink-0 self-start border border-terracotta/20 !px-4 !py-2 text-sm"
+                className="btn-ghost shrink-0 self-start border border-border !px-4 !py-2 text-sm"
                 href="/account/reviews"
               >
                 View reviews <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="border-t border-terracotta/15 px-6 pb-6 pt-5 sm:px-8">
+            <div className="border-t border-border px-6 pb-6 pt-5 sm:px-8">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
                 At a glance
               </p>
@@ -201,12 +201,12 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
               </div>
             </div>
 
-            <div className="flex flex-col gap-2 border-t border-terracotta/15 bg-sand/30 px-6 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-8">
+            <div className="flex flex-col gap-2 border-t border-border bg-sand/30 px-6 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-8">
               <TrustStrip items={trustItems} />
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-gold/35 bg-navy p-6 text-parchment shadow-lantern sm:p-8">
+          <div className="relative overflow-hidden rounded-2xl border border-gold/35 bg-brand p-6 text-parchment shadow-card sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
               Next on your shelf
             </p>
@@ -215,7 +215,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                 ? "Your stall is open."
                 : "Your shelf is waiting."}
             </h2>
-            <p className="mt-3 text-sm leading-7 text-sandstone/75">
+            <p className="mt-3 text-sm leading-7 text-cream/75">
               {(myListings.length || userListings.length) > 0
                 ? `You have ${myListings.length || userListings.length} find${
                     (myListings.length || userListings.length) === 1 ? "" : "s"
@@ -230,13 +230,13 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
             <h2 className="font-display text-3xl text-ink">Recent orders</h2>
             <div className="mt-4 flex flex-1 flex-col gap-3">
               {ordersLoading ? (
-                <div className="h-24 animate-pulse rounded-2xl bg-terracotta/10" />
+                <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
               ) : recentOrders.length > 0 ? (
                 recentOrders.map((order) => {
                   const listing = listingByRecordId.get(order.listing);
                   return (
                     <Link
-                      className="flex items-center gap-4 rounded-2xl border border-terracotta/15 bg-cream/80 p-4 transition hover:border-gold/60"
+                      className="flex items-center gap-4 rounded-2xl border border-border bg-cream/80 p-4 transition hover:border-gold/60"
                       href="/orders"
                       key={order.order_id}
                     >
@@ -272,12 +272,12 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
           <section className="flex flex-col">
             <h2 className="font-display text-3xl text-ink">Your listings</h2>
             {listingsLoading ? (
-              <div className="mt-4 h-24 animate-pulse rounded-2xl bg-terracotta/10" />
+              <div className="mt-4 h-24 animate-pulse rounded-2xl bg-brand/10" />
             ) : myListings.length > 0 ? (
               <div className="mt-4 flex flex-1 flex-col gap-3">
                 {myListings.map((listing) => (
                   <Link
-                    className="flex items-center gap-4 rounded-2xl border border-terracotta/15 bg-cream/80 p-4 transition hover:border-gold/60"
+                    className="flex items-center gap-4 rounded-2xl border border-border bg-cream/80 p-4 transition hover:border-gold/60"
                     href={listing.slug ? `/listing/${listing.slug}` : "/account"}
                     key={listing.listing_id}
                   >
@@ -323,11 +323,11 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
 function AccountSkeleton() {
   return (
     <div className="page-measure py-16">
-      <div className="h-4 w-32 animate-pulse rounded-full bg-terracotta/15" />
-      <div className="mt-4 h-12 w-3/4 animate-pulse rounded-2xl bg-terracotta/10" />
+      <div className="h-4 w-32 animate-pulse rounded-full bg-brand/15" />
+      <div className="mt-4 h-12 w-3/4 animate-pulse rounded-2xl bg-brand/10" />
       <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="h-64 animate-pulse rounded-2xl bg-terracotta/10" />
-        <div className="h-64 animate-pulse rounded-2xl bg-terracotta/10" />
+        <div className="h-64 animate-pulse rounded-2xl bg-brand/10" />
+        <div className="h-64 animate-pulse rounded-2xl bg-brand/10" />
       </div>
     </div>
   );

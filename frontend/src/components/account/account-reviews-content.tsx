@@ -38,8 +38,8 @@ function formatOrderDate(value: string): string {
 
 function formatOrderPrice(value: string): string {
   const amount = Number(value);
-  if (!Number.isFinite(amount)) return "AED —";
-  return `AED ${amount.toLocaleString("en-US", {
+  if (!Number.isFinite(amount)) return "EGP —";
+  return `EGP ${amount.toLocaleString("en-US", {
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   })}`;
 }
@@ -135,7 +135,7 @@ export function AccountReviewsContent() {
               className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
                 tab === value
                   ? "border-gold/70 bg-gold/20 text-ink"
-                  : "border-terracotta/20 bg-cream/60 text-ink-soft hover:border-gold/50"
+                  : "border-border bg-cream/60 text-ink-soft hover:border-gold/50"
               }`}
               key={value}
               onClick={() => setTab(value)}
@@ -151,15 +151,15 @@ export function AccountReviewsContent() {
       </div>
 
       {error ? (
-        <p className="mt-6 rounded-2xl border border-ruby/30 bg-ruby/5 p-4 text-sm font-semibold text-ruby">
+        <p className="mt-6 rounded-2xl border border-ruby/30 bg-error/5 p-4 text-sm font-semibold text-ruby">
           {error}
         </p>
       ) : null}
 
       {loading ? (
         <div className="mt-6 space-y-4">
-          <div className="h-32 animate-pulse rounded-2xl bg-terracotta/10" />
-          <div className="h-32 animate-pulse rounded-2xl bg-terracotta/10" />
+          <div className="h-32 animate-pulse rounded-2xl bg-brand/10" />
+          <div className="h-32 animate-pulse rounded-2xl bg-brand/10" />
         </div>
       ) : tab === "received" ? (
         <section className="mt-6 grid gap-5 lg:grid-cols-2" role="tabpanel">
@@ -188,7 +188,7 @@ export function AccountReviewsContent() {
               <div className="mt-3 space-y-3">
                 {pendingOrders.map((order) => (
                   <div
-                    className="rounded-2xl border border-terracotta/15 bg-cream/70 p-4"
+                    className="rounded-2xl border border-border bg-cream/70 p-4"
                     key={order.order_id}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -245,7 +245,7 @@ function ReviewCard({
   onReplyUpdated?: (review: ApiReview) => void;
 }) {
   return (
-    <article className="rounded-2xl border border-terracotta/20 bg-cream/85 p-6 shadow-market">
+    <article className="rounded-2xl border border-border bg-cream/85 p-6 shadow-soft">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <StarRating rating={`${review.rating}.0`} />
@@ -259,7 +259,7 @@ function ReviewCard({
           </p>
         </div>
         <Link
-          className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-terracotta"
+          className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-brand"
           href={`/listing/${review.listing_slug ?? review.listing_id}`}
         >
           View find <ArrowRight className="h-4 w-4" />
@@ -309,7 +309,7 @@ function ReplyForm({
   if (!open) {
     return (
       <button
-        className="mt-4 text-sm font-bold text-terracotta"
+        className="mt-4 text-sm font-bold text-brand"
         onClick={() => setOpen(true)}
         type="button"
       >
@@ -321,7 +321,7 @@ function ReplyForm({
   return (
     <form className="mt-4" onSubmit={handleSubmit}>
       <textarea
-        className="w-full rounded-xl border border-terracotta/20 bg-cream px-3 py-2 text-sm text-ink outline-none transition focus:border-gold/70"
+        className="w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm text-ink outline-none transition focus:border-gold/70"
         maxLength={2000}
         minLength={1}
         onChange={(event) => setReply(event.target.value)}
@@ -354,12 +354,12 @@ function ReplyForm({
 function ReviewsSkeleton() {
   return (
     <div className="page-measure py-16">
-      <div className="h-4 w-32 animate-pulse rounded-full bg-terracotta/15" />
-      <div className="mt-4 h-12 w-3/4 animate-pulse rounded-2xl bg-terracotta/10" />
+      <div className="h-4 w-32 animate-pulse rounded-full bg-brand/15" />
+      <div className="mt-4 h-12 w-3/4 animate-pulse rounded-2xl bg-brand/10" />
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="h-24 animate-pulse rounded-2xl bg-terracotta/10" />
-        <div className="h-24 animate-pulse rounded-2xl bg-terracotta/10" />
-        <div className="h-24 animate-pulse rounded-2xl bg-terracotta/10" />
+        <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
+        <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
+        <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
       </div>
     </div>
   );

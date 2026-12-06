@@ -134,7 +134,15 @@ class ListingSerializer(serializers.ModelSerializer):
         return slugify(obj.seller.user_name)
 
 
+class ListingDetailSerializer(ListingSerializer):
+    class Meta(ListingSerializer.Meta):
+        fields = [*ListingSerializer.Meta.fields, "images"]
+
+
 class ListingWriteSerializer(serializers.ModelSerializer):
+    MAX_IMAGES = 4
+    MAX_IMAGE_LENGTH = 3 * 1024 * 1024
+
     class Meta:
         model = Listing
         fields = [
@@ -145,6 +153,7 @@ class ListingWriteSerializer(serializers.ModelSerializer):
             "description",
             "note",
             "picture_url",
+            "images",
             "glyph",
             "tone",
             "badge",
@@ -165,6 +174,20 @@ class ListingWriteSerializer(serializers.ModelSerializer):
     def validate_status(self, value):
         if value not in (Listing.Status.DRAFT, Listing.Status.ACTIVE, Listing.Status.SOLD):
             raise serializers.ValidationError("Invalid listing status")
+        return value
+
+    def validate_images(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Images must be a list.")
+        if len(value) > self.MAX_IMAGES:
+            raise serializers.ValidationError(
+                f"You can add up to {self.MAX_IMAGES} photos."
+            )
+        for item in value:
+            if not isinstance(item, str) or not item.startswith("data:image/"):
+                raise serializers.ValidationError("Each photo must be an image file.")
+            if len(item) > self.MAX_IMAGE_LENGTH:
+                raise serializers.ValidationError("Each photo must be 2 MB or smaller.")
         return value
 
 

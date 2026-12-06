@@ -36,7 +36,7 @@ export default async function FavoritesPage() {
             <Badge tone="teal">3 price drops</Badge>
             <Badge tone="clay">2 near you</Badge>
           </div>
-          <button className="btn-ghost border border-terracotta/20 !px-4 !py-2 text-sm" type="button">
+          <button className="btn-ghost border border-border !px-4 !py-2 text-sm" type="button">
             Manage saved finds
           </button>
         </div>

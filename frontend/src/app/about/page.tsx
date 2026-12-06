@@ -67,7 +67,7 @@ export default function AboutPage() {
             </div>
           </div>
 
-          <div className="arch-card relative overflow-hidden border border-gold/40 bg-navy p-8 text-parchment shadow-lantern">
+          <div className="arch-card relative overflow-hidden border border-gold/40 bg-brand p-8 text-parchment shadow-card">
             <MashrabiyaOverlay
               className="pointer-events-none absolute inset-0 text-gold opacity-[0.1]"
               id="about-mashrabiya"
@@ -77,13 +77,13 @@ export default function AboutPage() {
               <p className="mt-5 font-display text-4xl leading-[1.05] text-cream">
                 “A market should feel like a place you can return to.”
               </p>
-              <p className="mt-5 text-sm leading-7 text-sandstone/75">
+              <p className="mt-5 text-sm leading-7 text-cream/75">
                 That is the test we use for every feature: does it make the marketplace feel more trustworthy, more human, or
                 easier to return to?
               </p>
               <div className="mt-6 border-t border-white/10 pt-5">
                 <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">The team</p>
-                <p className="mt-2 text-sm leading-7 text-sandstone/70">
+                <p className="mt-2 text-sm leading-7 text-cream/70">
                   A small group of builders, designers, and marketplace people who have spent too long in markets and not enough
                   time in spreadsheets.
                 </p>
@@ -100,8 +100,8 @@ export default function AboutPage() {
           />
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {values.map((value) => (
-              <article className="rounded-[1.5rem] border border-terracotta/20 bg-cream/80 p-6" key={value.title}>
-                <span className="grid h-14 w-12 place-items-center rounded-t-[3rem] border border-terracotta/25 bg-sand/60 text-terracotta">
+              <article className="rounded-[1.5rem] border border-border bg-cream/80 p-6" key={value.title}>
+                <span className="grid h-14 w-12 place-items-center rounded-t-[3rem] border border-border bg-sand/60 text-brand">
                   <MarketGlyph className="h-7 w-7" name={value.glyph} />
                 </span>
                 <h3 className="mt-5 font-display text-2xl text-ink">{value.title}</h3>

@@ -72,7 +72,7 @@ export default async function SellerPage({ params }: SellerPageProps) {
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-          <div className="arch-card-sm border border-terracotta/20 bg-cream/85 p-6 shadow-market sm:p-8">
+          <div className="arch-card-sm border border-border bg-cream/85 p-6 shadow-soft sm:p-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <Medallion
                 className="h-24 w-20 sm:h-28 sm:w-24"
@@ -106,12 +106,12 @@ export default async function SellerPage({ params }: SellerPageProps) {
             </div>
           </div>
 
-          <div className="arch-card-sm relative overflow-hidden border border-gold/35 bg-navy p-6 text-parchment shadow-lantern sm:p-8">
+          <div className="arch-card-sm relative overflow-hidden border border-gold/35 bg-brand p-6 text-parchment shadow-card sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">The stall promise</p>
             <h2 className="mt-2 font-display text-3xl leading-tight text-cream">
               Honest finds, packed with care.
             </h2>
-            <p className="mt-3 text-sm leading-7 text-sandstone/75">
+            <p className="mt-3 text-sm leading-7 text-cream/75">
               Every listing from {seller.name.split(" ")[0]} is checked before it goes live. If something arrives unlike the
               description, open the order within 48 hours and we will help.
             </p>
@@ -157,7 +157,7 @@ export default async function SellerPage({ params }: SellerPageProps) {
             {sellerReviews.length > 0 ? (
               sellerReviews.map((review) => (
                 <blockquote
-                  className="rounded-2xl border border-terracotta/15 bg-cream/80 p-6"
+                  className="rounded-2xl border border-border bg-cream/80 p-6"
                   key={review.review_id}
                 >
                   <div className="flex items-center justify-between gap-3">
@@ -167,7 +167,7 @@ export default async function SellerPage({ params }: SellerPageProps) {
                     </span>
                   </div>
                   <p className="mt-3 text-sm leading-7 text-ink-soft">“{review.body}”</p>
-                  <footer className="mt-4 border-t border-terracotta/15 pt-3 text-xs font-semibold text-ink">
+                  <footer className="mt-4 border-t border-border pt-3 text-xs font-semibold text-ink">
                     {review.buyer_name} · {review.listing_title}
                   </footer>
                 </blockquote>

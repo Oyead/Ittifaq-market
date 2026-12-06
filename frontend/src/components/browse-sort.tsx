@@ -58,14 +58,14 @@ export function BrowseSort({
       <button
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="group flex h-12 w-64 items-center justify-between gap-3 rounded-full border border-terracotta/25 bg-cream pl-5 pr-2 text-left text-sm font-semibold shadow-market transition hover:border-gold/70 focus-visible:border-gold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/20"
+        className="group flex h-12 w-64 items-center justify-between gap-3 rounded-full border border-border bg-cream pl-5 pr-2 text-left text-sm font-semibold shadow-soft transition hover:border-gold/70 focus-visible:border-gold focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/20"
         onClick={() => setOpen((current) => !current)}
         type="button"
       >
         <span className={defaultValue ? "text-ink" : "text-ink-soft"}>
           {defaultValue || "Sort by"}
         </span>
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-terracotta/10 text-terracotta transition group-hover:bg-terracotta/15">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand/10 text-brand transition group-hover:bg-brand/15">
           <svg
             aria-hidden="true"
             className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
@@ -79,7 +79,7 @@ export function BrowseSort({
 
       {open ? (
         <div
-          className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-terracotta/20 bg-cream p-1.5 shadow-market"
+          className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-2xl border border-border bg-cream p-1.5 shadow-soft"
           role="listbox"
         >
           {choices.map((choice) => {
@@ -89,8 +89,8 @@ export function BrowseSort({
                 aria-selected={active}
                 className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm transition ${
                   active
-                    ? "bg-gold/15 font-bold text-terracotta"
-                    : "font-medium text-ink-soft hover:bg-sand/70 hover:text-terracotta"
+                    ? "bg-gold/15 font-bold text-brand"
+                    : "font-medium text-ink-soft hover:bg-sand/70 hover:text-brand"
                 }`}
                 key={choice.value || "none"}
                 onClick={() => selectSort(choice.value)}

@@ -13,6 +13,7 @@ export type CreateListingInput = {
   negotiable: boolean;
   status: "draft" | "active";
   slug: string;
+  images: string[];
 };
 
 export type CreatedListing = {

@@ -40,7 +40,7 @@ export function LoginForm() {
   if (user) {
     return (
       <div className="space-y-5">
-        <div className="rounded-2xl border border-deep-teal/25 bg-deep-teal/10 p-4">
+        <div className="rounded-2xl border border-success/25 bg-success/10 p-4">
           <p className="font-semibold text-ink">Welcome back, {user.user_name}.</p>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
             One quick step before you enter the market.
@@ -90,7 +90,7 @@ export function LoginForm() {
             value={password}
           />
           <button
-            className="absolute inset-y-0 right-2 my-auto rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-terracotta transition hover:bg-terracotta/10"
+            className="absolute inset-y-0 right-2 my-auto rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
             onClick={() => setShowPassword((value) => !value)}
             type="button"
           >
@@ -102,7 +102,7 @@ export function LoginForm() {
       {error ? (
         <p
           aria-live="polite"
-          className="rounded-xl border border-ruby/25 bg-ruby/10 px-3 py-2 text-sm text-ruby"
+          className="rounded-xl border border-ruby/25 bg-error/10 px-3 py-2 text-sm text-ruby"
           role="alert"
         >
           {error}

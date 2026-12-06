@@ -8,11 +8,9 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { ArrowRight } from "@/components/icons";
 import { MarketSelect } from "@/components/market-select";
 import { SellPhotoPicker } from "@/components/sell-photo-picker";
-import { Badge, ProgressSteps, TrustStrip } from "@/components/ui";
+import { TrustStrip } from "@/components/ui";
 import { createListing } from "@/lib/listings";
 import type { Category } from "@/lib/marketplace";
-
-const steps = ["Photos", "Details", "Price", "Publish"];
 
 const CONDITION_OPTIONS = [
   { label: "Like new", value: "Like new", api: "used" as const },
@@ -25,7 +23,7 @@ const CONDITION_OPTIONS = [
 const DELIVERY_OPTIONS = [
   "Pickup only",
   "Pickup or local delivery",
-  "Courier across the UAE",
+  "Courier across Egypt",
 ];
 
 const OFFER_OPTIONS = [
@@ -56,6 +54,7 @@ export function SellForm({ categories }: { categories: Category[] }) {
   const [price, setPrice] = useState("");
   const [offers, setOffers] = useState("Yes, quietly");
   const [agreed, setAgreed] = useState(false);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -80,6 +79,10 @@ export function SellForm({ categories }: { categories: Category[] }) {
     const priceValue = Number(price);
     if (!Number.isFinite(priceValue) || priceValue < 0 || price === "") {
       setError("Please enter a valid price.");
+      return;
+    }
+    if (photos.length === 0) {
+      setError("Please add at least one photo of your item.");
       return;
     }
     if (!agreed) {
@@ -112,12 +115,23 @@ export function SellForm({ categories }: { categories: Category[] }) {
         negotiable: offerMeta.negotiable,
         status: "active",
         slug,
+        images: photos,
       });
       const destination = created.slug || slug;
       if (created.status && created.status !== "active") {
         setError("Your listing was saved, but it needs review before it can go live.");
         return;
       }
+      setTitle("");
+      setCategorySlug(categories[0]?.slug ?? "");
+      setCondition("Excellent");
+      setDescription("");
+      setLocation("");
+      setDelivery("Pickup or local delivery");
+      setPrice("");
+      setOffers("Yes, quietly");
+      setAgreed(false);
+      setPhotos([]);
       router.push(`/listing/${encodeURIComponent(destination)}`);
       router.refresh();
     } catch (err) {
@@ -130,37 +144,21 @@ export function SellForm({ categories }: { categories: Category[] }) {
 
   return (
     <>
-      <div className="rounded-2xl border border-terracotta/15 bg-cream/70 p-5">
-        <ProgressSteps active={0} steps={steps} />
-      </div>
-
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <form className="space-y-5" onSubmit={onSubmit}>
-          <section className="rounded-2xl border border-terracotta/20 bg-cream/85 p-5 shadow-market sm:p-7">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Step 1</p>
-                <h2 className="mt-1 font-display text-3xl text-ink">Show it in daylight</h2>
-              </div>
-              <Badge tone="gold">Photos</Badge>
-            </div>
+          <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
+            <h2 className="font-display text-3xl text-ink">Show it in daylight</h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
               Four clear photos are enough: the whole piece, a close-up, any marks, and what is included.
             </p>
-            <SellPhotoPicker />
+            <SellPhotoPicker onChange={setPhotos} photos={photos} />
             <p className="mt-3 text-xs text-ink-soft/80">
-              Photo upload is saved on your device for now; listing details are published to your account.
+              Add at least one clear photo — buyers see these on your listing.
             </p>
           </section>
 
-          <section className="rounded-2xl border border-terracotta/20 bg-cream/85 p-5 shadow-market sm:p-7">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Step 2</p>
-                <h2 className="mt-1 font-display text-3xl text-ink">Tell the truth, warmly</h2>
-              </div>
-              <Badge tone="clay">Details</Badge>
-            </div>
+          <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
+            <h2 className="font-display text-3xl text-ink">Tell the truth, warmly</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="field-label">Listing title</span>
@@ -220,17 +218,11 @@ export function SellForm({ categories }: { categories: Category[] }) {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-terracotta/20 bg-cream/85 p-5 shadow-market sm:p-7">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Step 3</p>
-                <h2 className="mt-1 font-display text-3xl text-ink">Set a fair price</h2>
-              </div>
-              <Badge tone="teal">Price</Badge>
-            </div>
+          <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
+            <h2 className="font-display text-3xl text-ink">Set a fair price</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_1fr]">
               <label className="block">
-                <span className="field-label">Price (AED)</span>
+                <span className="field-label">Price (EGP)</span>
                 <input
                   className="input-market"
                   min="0"
@@ -261,21 +253,15 @@ export function SellForm({ categories }: { categories: Category[] }) {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-terracotta/20 bg-cream/85 p-5 shadow-market sm:p-7">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Step 4</p>
-                <h2 className="mt-1 font-display text-3xl text-ink">Open the stall</h2>
-              </div>
-              <Badge tone="ruby">Publish</Badge>
-            </div>
+          <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
+            <h2 className="font-display text-3xl text-ink">Open the stall</h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
               Your phone number must be verified before the listing goes live. You can pause the listing at any time.
             </p>
             <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-ink-soft">
               <input
                 checked={agreed}
-                className="mt-1 accent-terracotta"
+                className="mt-1 accent-brand"
                 onChange={(e) => setAgreed(e.target.checked)}
                 type="checkbox"
               />
@@ -283,14 +269,14 @@ export function SellForm({ categories }: { categories: Category[] }) {
             </label>
 
             {error ? (
-              <p className="mt-4 rounded-xl border border-ruby/20 bg-ruby/5 px-4 py-3 text-sm text-ruby">
+              <p className="mt-4 rounded-xl border border-ruby/20 bg-error/5 px-4 py-3 text-sm text-ruby">
                 {error}
               </p>
             ) : null}
 
             {!ready ? null : !user ? (
               <p className="mt-4 text-sm text-ink-soft">
-                <Link className="font-bold text-terracotta underline decoration-terracotta/30" href="/login?next=/sell">
+                <Link className="font-bold text-brand underline decoration-brand/30" href="/login?next=/sell">
                   Sign in
                 </Link>{" "}
                 to publish your listing.
@@ -308,10 +294,10 @@ export function SellForm({ categories }: { categories: Category[] }) {
         </form>
 
         <aside className="space-y-4">
-          <div className="rounded-2xl border border-gold/35 bg-navy p-6 text-parchment shadow-lantern">
+          <div className="rounded-2xl border border-gold/35 bg-brand p-6 text-parchment shadow-card">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Why sell here</p>
             <h2 className="mt-2 font-display text-3xl leading-tight text-cream">A stall with a reputation.</h2>
-            <p className="mt-3 text-sm leading-7 text-sandstone/75">
+            <p className="mt-3 text-sm leading-7 text-cream/75">
               Buyers come for the story. Phone verification, clear payment records, and saved conversations help your stall
               earn trust.
             </p>
@@ -320,8 +306,8 @@ export function SellForm({ categories }: { categories: Category[] }) {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-terracotta/20 bg-cream/80 p-6">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">Photo checklist</p>
+          <div className="rounded-2xl border border-border bg-cream/80 p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Photo checklist</p>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-ink-soft">
               {["The whole item", "A close-up of texture", "Every mark or flaw", "What comes with it"].map((item) => (
                 <li className="flex gap-2" key={item}>
@@ -330,7 +316,7 @@ export function SellForm({ categories }: { categories: Category[] }) {
                 </li>
               ))}
             </ul>
-            <Link className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-terracotta" href="/help">
+            <Link className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand" href="/help">
               Read the full guide <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

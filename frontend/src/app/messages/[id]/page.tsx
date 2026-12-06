@@ -53,8 +53,8 @@ export default async function MessageThread({ params }: MessageThreadProps) {
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-          <section className="overflow-hidden rounded-2xl border border-terracotta/20 bg-cream/85 shadow-market">
-            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-terracotta/15 bg-sand/35 p-4 sm:p-5">
+          <section className="overflow-hidden rounded-2xl border border-border bg-cream/85 shadow-soft">
+            <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-sand/35 p-4 sm:p-5">
               <div className="flex items-center gap-3">
                 <Medallion
                   className="h-14 w-12"
@@ -73,7 +73,7 @@ export default async function MessageThread({ params }: MessageThreadProps) {
                   </div>
                 </div>
               </div>
-              <Link className="btn-ghost border border-terracotta/20 !px-4 !py-2 text-sm" href={`/seller/${seller.id}`}>
+              <Link className="btn-ghost border border-border !px-4 !py-2 text-sm" href={`/seller/${seller.id}`}>
                 Visit stall
               </Link>
             </header>
@@ -90,12 +90,12 @@ export default async function MessageThread({ params }: MessageThreadProps) {
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm ${
                       message.from === "buyer"
-                        ? "rounded-br-md bg-navy text-parchment"
-                        : "rounded-bl-md border border-terracotta/15 bg-sand/45 text-ink"
+                        ? "rounded-br-md bg-brand text-parchment"
+                        : "rounded-bl-md border border-border bg-sand/45 text-ink"
                     }`}
                   >
                     <p>{message.text}</p>
-                    <p className={`mt-1 text-[0.65rem] ${message.from === "buyer" ? "text-sandstone/60" : "text-ink-soft/60"}`}>
+                    <p className={`mt-1 text-[0.65rem] ${message.from === "buyer" ? "text-cream/60" : "text-ink-soft/60"}`}>
                       {message.time}
                     </p>
                   </div>
@@ -103,7 +103,7 @@ export default async function MessageThread({ params }: MessageThreadProps) {
               ))}
             </div>
 
-            <form className="border-t border-terracotta/15 bg-sand/25 p-4 sm:p-5">
+            <form className="border-t border-border bg-sand/25 p-4 sm:p-5">
               <label className="sr-only" htmlFor="message">
                 Write a message
               </label>
@@ -122,8 +122,8 @@ export default async function MessageThread({ params }: MessageThreadProps) {
           </section>
 
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <div className="arch-card-sm border border-terracotta/20 bg-cream/85 p-5 shadow-market">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-terracotta">About this find</p>
+            <div className="arch-card-sm border border-border bg-cream/85 p-5 shadow-soft">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">About this find</p>
               <Link className="mt-3 flex gap-4" href={`/listing/${listing.id}`}>
                 <Medallion className="h-20 w-16" glyph={listing.glyph} patternId={`thread-listing-${listing.id}`} tone={listing.tone} />
                 <div className="min-w-0">
@@ -143,12 +143,12 @@ export default async function MessageThread({ params }: MessageThreadProps) {
                 Pay inside Ittifaq so the order and conversation stay linked. If a seller asks you to move the deal elsewhere, pause
                 and report it.
               </p>
-              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/trust-safety">
+              <Link className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand" href="/trust-safety">
                 Safety guide <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
 
-            <div className="rounded-2xl border border-terracotta/15 bg-cream/70 p-5">
+            <div className="rounded-2xl border border-border bg-cream/70 p-5">
               <TrustStrip items={["Saved thread", "Verified seller", "Report concern"]} />
             </div>
           </aside>

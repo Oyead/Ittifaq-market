@@ -42,7 +42,7 @@ export default function NotificationsPage() {
             {["All", "Unread", "Orders", "Messages", "Saved finds"].map((filter, index) => (
               <span
                 className={`rounded-full border px-4 py-2 text-sm font-semibold ${
-                  index === 0 ? "border-gold/70 bg-gold/20 text-ink" : "border-terracotta/20 bg-cream/60 text-ink-soft"
+                  index === 0 ? "border-gold/70 bg-gold/20 text-ink" : "border-border bg-cream/60 text-ink-soft"
                 }`}
                 key={filter}
               >
@@ -56,8 +56,8 @@ export default function NotificationsPage() {
         <div className="mt-6 space-y-3">
           {notifications.map((notification) => (
             <Link
-              className={`group flex gap-4 rounded-2xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-market ${
-                notification.unread ? "border-gold/35 bg-cream/90" : "border-terracotta/15 bg-cream/65"
+              className={`group flex gap-4 rounded-2xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-gold/60 hover:shadow-soft ${
+                notification.unread ? "border-gold/35 bg-cream/90" : "border-border bg-cream/65"
               }`}
               href={notification.href}
               key={notification.id}
@@ -69,7 +69,7 @@ export default function NotificationsPage() {
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <h2 className="font-display text-2xl leading-tight text-ink transition group-hover:text-terracotta">
+                  <h2 className="font-display text-2xl leading-tight text-ink transition group-hover:text-brand">
                     {notification.title}
                   </h2>
                   <span className="text-xs text-ink-soft">{notification.time}</span>
@@ -83,10 +83,10 @@ export default function NotificationsPage() {
           ))}
         </div>
 
-        <div className="mt-8 rounded-2xl border border-terracotta/15 bg-cream/70 p-5 text-sm leading-6 text-ink-soft">
+        <div className="mt-8 rounded-2xl border border-border bg-cream/70 p-5 text-sm leading-6 text-ink-soft">
           <p className="font-bold text-ink">Too many lanterns?</p>
           <p className="mt-1">You can pause price-drop alerts and saved-find reminders from Account settings.</p>
-          <Link className="mt-2 inline-flex items-center gap-1.5 font-bold text-terracotta" href="/account">
+          <Link className="mt-2 inline-flex items-center gap-1.5 font-bold text-brand" href="/account">
             Manage notifications <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

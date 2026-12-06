@@ -16,10 +16,10 @@ type ListingCardProps = {
 };
 
 const tones = {
-  clay: "from-terracotta via-[#b45d2f] to-[#7a2f1f]",
-  teal: "from-deep-teal via-[#39736b] to-navy",
-  gold: "from-gold via-ochre to-terracotta",
-  ruby: "from-[#b7453d] via-ruby to-[#5e1715]",
+  clay: "from-brand via-[#8f2a38] to-brand-deep",
+  teal: "from-[#3f6b5e] via-[#5a7a6e] to-brand",
+  gold: "from-gold via-[#d49e32] to-[#8a5a1a]",
+  ruby: "from-[#8a3a3a] via-error to-brand-deep",
 };
 
 const placeholderColors = {
@@ -46,7 +46,7 @@ export function ListingCard({
   href,
 }: ListingCardProps) {
   const card = (
-    <article className="arch-card group flex h-full flex-col overflow-hidden border border-terracotta/20 bg-cream shadow-market transition duration-300 hover:-translate-y-1 hover:border-gold/70 hover:shadow-lantern">
+    <article className="group flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-border bg-cream shadow-soft transition duration-200 hover:-translate-y-0.5 hover:border-gold/70 hover:shadow-card">
       <div
         className={`relative aspect-[4/3] overflow-hidden bg-linear-to-br ${tones[tone]}`}
       >
@@ -78,18 +78,18 @@ export function ListingCard({
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
-          <h3 className="min-w-0 break-words font-display text-2xl leading-tight text-ink transition group-hover:text-terracotta">
+          <h3 className="min-w-0 break-words font-display text-2xl leading-tight text-ink transition group-hover:text-brand">
             {title}
           </h3>
-          <p className="shrink-0 rounded-full bg-terracotta/10 px-3 py-1 text-sm font-bold text-terracotta">
+          <p className="shrink-0 rounded-full bg-brand/8 px-3 py-1 text-sm font-bold text-brand">
             {price}
           </p>
         </div>
         <p className="mt-3 text-sm leading-6 text-ink-soft">{note}</p>
-        <div className="mt-auto flex items-center gap-2 border-t border-terracotta/15 pt-4 text-xs font-medium text-ink-soft">
+        <div className="mt-auto flex items-center gap-2 border-t border-border pt-4 text-xs font-medium text-ink-soft">
           <svg
             aria-hidden="true"
-            className="h-4 w-4 text-deep-teal"
+            className="h-4 w-4 text-success"
             fill="none"
             viewBox="0 0 24 24"
           >

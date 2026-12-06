@@ -53,7 +53,7 @@ export default async function CartPage({ searchParams }: CartPageProps) {
 
             {items.map((item, index) => (
               <article
-                className="grid gap-4 rounded-2xl border border-terracotta/20 bg-cream/80 p-4 shadow-market sm:grid-cols-[110px_1fr_auto] sm:items-center sm:p-5"
+                className="grid gap-4 rounded-2xl border border-border bg-cream/80 p-4 shadow-soft sm:grid-cols-[110px_1fr_auto] sm:items-center sm:p-5"
                 key={`${item.id}-${index}`}
               >
                 <Medallion
@@ -64,11 +64,11 @@ export default async function CartPage({ searchParams }: CartPageProps) {
                 />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-terracotta">{item.category}</p>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-brand">{item.category}</p>
                     {index === 0 && added ? <Badge tone="teal">Just added</Badge> : null}
                   </div>
                   <h3 className="mt-1 font-display text-2xl leading-tight text-ink">
-                    <Link className="transition hover:text-terracotta" href={`/listing/${item.id}`}>
+                    <Link className="transition hover:text-brand" href={`/listing/${item.id}`}>
                       {item.title}
                     </Link>
                   </h3>
@@ -98,7 +98,7 @@ export default async function CartPage({ searchParams }: CartPageProps) {
               </article>
             ))}
 
-            <div className="rounded-2xl border border-terracotta/15 bg-sand/35 p-5 text-sm leading-7 text-ink-soft">
+            <div className="rounded-2xl border border-border bg-sand/35 p-5 text-sm leading-7 text-ink-soft">
               <p className="font-bold text-ink">Buying from more than one stall?</p>
               <p className="mt-1">
                 Each seller packs and ships their own finds, so delivery notes and tracking are kept separate in Orders.
@@ -107,24 +107,24 @@ export default async function CartPage({ searchParams }: CartPageProps) {
           </section>
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
-            <div className="arch-card-sm border border-terracotta/20 bg-cream/85 p-6 shadow-market">
+            <div className="arch-card-sm border border-border bg-cream/85 p-6 shadow-soft">
               <h2 className="font-display text-3xl text-ink">Order summary</h2>
               <dl className="mt-5 space-y-3 text-sm">
                 <div className="flex justify-between gap-4">
                   <dt className="text-ink-soft">Subtotal</dt>
-                  <dd className="font-semibold text-ink">AED {subtotal.toLocaleString()}</dd>
+                  <dd className="font-semibold text-ink">EGP {subtotal.toLocaleString()}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-ink-soft">Delivery estimate</dt>
-                  <dd className="font-semibold text-ink">AED 35</dd>
+                  <dd className="font-semibold text-ink">EGP 35</dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-ink-soft">Buyer protection</dt>
-                  <dd className="font-semibold text-deep-teal">Included</dd>
+                  <dd className="font-semibold text-success">Included</dd>
                 </div>
-                <div className="flex justify-between gap-4 border-t border-terracotta/15 pt-3 text-base">
+                <div className="flex justify-between gap-4 border-t border-border pt-3 text-base">
                   <dt className="font-bold text-ink">Total</dt>
-                  <dd className="font-display text-2xl text-terracotta">AED {(subtotal + 35).toLocaleString()}</dd>
+                  <dd className="font-display text-2xl text-brand">EGP {(subtotal + 35).toLocaleString()}</dd>
                 </div>
               </dl>
               <Link className="btn-primary mt-5 w-full" href="/checkout">

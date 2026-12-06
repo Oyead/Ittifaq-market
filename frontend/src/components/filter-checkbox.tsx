@@ -19,7 +19,7 @@ export function FilterCheckbox({
     >
       <span className="relative flex h-7 w-7 shrink-0 items-center justify-center">
         <input
-          className="peer m-0 box-border h-7 w-7 shrink-0 appearance-none rounded-[4px] border border-terracotta/45 bg-cream p-0 transition checked:border-terracotta checked:bg-terracotta"
+          className="peer m-0 box-border h-7 w-7 shrink-0 appearance-none rounded-[4px] border border-brand/40 bg-cream p-0 transition checked:border-brand checked:bg-brand"
           defaultChecked={defaultChecked}
           type="checkbox"
         />

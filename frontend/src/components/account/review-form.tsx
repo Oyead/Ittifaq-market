@@ -53,7 +53,7 @@ export function ReviewForm({
 
   return (
     <form
-      className="mt-4 rounded-2xl border border-terracotta/15 bg-cream/70 p-4"
+      className="mt-4 rounded-2xl border border-border bg-cream/70 p-4"
       onSubmit={handleSubmit}
     >
       <p className="text-sm font-semibold text-ink">{orderLabel}</p>
@@ -83,7 +83,7 @@ export function ReviewForm({
           Your review
         </span>
         <textarea
-          className="mt-1.5 w-full rounded-xl border border-terracotta/20 bg-cream px-3 py-2 text-sm text-ink outline-none transition focus:border-gold/70"
+          className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm text-ink outline-none transition focus:border-gold/70"
           maxLength={2000}
           minLength={4}
           onChange={(event) => setBody(event.target.value)}
