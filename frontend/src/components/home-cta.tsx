@@ -49,3 +49,23 @@ export function HomeCta() {
     </section>
   );
 }
+
+export function HomeTrustActions() {
+  const { user, ready } = useAuth();
+
+  if (!ready || user) return null;
+
+  return (
+    <div className="mt-8 flex flex-wrap gap-3">
+      <Link className="btn-primary" href="/register">
+        Join the market
+      </Link>
+      <Link
+        className="btn-secondary !border-white/45 !text-cream hover:!bg-white/10"
+        href="/login"
+      >
+        Sign in
+      </Link>
+    </div>
+  );
+}

@@ -1,0 +1,24 @@
+.ms-wrap{width:min(100%,440px);margin-inline:auto}
+.ms-svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.ms-sway{transform-origin:0 0}
+.ms-flame,.ms-halo-c,.ms-orb,.ms-star{transform-box:fill-box;transform-origin:center}
+.ms-flame{animation:ms-flick 2.4s ease-in-out infinite}
+.ms-flame.f2{animation-delay:-.7s}.ms-flame.f3{animation-delay:-1.3s}.ms-flame.f4{animation-delay:-1.9s}
+@keyframes ms-flick{0%,100%{opacity:.85;transform:scale(1)}30%{opacity:1;transform:scale(1.08,1.12)}60%{opacity:.78;transform:scale(.94)}}
+.ms-halo-c{animation:ms-pulse 3.6s ease-in-out infinite}
+@keyframes ms-pulse{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.12)}}
+.ms-orb{animation:ms-breathe 8s ease-in-out infinite}
+@keyframes ms-breathe{0%,100%{opacity:.8;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+.ms-star{animation:ms-twinkle 3s ease-in-out infinite}
+.ms-star.s2{animation-delay:-.6s}.ms-star.s3{animation-delay:-1.2s}.ms-star.s4{animation-delay:-1.8s}.ms-star.s5{animation-delay:-2.4s}
+@keyframes ms-twinkle{0%,100%{opacity:.25;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}
+.ms-spark{opacity:0;animation:ms-rise 9s linear infinite}
+.ms-spark.p2{animation-delay:-1.5s}.ms-spark.p3{animation-delay:-3s}.ms-spark.p4{animation-delay:-4.5s}.ms-spark.p5{animation-delay:-6s}.ms-spark.p6{animation-delay:-7.5s}
+@keyframes ms-rise{0%{transform:translateY(0);opacity:0}10%{opacity:.9}100%{transform:translateY(-260px);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+.ms-sway,.ms-flame,.ms-halo-c,.ms-orb,.ms-star,.ms-spark{animation:none}
+.ms-spark{opacity:0}
+.ms-rays{transform-origin:200px 440px;animation:ms-spin 120s linear infinite}
+@keyframes ms-spin{to{transform:rotate(360deg)}}
+}
+.ms-wrap[data-framed="false"] .ms-frame{display:none}

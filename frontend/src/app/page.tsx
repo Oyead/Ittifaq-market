@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { HomeCta } from "@/components/home-cta";
-import LanternScene from "@/components/lantern-scene";
+import { HomeCta, HomeTrustActions } from "@/components/home-cta";
+import MarketScene from "@/components/market-scene";
 import { ListingCard } from "@/components/listing-card";
 import { ArrowRight } from "@/components/icons";
 import {
@@ -14,7 +14,7 @@ import { getCategories, getListings } from "@/lib/marketplace";
 
 const trustItems = [
   {
-    title: "Phone-verified people",
+    title: "verified sellers",
     body: "Every seller confirms a phone number before opening a stall. Fewer strangers, more neighbors.",
   },
   {
@@ -28,11 +28,19 @@ const trustItems = [
 ];
 
 export default async function Home() {
-  const [featuredListings, marketCategories] = await Promise.all([
+  const [allListings, marketCategories] = await Promise.all([
     getListings().catch(() => []),
     getCategories().catch(() => []),
   ]);
-  const featured = featuredListings.slice(0, 3);
+  const featured = allListings.slice(0, 3);
+  const totalListings =
+    allListings.length || marketCategories.reduce((sum, category) => sum + category.count, 0);
+  const roundedListings =
+    totalListings >= 1000
+      ? `${Math.floor(totalListings / 1000)}k+`
+      : totalListings >= 10
+        ? `${Math.floor(totalListings / 10) * 10}+`
+        : `${totalListings}`;
 
   return (
     <main className="overflow-hidden">
@@ -64,9 +72,9 @@ export default async function Home() {
             </div>
             <dl className="mt-10 grid max-w-lg grid-cols-3 gap-3 border-t border-white/20 pt-6">
               {[
-                ["12k+", "curated finds"],
+                [roundedListings, "curated finds"],
                 ["4.8", "buyer rating"],
-                ["24h", "seller replies"],
+                ["24/7", "support"],
               ].map(([value, label]) => (
                 <div key={label}>
                   <dt className="font-display text-3xl text-gold">{value}</dt>
@@ -81,7 +89,7 @@ export default async function Home() {
           <div className="relative mx-auto w-full max-w-lg lg:mx-0">
             <div className="arch-card relative overflow-hidden border border-gold/40 bg-brand-deep p-3 shadow-card">
               <div className="arch-card-sm relative overflow-hidden bg-brand-deep">
-                <LanternScene framed={false} />
+                <MarketScene framed={false} />
                 <div className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/10 bg-[#4a111b]/90 p-4 text-cream backdrop-blur-md sm:inset-x-6">
                   <div className="flex items-center justify-between gap-4">
                     <div className="min-w-0">
@@ -205,17 +213,7 @@ export default async function Home() {
               the clarity of a modern marketplace, so every deal feels personal
               and protected.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link className="btn-primary" href="/register">
-                Join the market
-              </Link>
-              <Link
-                className="btn-secondary !border-white/45 !text-cream hover:!bg-white/10"
-                href="/login"
-              >
-                Sign in
-              </Link>
-            </div>
+            <HomeTrustActions />
           </div>
           <div className="space-y-3">
             {trustItems.map((item, index) => (

@@ -49,7 +49,7 @@ export function SiteFooter() {
             warm rhythm of a neighborhood market in Cairo.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
-            {["Mada", "PayTabs", "Telr", "HyperPay"].map((provider) => (
+            {["Paymob", "InstaPay", "Mobile wallets", "Fawry"].map((provider) => (
               <span
                 className="rounded-full border border-gold/25 bg-white/5 px-3 py-1 text-xs font-medium text-cream/80"
                 key={provider}

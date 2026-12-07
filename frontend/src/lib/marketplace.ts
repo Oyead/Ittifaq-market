@@ -275,35 +275,35 @@ function formatPosted(value: string, now: number): string {
 }
 
 function mapListing(record: ApiListing, now: number): Listing | null {
-  if (!record.slug) return null;
   const priceValue = Number(record.price);
   if (!Number.isFinite(priceValue)) return null;
 
   const sellerId = record.seller_slug || slugify(record.seller?.user_name ?? "");
+  const id = record.slug || String(record.listing_id);
 
   return {
-    id: record.slug,
+    id,
     listingId: record.listing_id,
     title: record.title || record.category_name,
     category: record.category_name,
-    categorySlug: record.category_slug,
+    categorySlug: record.category_slug || slugify(record.category_name),
     price: formatPrice(record.price),
     priceValue,
     location: record.location ?? record.seller?.location ?? "Egypt",
-    note: record.note,
+    note: record.note || "",
     description: record.description ?? "",
-    glyph: record.glyph as Listing["glyph"],
+    glyph: (record.glyph as Listing["glyph"]) || "collectible",
     tone: asTone(record.tone),
     badge: record.badge || undefined,
     sellerId,
     sellerUserId: record.seller?.user_id ?? null,
-    condition: record.condition_label,
+    condition: record.condition_label || "Used",
     posted: formatPosted(record.created_at, now),
     createdAt: record.created_at,
-    negotiable: record.negotiable,
-    delivery: record.delivery,
-    views: record.views,
-    saved: record.saved,
+    negotiable: record.negotiable ?? false,
+    delivery: record.delivery || "",
+    views: record.views ?? 0,
+    saved: record.saved ?? 0,
     images: record.images ?? [],
     specs: record.specs ?? [],
     includes: record.includes ?? [],

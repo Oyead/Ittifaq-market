@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
 import { BottomTabBar } from "./bottom-tab-bar";
-import { OrnateDivider } from "./ornaments";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 
@@ -38,11 +37,7 @@ export function PageIntro({
   compact?: boolean;
 }) {
   return (
-    <section
-      className={`relative isolate overflow-hidden bg-sand/60 border-b border-border ${
-        compact ? "pb-8 pt-8" : "pb-12 pt-10 lg:pb-16 lg:pt-14"
-      }`}
-    >
+    <section className={compact ? "pt-8 pb-2" : "pt-10 pb-2 lg:pt-14"}>
       <div className="page-measure">
         <div className="grid gap-x-8 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand sm:col-start-1 sm:row-start-1">
@@ -62,8 +57,7 @@ export function PageIntro({
             </div>
           ) : null}
         </div>
-        {children ? <div className="mt-7">{children}</div> : null}
-        <OrnateDivider className="mt-8 opacity-70" />
+        {children ? <div className="mt-6">{children}</div> : null}
       </div>
     </section>
   );

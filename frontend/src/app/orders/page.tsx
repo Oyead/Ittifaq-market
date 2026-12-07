@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageIntro, MarketShell } from "@/components/market-shell";
-import { Badge, Breadcrumbs, Medallion, PriceTag, ProgressSteps, TrustStrip } from "@/components/ui";
+import { Badge, Breadcrumbs, EmptyState, Medallion, PriceTag, ProgressSteps, TrustStrip } from "@/components/ui";
 import { getListings, getSeller, orders } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
@@ -16,9 +16,36 @@ const statusTone = {
   clay: "clay",
 } as const;
 
-export default async function OrdersPage() {
+type OrdersPageProps = {
+  searchParams: Promise<{ status?: string }>;
+};
+
+const tabs = [
+  { label: "All orders", value: "all" },
+  { label: "Active", value: "active" },
+  { label: "Completed", value: "completed" },
+  { label: "Cancelled", value: "cancelled" },
+] as const;
+
+function matchesStatus(status: string, filter: string) {
+  if (filter === "active") return status !== "Delivered" && status !== "Cancelled";
+  if (filter === "completed") return status === "Delivered";
+  if (filter === "cancelled") return status === "Cancelled";
+  return true;
+}
+
+export default async function OrdersPage({ searchParams }: OrdersPageProps) {
+  const params = await searchParams;
+  const activeFilter = tabs.some((tab) => tab.value === params.status) ? (params.status as string) : "all";
   const allListings = await getListings();
   const listingById = new Map(allListings.map((listing) => [listing.id, listing]));
+  const visibleOrders = orders
+    .filter((order) => matchesStatus(order.status, activeFilter))
+    .map((order) => {
+      const listing = listingById.get(order.listingId);
+      return listing ? { order, listing, seller: getSeller(order.sellerId) } : null;
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
   return (
     <MarketShell>
@@ -35,30 +62,39 @@ export default async function OrdersPage() {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Orders" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
-            {["All orders", "Active", "Completed", "Cancelled"].map((tab, index) => (
-              <span
-                className={`rounded-full border px-4 py-2 text-sm font-semibold ${
-                  index === 0
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-10">
+        <div className="flex flex-wrap gap-2">
+          {tabs.map((tab) => {
+            const active = activeFilter === tab.value;
+            return (
+              <Link
+                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                  active
                     ? "border-gold/70 bg-gold/20 text-ink"
-                    : "border-border bg-cream/60 text-ink-soft"
+                    : "border-border bg-cream/60 text-ink-soft hover:border-gold/50 hover:text-ink"
                 }`}
-                key={tab}
+                href={tab.value === "all" ? "/orders" : `/orders?status=${tab.value}`}
+                key={tab.value}
               >
-                {tab}
-              </span>
-            ))}
-          </div>
-          <Badge tone="teal">2 active · 2 completed</Badge>
+                {tab.label}
+              </Link>
+            );
+          })}
         </div>
 
         <div className="mt-8 space-y-5">
-          {orders.map((order) => {
-            const listing = listingById.get(order.listingId);
-            const seller = getSeller(order.sellerId);
-            if (!listing) return null;
+          {visibleOrders.length === 0 ? (
+            <EmptyState
+              action={
+                <Link className="btn-primary" href="/browse">
+                  Browse the market
+                </Link>
+              }
+              body="When you make a purchase, it will show up here with tracking and seller details."
+              title={activeFilter === "all" ? "No orders yet." : `No ${activeFilter} orders.`}
+            />
+          ) : null}
+          {visibleOrders.map(({ order, listing, seller }) => {
 
             return (
               <article className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-6" key={order.id}>

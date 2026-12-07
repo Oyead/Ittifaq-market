@@ -265,7 +265,7 @@ export function SiteHeader() {
           </Link>
         </div>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-2">
+        <div className="ml-auto flex items-center gap-2 md:ml-3">
           <LanguageToggle />
           {!ready ? (
             <span
@@ -282,12 +282,6 @@ export function SiteHeader() {
               Sign in
             </Link>
           )}
-          <Link
-            className="btn-primary hidden shrink-0 !px-5 !py-2.5 text-sm sm:inline-flex"
-            href="/register"
-          >
-            Start selling
-          </Link>
           <button
             aria-controls="mobile-menu"
             aria-expanded={open}
@@ -383,7 +377,7 @@ export function SiteHeader() {
                 </Link>
               ))}
             </div>
-            <div className="grid gap-2 pt-3 sm:grid-cols-2">
+            <div className="grid gap-2 pt-3">
               {user ? (
                 <>
                   <Link
@@ -413,13 +407,6 @@ export function SiteHeader() {
                   Sign in
                 </Link>
               )}
-              <Link
-                className="btn-primary"
-                href="/register"
-                onClick={() => setOpen(false)}
-              >
-                Start selling
-              </Link>
             </div>
           </div>
         </div>
