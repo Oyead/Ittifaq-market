@@ -5,6 +5,8 @@ import { Suspense } from "react";
 
 import { ListingCard } from "@/components/listing-card";
 import { ListingGallery } from "@/components/listing-gallery";
+import { ListingSaveButton } from "@/components/listing-save-button";
+import { ListingStats } from "@/components/listing-stats";
 import { ArrowRight } from "@/components/icons";
 import { PageIntro, MarketShell } from "@/components/market-shell";
 import {
@@ -15,8 +17,8 @@ import {
   StarRating,
   TrustStrip,
 } from "@/components/ui";
-import { getAllListings, getListing, getSeller } from "@/lib/marketplace";
-import { formatReviewDate, getSellerReviews } from "@/lib/reviews";
+import { getAllListings, getListing, getSellerProfile } from "@/lib/marketplace";
+import { formatReviewDate, getListingReviews } from "@/lib/reviews";
 
 type ListingPageProps = {
   params: Promise<{ id: string }>;
@@ -31,6 +33,16 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
     title: listing.title,
     description: listing.note,
   };
+}
+
+function formatPostedDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Recently";
+  return new Intl.DateTimeFormat("en-AE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
 }
 
 export default function ListingPage({ params }: ListingPageProps) {
@@ -52,13 +64,12 @@ async function ListingContent({ params }: ListingPageProps) {
 
   if (!listing) notFound();
 
-  const seller = getSeller(listing.sellerId);
+  const seller = await getSellerProfile(listing.sellerId);
   const sellerListings = allListings.filter(
     (item) => item.sellerId === listing.sellerId && item.id !== listing.id,
   );
-  const listingReviews = listing.sellerUserId
-    ? (await getSellerReviews(listing.sellerUserId, 2)).slice(0, 2)
-    : [];
+  const listingReviews = (await getListingReviews(listing.listingId, 2)).slice(0, 2);
+  const postedDate = formatPostedDate(listing.createdAt);
   const related =
     sellerListings.length > 0
       ? sellerListings
@@ -133,9 +144,16 @@ async function ListingContent({ params }: ListingPageProps) {
               </dl>
             </div>
 
-            {listingReviews.length > 0 ? (
-              <div className="mt-8">
+            <div className="mt-8">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <h2 className="font-display text-3xl text-ink">From recent buyers</h2>
+                {listingReviews.length > 0 ? (
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">
+                    Reviews for this find
+                  </p>
+                ) : null}
+              </div>
+              {listingReviews.length > 0 ? (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {listingReviews.map((review) => (
                     <blockquote
@@ -150,19 +168,24 @@ async function ListingContent({ params }: ListingPageProps) {
                     </blockquote>
                   ))}
                 </div>
-              </div>
-            ) : null}
+              ) : (
+                <div className="mt-4 rounded-2xl border border-dashed border-border bg-cream/65 p-5 text-sm leading-7 text-ink-soft">
+                  No reviews yet
+                </div>
+              )}
+            </div>
           </section>
 
           <aside className="min-w-0 space-y-4">
             <div className="rounded-2xl border border-border bg-cream/85 p-6 shadow-soft backdrop-blur-sm">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">{listing.condition}</p>
-              <div className="mt-2 flex items-baseline justify-between gap-3">
+              <div className="mt-2 flex items-start justify-between gap-3">
                 <h2 className="min-w-0 break-words font-display text-3xl leading-tight text-ink">{listing.title}</h2>
                 <PriceTag className="shrink-0 !text-base">{listing.price}</PriceTag>
               </div>
               <p className="mt-3 text-sm leading-6 text-ink-soft">{listing.note}</p>
               <div className="mt-5 space-y-3">
+                <ListingSaveButton listingId={listing.listingId} />
                 <Link className="btn-primary w-full" href={`/checkout?listing=${listing.id}`}>
                   Buy now
                 </Link>
@@ -176,11 +199,12 @@ async function ListingContent({ params }: ListingPageProps) {
               <div className="mt-5 border-t border-border pt-4">
                 <TrustStrip items={["Secure payment", "Buyer protection", "Pickup available"]} />
               </div>
-              <div className="mt-5 grid grid-cols-3 gap-2 text-center text-xs leading-tight text-ink-soft">
-                <span className="tabular-nums">{listing.views} views</span>
-                <span className="tabular-nums">{listing.saved} people saved this</span>
-                <span>{listing.posted}</span>
-              </div>
+              <ListingStats
+                initialSaved={listing.saved}
+                initialViews={listing.views}
+                listingId={listing.listingId}
+                posted={postedDate}
+              />
             </div>
 
             {seller ? (
@@ -190,7 +214,13 @@ async function ListingContent({ params }: ListingPageProps) {
                   <div className="min-w-0">
                     <p className="text-xs font-bold uppercase tracking-[0.16em] text-gold">Sold by</p>
                     <h3 className="truncate font-display text-2xl text-cream">{seller.shop}</h3>
-                    <StarRating count={seller.reviewCount} rating={seller.rating} tone="light" />
+                    {seller.reviewCount > 0 ? (
+                      <StarRating count={seller.reviewCount} rating={seller.rating} tone="light" />
+                    ) : (
+                      <span className="text-xs font-semibold uppercase tracking-[0.12em] text-cream/70">
+                        New seller
+                      </span>
+                    )}
                   </div>
                 </div>
                 <p className="mt-4 text-sm leading-6 text-cream/75">{seller.bio}</p>
@@ -207,12 +237,14 @@ async function ListingContent({ params }: ListingPageProps) {
                     <p className="text-[0.68rem] uppercase tracking-[0.1em] text-cream/60">sales</p>
                   </div>
                   <div>
-                    <p className="font-display text-xl text-gold">{seller.rating}</p>
+                    <p className="font-display text-xl text-gold">
+                      {seller.reviewCount > 0 ? seller.rating : "—"}
+                    </p>
                     <p className="text-[0.68rem] uppercase tracking-[0.1em] text-cream/60">rating</p>
                   </div>
                   <div>
-                    <p className="font-display text-xl text-gold">{seller.responseTime.includes("hour") ? "1h" : "1d"}</p>
-                    <p className="text-[0.68rem] uppercase tracking-[0.1em] text-cream/60">reply</p>
+                    <p className="font-display text-xl text-gold">{seller.activeListings ?? 0}</p>
+                    <p className="text-[0.68rem] uppercase tracking-[0.1em] text-cream/60">listings</p>
                   </div>
                 </div>
                 <Link className="btn-secondary mt-5 w-full !border-gold/40 !bg-white/5 !text-cream hover:!bg-white/10" href={`/seller/${seller.id}`}>

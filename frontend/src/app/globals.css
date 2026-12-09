@@ -1,40 +1,86 @@
 @import "tailwindcss";
 
 @theme {
-  --color-parchment: #fbf7f0;
+  /* Core surfaces */
+  --color-parchment: #dce4ec;
   --color-cream: #ffffff;
-  --color-sand: #f0e6d6;
-  --color-sandstone: #efe6da;
-  --color-border: #e8dcc8;
+  --color-sand: #cfdae4;
+  --color-sandstone: #d7e0e9;
+  --color-border: #c6d2de;
 
-  --color-brand: #7a1f2b;
-  --color-brand-deep: #5a1420;
+  /* Text and structure */
+  --color-brand: #2b2f36;
+  --color-brand-deep: #1f2329;
+  --color-ink: #2b2f36;
+  --color-ink-soft: #5b636d;
 
-  --color-gold: #e6b34a;
-  --color-gold-hover: #d49e32;
+  /* Warm accent: readable on charcoal, used for legacy "gold" spots */
+  --color-gold: #c98a51;
+  --color-gold-hover: #b87743;
 
-  --color-ink: #1f1614;
-  --color-ink-soft: #6b5c57;
-
-  --color-success: #3f6b5e;
-  --color-error: #c53030;
+  /* Cool accents */
+  --color-success: #15774f;
+  --color-error: #b42318;
 
   /* Legacy aliases kept for any remaining class generation */
-  --color-night: #5a1420;
-  --color-navy: #7a1f2b;
-  --color-ruby: #c53030;
-  --color-turquoise: #3f6b5e;
+  --color-night: #1f2329;
+  --color-navy: #2b2f36;
+  --color-ruby: #b42318;
+  --color-turquoise: #2f6f82;
 
-  --font-display: var(--font-amiri), "Times New Roman", serif;
-  --font-body: var(--font-tajawal), "Segoe UI", sans-serif;
+  /* New palette */
+  --color-mist: #dce4ec;
+  --color-mist-deep: #cfdae4;
+  --color-line: #c6d2de;
+  --color-charcoal: #2b2f36;
+  --color-charcoal-deep: #1f2329;
 
-  --radius-arch: 10rem 10rem 1.25rem 1.25rem;
-  --radius-arch-sm: 4.5rem 4.5rem 1rem 1rem;
+  --color-copper: #a4581f;
+  --color-copper-deep: #8a4717;
+  --color-copper-soft: #f3e4d6;
 
-  --shadow-soft: 0 8px 24px rgba(31, 22, 20, 0.06);
-  --shadow-card: 0 10px 28px rgba(31, 22, 20, 0.08);
-  --shadow-soft: 0 8px 24px rgba(31, 22, 20, 0.06);
-  --shadow-card: 0 10px 28px rgba(31, 22, 20, 0.1);
+  --color-teal: #2f6f82;
+  --color-teal-deep: #235a6b;
+  --color-teal-soft: #e2eef2;
+
+  --color-green: #1e9e6a;
+  --color-green-soft: #ddf3e8;
+  --color-green-deep: #15774f;
+
+  --font-display: var(--font-inter-tight), var(--font-inter), var(--font-tajawal),
+    "Segoe UI", sans-serif;
+  --font-body: var(--font-inter), var(--font-tajawal), "Segoe UI", sans-serif;
+
+  --radius-arch: 1.5rem;
+  --radius-arch-sm: 1rem;
+
+  --shadow-soft: 0 8px 24px rgba(43, 47, 54, 0.06);
+  --shadow-card: 0 14px 34px rgba(43, 47, 54, 0.1);
+}
+
+/*
+ * Two palettes, same type and palette ingredients.
+ * "market" is cool mist + teal. "warm" swaps in warm sand and flips the
+ * two accents so the market keeps a familiar, but distinct, character.
+ */
+[data-palette="warm"] {
+  --color-parchment: #f2e7da;
+  --color-cream: #fffdf8;
+  --color-sand: #e7d5c3;
+  --color-sandstone: #efe1d2;
+  --color-border: #d9c3ae;
+
+  --color-mist: #f2e7da;
+  --color-mist-deep: #e7d5c3;
+  --color-line: #d9c3ae;
+
+  --color-teal: #a4581f;
+  --color-teal-deep: #8a4717;
+  --color-teal-soft: #f3e4d6;
+
+  --color-copper: #2f6f82;
+  --color-copper-deep: #235a6b;
+  --color-copper-soft: #e2eef2;
 }
 
 @layer base {
@@ -44,7 +90,7 @@
 
   body {
     min-height: 100vh;
-    overflow-x: hidden;
+    overflow-x: clip;
     background: var(--color-parchment);
     color: var(--color-ink);
     font-family: var(--font-body);
@@ -60,12 +106,12 @@
   }
 
   ::selection {
-    background: rgba(230, 179, 74, 0.35);
-    color: var(--color-ink);
+    background: var(--color-teal-soft);
+    color: var(--color-charcoal);
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-gold);
+    outline: 3px solid var(--color-teal);
     outline-offset: 2px;
   }
 
@@ -115,24 +161,21 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 8px;
-    background: var(--color-gold);
+    border-radius: 0.75rem;
+    background: var(--color-teal);
     padding: 0.85rem 1.5rem;
-    color: var(--color-ink);
+    color: #fff;
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
-    box-shadow: 0 2px 8px rgba(31, 22, 20, 0.1);
     transition:
       transform 180ms ease,
-      box-shadow 180ms ease,
       background-color 180ms ease;
   }
 
   .btn-primary:hover {
-    background: var(--color-gold-hover);
+    background: var(--color-teal-deep);
     transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(31, 22, 20, 0.14);
   }
 
   .btn-primary:active {
@@ -144,22 +187,22 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 8px;
-    border: 1.5px solid var(--color-brand);
-    background: transparent;
+    border-radius: 0.75rem;
+    border: 1.5px solid var(--color-line);
+    background: var(--color-cream);
     padding: 0.85rem 1.5rem;
-    color: var(--color-brand);
+    color: var(--color-charcoal);
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     transition:
       background-color 180ms ease,
-      color 180ms ease,
       border-color 180ms ease;
   }
 
   .btn-secondary:hover {
-    background: rgba(122, 31, 43, 0.06);
+    border-color: var(--color-charcoal);
+    background: var(--color-mist);
   }
 
   .btn-ghost {
@@ -167,11 +210,11 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 8px;
+    border-radius: 0.75rem;
     padding: 0.8rem 1.1rem;
-    color: var(--color-brand);
+    color: var(--color-teal-deep);
     font-size: 0.92rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     transition:
       background-color 180ms ease,
@@ -179,7 +222,7 @@
   }
 
   .btn-ghost:hover {
-    background: rgba(122, 31, 43, 0.06);
+    background: var(--color-teal-soft);
   }
 
   .btn-danger {
@@ -187,12 +230,12 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 8px;
+    border-radius: 0.75rem;
     background: var(--color-error);
     padding: 0.85rem 1.5rem;
     color: #fff;
     font-size: 0.95rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
     transition:
       transform 180ms ease,
@@ -207,41 +250,38 @@
   .input-market {
     width: 100%;
     border-radius: 0.75rem;
-    border: 1px solid #d8cabb;
-    background: #fff;
+    border: 1px solid var(--color-line);
+    background: var(--color-cream);
     padding: 0.85rem 1rem;
-    color: var(--color-ink);
+    color: var(--color-charcoal);
     font-size: 0.95rem;
     line-height: 1.4;
-    box-shadow: inset 0 1px 2px rgba(31, 22, 20, 0.04);
     transition:
       border-color 160ms ease,
       box-shadow 160ms ease;
   }
 
   .input-market::placeholder {
-    color: #8a7a72;
+    color: #8a939d;
   }
 
   .input-market:hover {
-    border-color: #b9a79a;
+    border-color: #a9b6c3;
   }
 
   .input-market:focus {
-    border-color: var(--color-brand);
-    box-shadow:
-      0 0 0 3px rgba(122, 31, 43, 0.1),
-      inset 0 1px 2px rgba(31, 22, 20, 0.04);
+    border-color: var(--color-teal);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-teal) 16%, transparent);
     outline: none;
   }
 
   .field-label {
     display: block;
     margin-bottom: 0.45rem;
-    color: var(--color-ink);
-    font-size: 0.82rem;
+    color: var(--color-ink-soft);
+    font-size: 0.72rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
   }
 
@@ -250,32 +290,61 @@
   }
 
   .stitched-frame::after {
-    content: "";
-    position: absolute;
-    inset: 6px;
-    border: 1px solid rgba(230, 179, 74, 0.35);
-    border-radius: inherit;
-    pointer-events: none;
+    content: none;
   }
 
   .hero-lattice {
     position: relative;
-    background: var(--color-brand-deep);
+    background: var(--color-charcoal);
     color: #fff;
     overflow: hidden;
   }
 
-  .hero-lattice::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    opacity: 0.04;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23D8A657' stroke-width='1'%3E%3Crect x='14' y='14' width='28' height='28'/%3E%3Crect x='14' y='14' width='28' height='28' transform='rotate(45 28 28)'/%3E%3C/g%3E%3C/svg%3E");
-    pointer-events: none;
-  }
-
   .hero-lattice > * {
     position: relative;
+  }
+
+  .platform-tag {
+    display: none !important;
+  }
+
+  [data-platform-labels="on"] .platform-tag {
+    display: inline-flex !important;
+  }
+
+  .rail-scroll {
+    scrollbar-width: none;
+  }
+
+  .rail-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: var(--color-cream);
+    padding: 0.5rem 0.85rem;
+    color: var(--color-ink-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1;
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+    white-space: nowrap;
+  }
+
+  .chip:hover {
+    border-color: var(--color-charcoal);
+    color: var(--color-charcoal);
+  }
+
+  .chip[data-active="true"] {
+    border-color: var(--color-charcoal);
+    background: var(--color-charcoal);
+    color: #fff;
   }
 }
 

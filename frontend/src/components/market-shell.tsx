@@ -40,7 +40,7 @@ export function PageIntro({
     <section className={compact ? "pt-8 pb-2" : "pt-10 pb-2 lg:pt-14"}>
       <div className="page-measure">
         <div className="grid gap-x-8 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand sm:col-start-1 sm:row-start-1">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-copper-deep sm:col-start-1 sm:row-start-1">
             {eyebrow}
           </p>
           <h1 className="text-balance break-words font-display text-4xl leading-[1.02] text-ink sm:col-start-1 sm:row-start-2 sm:text-5xl lg:text-6xl">

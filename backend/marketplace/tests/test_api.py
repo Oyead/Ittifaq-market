@@ -6,6 +6,7 @@ from rest_framework.test import APITestCase
 from marketplace.models import (
     Category,
     Listing,
+    ListingFavorite,
     Order,
     Payment,
     Role,
@@ -146,6 +147,149 @@ class ListingCrudTests(APITestCase):
         response = self.client.get(reverse("listing-list"))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data["results"]), 1)
+
+
+class ListingFavoriteTests(APITestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Furniture")
+        self.seller = make_user("+971501000020", "Seller")
+        self.buyer = make_user("+971501000021", "Buyer")
+        self.listing = Listing.objects.create(
+            price="100.00",
+            category=self.category,
+            seller=self.seller,
+            title="Writing desk",
+            slug="writing-desk",
+            status=Listing.Status.ACTIVE,
+            views=10,
+        )
+
+    def test_save_requires_authentication(self):
+        response = self.client.post(
+            reverse("listing-save", args=[self.listing.pk])
+        )
+        self.assertIn(
+            response.status_code,
+            [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN],
+        )
+
+    def test_save_is_idempotent_and_returns_real_count(self):
+        self.client.force_authenticate(user=self.buyer)
+        url = reverse("listing-save", args=[self.listing.pk])
+
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["saved"], 1)
+        self.assertTrue(response.data["is_saved"])
+
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["saved"], 1)
+        self.assertEqual(
+            ListingFavorite.objects.filter(
+                listing=self.listing, user=self.buyer
+            ).count(),
+            1,
+        )
+
+    def test_unsave_removes_favorite_and_returns_real_count(self):
+        ListingFavorite.objects.create(listing=self.listing, user=self.buyer)
+
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.post(
+            reverse("listing-unsave", args=[self.listing.pk])
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["saved"], 0)
+        self.assertFalse(response.data["is_saved"])
+        self.assertFalse(
+            ListingFavorite.objects.filter(
+                listing=self.listing, user=self.buyer
+            ).exists()
+        )
+
+    def test_saved_count_reflects_actual_favorites(self):
+        other = make_user("+971501000022", "Other Buyer")
+        ListingFavorite.objects.create(listing=self.listing, user=self.buyer)
+        ListingFavorite.objects.create(listing=self.listing, user=other)
+
+        response = self.client.get(
+            reverse("listing-list"), {"slug": self.listing.slug}
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["results"][0]["saved"], 2)
+
+    def test_detail_serializer_reports_saved_state(self):
+        ListingFavorite.objects.create(listing=self.listing, user=self.buyer)
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.get(
+            reverse("listing-list"), {"slug": self.listing.slug}
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["results"][0]["is_saved"])
+
+    def test_view_increments_counter(self):
+        response = self.client.post(
+            reverse("listing-view", args=[self.listing.pk])
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["views"], 11)
+
+
+class SellerPublicProfileTests(APITestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Furniture")
+        self.seller = make_user("+971501000030", "Layla Al Nuaimi")
+        self.seller.location = "Al Barsha, Dubai"
+        self.seller.save(update_fields=["location"])
+        profile = self.seller.seller_profile
+        profile.status = SellerProfile.Status.ACTIVE
+        profile.tier = SellerProfile.Tier.NEW
+        profile.save()
+        self.buyer = make_user("+971501000031", "Buyer")
+        self.listing = Listing.objects.create(
+            price="100.00",
+            category=self.category,
+            seller=self.seller,
+            title="Brass lantern",
+            slug="brass-lantern",
+            status=Listing.Status.ACTIVE,
+            location="Al Barsha, Dubai",
+        )
+
+    def test_public_detail_by_numeric_id_reports_real_counts(self):
+        Order.objects.create(
+            listing=self.listing,
+            price="100.00",
+            seller=self.seller,
+            buyer=self.buyer,
+            status=Order.Status.COMPLETED,
+        )
+        response = self.client.get(reverse("seller-detail", args=[self.seller.pk]))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["user_id"], self.seller.pk)
+        self.assertEqual(response.data["name"], "Layla Al Nuaimi")
+        self.assertEqual(response.data["slug"], "layla-al-nuaimi")
+        self.assertEqual(response.data["location"], "Al Barsha, Dubai")
+        self.assertEqual(response.data["active_listings"], 1)
+        self.assertEqual(response.data["sales"], 1)
+        self.assertEqual(response.data["review_count"], 0)
+        self.assertEqual(float(response.data["rating"]), 0.0)
+        self.assertTrue(response.data["verified"])
+        self.assertIn("Phone verified", response.data["badges"])
+
+    def test_public_detail_by_slug_reports_zero_activity(self):
+        response = self.client.get(
+            reverse("seller-detail", args=["layla-al-nuaimi"])
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["sales"], 0)
+        self.assertEqual(response.data["review_count"], 0)
+        self.assertEqual(response.data["active_listings"], 1)
+
+    def test_unknown_seller_returns_404(self):
+        response = self.client.get(reverse("seller-detail", args=["nobody"]))
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
 
 class OrderTests(APITestCase):

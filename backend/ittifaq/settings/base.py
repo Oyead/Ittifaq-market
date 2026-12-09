@@ -100,6 +100,7 @@ REST_FRAMEWORK = {
         "user": os.environ.get("THROTTLE_USER", "1000/day"),
         "public_read": "120/min",
         "listing_write": "20/min",
+        "message_write": "30/min",
         "order_write": "20/min",
         "review_write": "20/min",
         "payment_read": "60/min",
@@ -112,6 +113,11 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
+
+INTERNAL_API_KEY = os.environ.get("INTERNAL_API_KEY", "")
+INTERNAL_API_KEY_HEADER = os.environ.get(
+    "INTERNAL_API_KEY_HEADER", "X-Ittifaq-Internal-Key"
+)
 
 REDIS_URL = os.environ.get("REDIS_URL", "")
 if REDIS_URL:

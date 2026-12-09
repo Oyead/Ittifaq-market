@@ -50,7 +50,6 @@ class Listing(models.Model):
     badge = models.TextField(blank=True, default="")
     condition_label = models.TextField(blank=True, default="")
     views = models.PositiveIntegerField(default=0)
-    saved = models.PositiveIntegerField(default=0)
     negotiable = models.BooleanField(default=False)
     delivery = models.TextField(blank=True, default="")
     specs = models.JSONField(default=list, blank=True)

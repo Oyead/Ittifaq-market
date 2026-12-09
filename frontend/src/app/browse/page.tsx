@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { BrowseSort } from "@/components/browse-sort";
-import { FilterCheckbox } from "@/components/filter-checkbox";
-import { IntegerInput } from "@/components/integer-input";
+import { FilterSidebar } from "@/components/filter-sidebar";
 import { ListingCard } from "@/components/listing-card";
-import { MarketGlyph } from "@/components/ornaments";
 import { PageIntro, MarketShell } from "@/components/market-shell";
-import { ArrowRight } from "@/components/icons";
+import { PlatformTag } from "@/components/platform-tag";
 import { Breadcrumbs, EmptyState, SectionHeading } from "@/components/ui";
 import { getCategories, getListings } from "@/lib/marketplace";
 
@@ -16,46 +14,88 @@ export const metadata: Metadata = {
   description: "Wander the stalls and find something with a story.",
 };
 
+type BrowseParams = {
+  q?: string | string[];
+  category?: string | string[];
+  sort?: string | string[];
+  page?: string | string[];
+  condition?: string | string[];
+  size?: string | string[];
+  min?: string | string[];
+  max?: string | string[];
+  verified?: string | string[];
+  handmade?: string | string[];
+  location?: string | string[];
+};
+
 type BrowseProps = {
-  searchParams: Promise<{ q?: string; category?: string; sort?: string; page?: string }>;
+  searchParams: Promise<BrowseParams>;
 };
 
 const PAGE_SIZE = 9;
 const sortOptions = ["Curated picks", "Newest first", "Price: low to high", "Price: high to low", "Nearest to me"];
+const handmadeCategories = ["home-living", "fashion", "collectibles"];
 
-function browseHref({
-  q,
-  category,
-  sort,
-  page,
-}: {
+function first(value?: string | string[]) {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+function list(value?: string | string[]) {
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
+}
+
+function browseHref(state: {
   q?: string;
   category?: string;
   sort?: string;
   page?: number;
+  conditions?: string[];
+  sizes?: string[];
+  min?: string;
+  max?: string;
+  verified?: boolean;
+  handmade?: boolean;
+  location?: string;
 }) {
   const search = new URLSearchParams();
-  if (q) search.set("q", q);
-  if (category) search.set("category", category);
-  if (sort) search.set("sort", sort);
-  if (page && page > 1) search.set("page", String(page));
+  if (state.q) search.set("q", state.q);
+  if (state.category) search.set("category", state.category);
+  if (state.sort) search.set("sort", state.sort);
+  if (state.page && state.page > 1) search.set("page", String(state.page));
+  state.conditions?.forEach((condition) => search.append("condition", condition));
+  state.sizes?.forEach((size) => search.append("size", size));
+  if (state.min) search.set("min", state.min);
+  if (state.max) search.set("max", state.max);
+  if (state.verified) search.set("verified", "1");
+  if (state.handmade) search.set("handmade", "1");
+  if (state.location) search.set("location", state.location);
   const query = search.toString();
   return query ? `/browse?${query}` : "/browse";
 }
 
 export default async function BrowsePage({ searchParams }: BrowseProps) {
   const params = await searchParams;
-  const query = params.q?.trim().toLowerCase() ?? "";
-  const categorySlug = params.category ?? "";
-  const sort = sortOptions.includes(params.sort ?? "")
-    ? (params.sort as string)
-    : undefined;
-  const requestedPage = Number.parseInt(params.page ?? "1", 10);
+  const q = first(params.q);
+  const query = q.trim().toLowerCase();
+  const categorySlug = first(params.category);
+  const sortParam = first(params.sort);
+  const sort = sortOptions.includes(sortParam) ? sortParam : undefined;
+  const conditions = list(params.condition);
+  const sizes = list(params.size);
+  const min = first(params.min);
+  const max = first(params.max);
+  const verified = first(params.verified) === "1";
+  const handmade = first(params.handmade) === "1";
+  const location = first(params.location);
+  const requestedPage = Number.parseInt(first(params.page) || "1", 10);
   const [allListings, marketCategories] = await Promise.all([
     getListings(),
     getCategories(),
   ]);
   const activeCategory = marketCategories.find((category) => category.slug === categorySlug);
+  const minValue = Number.parseInt(min, 10);
+  const maxValue = Number.parseInt(max, 10);
 
   const filtered = allListings.filter((listing) => {
     const matchesCategory = categorySlug ? listing.categorySlug === categorySlug : true;
@@ -65,7 +105,37 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
           .toLowerCase()
           .includes(query)
       : true;
-    return matchesCategory && matchesQuery;
+    const haystack = [
+      listing.title,
+      listing.category,
+      listing.note,
+      listing.description,
+      ...listing.specs.map((spec) => `${spec.label} ${spec.value}`),
+    ]
+      .join(" ")
+      .toLowerCase();
+    const matchesCondition =
+      conditions.length === 0 ||
+      conditions.some((condition) => listing.condition.toLowerCase().includes(condition.toLowerCase()));
+    const matchesSize =
+      sizes.length === 0 || sizes.some((size) => haystack.includes(size.toLowerCase()));
+    const matchesHandmade = !handmade || handmadeCategories.includes(listing.categorySlug);
+    const matchesMin = Number.isFinite(minValue) ? listing.priceValue >= minValue : true;
+    const matchesMax = Number.isFinite(maxValue) ? listing.priceValue <= maxValue : true;
+    const matchesLocation = location
+      ? listing.location.toLowerCase().includes(location.toLowerCase())
+      : true;
+
+    return (
+      matchesCategory &&
+      matchesQuery &&
+      matchesCondition &&
+      matchesSize &&
+      matchesHandmade &&
+      matchesMin &&
+      matchesMax &&
+      matchesLocation
+    );
   });
 
   const sorted = [...filtered];
@@ -82,6 +152,8 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
     ? Math.min(requestedPage, totalPages)
     : 1;
   const visibleListings = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const state = { q, category: categorySlug, sort, conditions, sizes, min, max, verified, handmade, location };
+  const baseFilters = { q, sort, conditions, sizes, min, max, verified, handmade, location };
 
   return (
     <MarketShell>
@@ -89,7 +161,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
         actions={
           <>
             <Link className="btn-primary" href="/sell">
-              Open a stall
+              Sell an item
             </Link>
             <Link className="btn-secondary" href="/favorites">
               Saved finds
@@ -99,9 +171,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
         description="Wander the stalls, follow a category, or search for something specific. Every find below comes from a phone-verified seller."
         eyebrow="The market"
         title={activeCategory ? activeCategory.name : "Browse the market."}
-      >
-
-      </PageIntro>
+      />
 
       <div className="page-measure pb-16">
         <div className="scroll-mt-28" id="browse-top">
@@ -115,127 +185,93 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
         </div>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[280px_1fr]">
-          <aside className="space-y-4">
-            <details className="border border-border bg-cream/80 p-5 shadow-soft lg:open" open>
-              <summary className="cursor-pointer list-none font-display text-2xl text-ink lg:pointer-events-none">
-                Filters
-              </summary>
-              <div className="mt-5 space-y-6">
-                <form action="/browse" className="space-y-2" method="get">
-                  <label className="field-label" htmlFor="browse-search">
-                    Search
-                  </label>
-                  <input
-                    className="input-market !rounded-none"
-                    defaultValue={params.q ?? ""}
-                    id="browse-search"
-                    name="q"
-                    placeholder="Brass lantern, linen..."
-                    type="search"
-                  />
-                  {categorySlug ? <input name="category" type="hidden" value={categorySlug} /> : null}
-                  {sort ? <input name="sort" type="hidden" value={sort} /> : null}
-                  <button className="btn-secondary w-full !rounded-none !py-2.5 text-sm" type="submit">
-                    Search the market
-                  </button>
-                </form>
-
-                <div>
-                  <p className="field-label">Categories</p>
-                  <div className="space-y-1">
-                    <Link
-                      className="block rounded-xl px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-sand/70 hover:text-brand"
-                      href={browseHref({ q: params.q, sort })}
-                    >
-                      All categories
-                    </Link>
-                    {marketCategories.map((category) => (
-                      <Link
-                        className={`grid grid-cols-[1fr_auto] items-center gap-3 rounded-xl px-3 py-2 text-sm transition hover:bg-sand/70 ${
-                          category.slug === categorySlug
-                            ? "bg-gold/15 font-bold text-brand"
-                            : "font-medium text-ink-soft hover:text-brand"
-                        }`}
-                        href={browseHref({ q: params.q, category: category.slug, sort })}
-                        key={category.slug}
-                      >
-                        <span className="inline-flex min-w-0 items-center gap-2">
-                          <MarketGlyph className="h-4 w-4 shrink-0" name={category.glyph} />
-                          <span className="truncate">{category.name}</span>
-                        </span>
-                        <span className="text-right text-sm leading-5 tabular-nums text-ink-soft/70">
-                          {category.count}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="field-label">Condition</p>
-                  {["Like new", "Excellent", "Good", "For parts"].map((condition) => (
-                    <FilterCheckbox key={condition}>{condition}</FilterCheckbox>
-                  ))}
-                </div>
-
-                <div>
-                  <p className="field-label">Price (EGP)</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="block">
-                      <span className="mb-1 block text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                        Min
-                      </span>
-                      <IntegerInput
-                        aria-label="Minimum price"
-                        className="input-market !h-11 !min-h-11 !px-3 !py-0 text-left text-sm"
-                      />
-                    </label>
-                    <label className="block">
-                      <span className="mb-1 block text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                        Max
-                      </span>
-                      <IntegerInput
-                        aria-label="Maximum price"
-                        className="input-market !h-11 !min-h-11 !px-3 !py-0 text-left text-sm"
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="field-label">Seller</p>
-                  <FilterCheckbox defaultChecked interactive={false}>
-                    Phone verified only
-                  </FilterCheckbox>
-                </div>
-              </div>
-            </details>
-
-            <div className="border border-gold/30 bg-brand p-5 text-parchment shadow-soft">
-              <p className="text-[0.66rem] font-bold uppercase tracking-[0.2em] text-gold">Seller note</p>
-              <p className="mt-2 font-display text-2xl leading-tight text-cream">
-                A good listing tells the truth about the little marks.
-              </p>
-              <Link className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-gold" href="/trust-safety">
-                Read the trust guide <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </aside>
+          <FilterSidebar
+            categories={marketCategories}
+            className="lg:sticky lg:top-32 lg:self-start"
+            category={categorySlug}
+            conditions={conditions}
+            handmade={handmade}
+            location={location}
+            max={max}
+            min={min}
+            q={q}
+            showCategories
+            showSearch
+            sizes={sizes}
+            sort={sort}
+            verified={verified}
+          />
 
           <section>
             <SectionHeading
               action={<BrowseSort defaultValue={sort ?? ""} options={sortOptions} />}
               description={
                 query
-                  ? `Showing results for “${params.q}” from phone-verified sellers.`
+                  ? `Showing results for “${q}” from phone-verified sellers.`
                   : "A rotating shelf of handmade, pre-loved, and hard-to-find things."
               }
               eyebrow={`${sorted.length} finds`}
               title={activeCategory ? `In ${activeCategory.name}` : "Handpicked for the season"}
             />
 
+            <div className="mt-3 flex items-center gap-2">
+              <PlatformTag source="Vinted" />
+              <span className="text-xs font-medium text-ink-soft">
+                Filter chips and sort
+              </span>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-cream p-2.5 shadow-soft">
+              <Link
+                className="chip"
+                data-active={!categorySlug && conditions.length === 0 && sizes.length === 0 && !min && !max && !verified && !handmade && !location ? "true" : undefined}
+                href={browseHref({ q, sort })}
+              >
+                All finds
+              </Link>
+              <Link
+                className="chip"
+                data-active={handmade ? "true" : undefined}
+                href={browseHref({ ...baseFilters, category: undefined, handmade: true })}
+              >
+                Handmade
+              </Link>
+              <Link
+                className="chip"
+                data-active={conditions.includes("Like new") ? "true" : undefined}
+                href={browseHref({ ...baseFilters, conditions: ["Like new"] })}
+              >
+                Like new
+              </Link>
+              <Link
+                className="chip"
+                data-active={max === "1500" ? "true" : undefined}
+                href={browseHref({ ...baseFilters, max: "1500" })}
+              >
+                Under EGP 1,500
+              </Link>
+              <Link
+                className="chip"
+                data-active={verified ? "true" : undefined}
+                href={browseHref({ ...baseFilters, verified: true })}
+              >
+                Verified only
+              </Link>
+              <Link
+                className="chip"
+                data-active={location ? "true" : undefined}
+                href={browseHref({ ...baseFilters, location: location ? undefined : "Cairo" })}
+              >
+                Near Cairo
+              </Link>
+              <span className="ml-auto hidden items-center gap-1.5 pr-1 text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-ink-soft lg:flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-green" />
+                Buyer protection on every card
+              </span>
+            </div>
+
             {visibleListings.length > 0 ? (
-              <div className="mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
                 {visibleListings.map((listing) => (
                   <ListingCard
                     badge={listing.badge}
@@ -253,21 +289,21 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
                 ))}
               </div>
             ) : (
-              <div className="mt-7">
+              <div className="mt-5">
                 <EmptyState
                   action={
                     <Link className="btn-secondary" href="/browse">
                       Clear filters
                     </Link>
                   }
-                  body="Try a different word, or wander one of the categories above."
+                  body="Try a different word, or loosen a filter and wander one of the categories."
                   title="No finds in this corner yet."
                 />
               </div>
             )}
 
             {totalPages > 1 ? (
-              <div className="mt-10 flex items-center justify-between border-t border-border pt-6">
+              <div className="mt-10 flex items-center justify-between border-t border-line pt-6">
                 <p className="text-sm text-ink-soft">
                   Page {page} of {totalPages}
                 </p>
@@ -275,7 +311,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
                   {page > 1 ? (
                     <Link
                       className="btn-secondary !px-4 !py-2 text-sm"
-                      href={`${browseHref({ q: params.q, category: categorySlug, sort, page: page - 1 })}#browse-top`}
+                      href={`${browseHref({ ...state, page: page - 1 })}#browse-top`}
                     >
                       Previous
                     </Link>
@@ -283,7 +319,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
                   {page < totalPages ? (
                     <Link
                       className="btn-secondary !px-4 !py-2 text-sm"
-                      href={`${browseHref({ q: params.q, category: categorySlug, sort, page: page + 1 })}#browse-top`}
+                      href={`${browseHref({ ...state, page: page + 1 })}#browse-top`}
                     >
                       Next
                     </Link>

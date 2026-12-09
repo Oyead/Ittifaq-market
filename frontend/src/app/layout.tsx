@@ -1,19 +1,25 @@
 import type { Metadata } from "next";
-import { Amiri, Tajawal } from "next/font/google";
+import { Inter, Inter_Tight, Tajawal } from "next/font/google";
 
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { ViewControls } from "@/components/view-controls";
 
 import "./globals.css";
 
-const amiri = Amiri({
-  subsets: ["latin", "arabic"],
-  weight: ["400", "700"],
-  variable: "--font-amiri",
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const interTight = Inter_Tight({
+  subsets: ["latin"],
+  variable: "--font-inter-tight",
   display: "swap",
 });
 
 const tajawal = Tajawal({
-  subsets: ["latin", "arabic"],
+  subsets: ["arabic"],
   weight: ["400", "500", "700"],
   variable: "--font-tajawal",
   display: "swap",
@@ -25,14 +31,20 @@ export const metadata: Metadata = {
     template: "%s — Ittifaq",
   },
   description:
-    "Discover verified sellers, rare finds, and everyday treasures in a warm, modern market.",
+    "Buy and sell verified finds in a calm, modern marketplace. Phone-verified sellers, clear prices, and every deal covered by Ittifaq.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${amiri.variable} ${tajawal.variable}`}>
+    <html
+      className={`${inter.variable} ${interTight.variable} ${tajawal.variable}`}
+      data-palette="market"
+      data-platform-labels="off"
+      lang="en"
+    >
       <body>
         <AuthProvider>{children}</AuthProvider>
+        <ViewControls />
       </body>
     </html>
   );

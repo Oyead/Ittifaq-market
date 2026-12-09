@@ -14,7 +14,7 @@ import {
   Stat,
   TrustStrip,
 } from "@/components/ui";
-import { getSeller, getSellerListings } from "@/lib/marketplace";
+import { getSellerListings, getSellerProfile } from "@/lib/marketplace";
 import { formatReviewDate, getReviewSummary, getSellerReviews } from "@/lib/reviews";
 
 type SellerPageProps = {
@@ -23,19 +23,32 @@ type SellerPageProps = {
 
 export async function generateMetadata({ params }: SellerPageProps): Promise<Metadata> {
   const { id } = await params;
-  const seller = getSeller(id);
+  const seller = await getSellerProfile(id);
   if (!seller) return { title: "Seller not found" };
   return { title: seller.shop, description: seller.bio };
 }
 
+function formatStallAge(joinedAt?: string): string {
+  if (!joinedAt) return "New";
+  const joined = new Date(joinedAt);
+  if (Number.isNaN(joined.getTime())) return "New";
+  const now = new Date();
+  const months =
+    (now.getFullYear() - joined.getFullYear()) * 12 +
+    (now.getMonth() - joined.getMonth());
+  if (months < 1) return "New";
+  if (months < 12) return `${months} mo`;
+  return `${Math.floor(months / 12)} yr`;
+}
+
 export default async function SellerPage({ params }: SellerPageProps) {
   const { id } = await params;
-  const seller = getSeller(id);
+  const seller = await getSellerProfile(id);
 
   if (!seller) notFound();
 
   const sellerListings = await getSellerListings(seller.id);
-  const sellerUserId = sellerListings[0]?.sellerUserId ?? null;
+  const sellerUserId = seller.userId ?? sellerListings[0]?.sellerUserId ?? null;
   const [sellerReviews, sellerSummary] = await Promise.all([
     sellerUserId ? getSellerReviews(sellerUserId) : Promise.resolve([]),
     sellerUserId ? getReviewSummary(sellerUserId) : Promise.resolve(null),
@@ -43,6 +56,7 @@ export default async function SellerPage({ params }: SellerPageProps) {
   const ratingCount = sellerSummary?.count ?? seller.reviewCount;
   const ratingValue =
     sellerSummary && sellerSummary.count > 0 ? sellerSummary.average : seller.rating;
+  const stallAge = formatStallAge(seller.joinedAt);
 
   return (
     <MarketShell>
@@ -87,15 +101,20 @@ export default async function SellerPage({ params }: SellerPageProps) {
                 </div>
                 <p className="mt-1 text-sm text-ink-soft">{seller.location} · Joined {seller.joined}</p>
                 <div className="mt-3 flex flex-wrap items-center gap-3">
-                  <StarRating count={ratingCount} rating={ratingValue} />
-                  <span className="text-xs text-ink-soft">{seller.responseTime}</span>
+                  {ratingCount > 0 ? (
+                    <StarRating count={ratingCount} rating={ratingValue} />
+                  ) : (
+                    <span className="text-xs font-semibold uppercase tracking-[0.12em] text-ink-soft">
+                      New seller
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
             <div className="mt-6 grid grid-cols-3 gap-3">
               <Stat label="finds sold" value={`${seller.sales}`} />
               <Stat label="review score" value={ratingCount > 0 ? ratingValue : "—"} />
-              <Stat label="stall age" value="5 yr" />
+              <Stat label="stall age" value={stallAge} />
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
               {seller.badges.map((badge) => (
@@ -116,7 +135,7 @@ export default async function SellerPage({ params }: SellerPageProps) {
               description, open the order within 48 hours and we will help.
             </p>
             <div className="mt-5">
-              <TrustStrip items={["Phone verified", "Secure payments", "Buyer protection"]} />
+              <TrustStrip items={["Phone verified", "Secure payments", "Buyer protection"]} tone="dark" />
             </div>
           </div>
         </div>

@@ -1,6 +1,9 @@
 from django.db import transaction
-from django.db.models import Avg, Count, Q
+from django.db.models import Avg, Count, F, Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.text import slugify
 from rest_framework import serializers as drf_serializers
 from rest_framework import status
 from rest_framework.decorators import action
@@ -25,7 +28,9 @@ from marketplace.models import (
     AuditEvent,
     Category,
     Listing,
+    ListingFavorite,
     ListingInquiry,
+    Notification,
     Order,
     Payment,
     Review,
@@ -33,23 +38,35 @@ from marketplace.models import (
     SellerProfile,
     User,
 )
+from marketplace.api.throttling import is_internal_request
 from marketplace.services.listing_risk_service import evaluate_listing
+from marketplace.services.notification_service import (
+    message_notification,
+    notify,
+    order_notification,
+    review_notification,
+)
 from marketplace.services.review_service import mark_reply, recompute_seller_rating
 from marketplace.services.trust_service import can_publish, maybe_promote_seller
 
 from .serializers import (
     CategorySerializer,
+    InquiryReadSerializer,
+    InquiryReplySerializer,
+    InquirySerializer,
     ListingContactSerializer,
     ListingDetailSerializer,
     ListingModerationSerializer,
     ListingSerializer,
     ListingWriteSerializer,
+    NotificationSerializer,
     OrderCreateSerializer,
     OrderSerializer,
     PaymentSerializer,
     ReviewCreateSerializer,
     ReviewReplySerializer,
     ReviewSerializer,
+    SellerPublicSerializer,
     UserPublicSerializer,
 )
 
@@ -61,9 +78,13 @@ class ScopedThrottleMixin:
     write_scope = "listing_write"
 
     def get_throttles(self):
-        self.throttle_scope = (
-            self.write_scope if self.request.method not in ("GET", "HEAD", "OPTIONS") else self.read_scope
-        )
+        is_read = self.request.method in ("GET", "HEAD", "OPTIONS")
+        if is_read and is_internal_request(self.request):
+            return []
+        if getattr(self, "action", None) == "view":
+            self.throttle_scope = self.read_scope
+        else:
+            self.throttle_scope = self.read_scope if is_read else self.write_scope
         return super().get_throttles()
 
 
@@ -89,6 +110,34 @@ class CategoryViewSet(ScopedThrottleMixin, ModelViewSet):
         return [CanManageCategories()]
 
 
+class SellerViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
+    serializer_class = SellerPublicSerializer
+    http_method_names = ["get", "head", "options"]
+
+    def get_queryset(self):
+        return User.objects.select_related("seller_profile").filter(
+            seller_profile__isnull=False
+        )
+
+    def get_object(self):
+        lookup = str(self.kwargs.get("pk", ""))
+        queryset = self.get_queryset()
+        if lookup.isdigit():
+            obj = get_object_or_404(queryset, pk=int(lookup))
+        else:
+            obj = next(
+                (user for user in queryset if slugify(user.user_name) == lookup),
+                None,
+            )
+            if obj is None:
+                raise Http404
+        self.check_object_permissions(self.request, obj)
+        return obj
+
+    def get_permissions(self):
+        return [AllowAny()]
+
+
 def ensure_seller_profile(user):
     profile, _ = SellerProfile.objects.get_or_create(
         user=user,
@@ -105,7 +154,9 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        queryset = Listing.objects.select_related("category", "seller", "seller__seller_profile")
+        queryset = Listing.objects.select_related(
+            "category", "seller", "seller__seller_profile"
+        ).annotate(saved_count=Count("favorites", distinct=True))
         user = self.request.user
         if user.is_authenticated and user.has_any_role(
             Role.MODERATOR, Role.ADMIN, Role.SUPERADMIN
@@ -143,8 +194,10 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
         return ListingSerializer
 
     def get_permissions(self):
-        if self.action in ("list", "retrieve"):
+        if self.action in ("list", "retrieve", "view"):
             return [AllowAny()]
+        if self.action in ("save", "unsave"):
+            return [IsAuthenticated()]
         if self.action == "create":
             return [CanCreateListing()]
         if self.action == "contact":
@@ -200,6 +253,15 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
             target_type="listing",
             target_id=str(listing.pk),
         )
+        notify(
+            request.user,
+            kind=Notification.Kind.LISTING,
+            title="Your listing is live",
+            body=f"{listing.title} is now visible in the marketplace.",
+            href=f"/listing/{listing.slug}",
+            actor=None,
+            metadata={"listing_id": listing.listing_id},
+        )
         return Response(self.get_serializer(listing).data)
 
     @action(detail=True, methods=["post"])
@@ -224,10 +286,32 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
             target_id=str(listing.pk),
             metadata={"inquiry_id": inquiry.inquiry_id},
         )
+        message_notification(inquiry)
         return Response(
             {"detail": "Message sent to the seller", "inquiry_id": inquiry.inquiry_id},
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=["post"])
+    def view(self, request, pk=None):
+        listing = self.get_object()
+        Listing.objects.filter(pk=listing.pk).update(views=F("views") + 1)
+        listing.refresh_from_db(fields=["views"])
+        return Response({"views": listing.views})
+
+    @action(detail=True, methods=["post"])
+    def save(self, request, pk=None):
+        listing = self.get_object()
+        ListingFavorite.objects.get_or_create(listing=listing, user=request.user)
+        return Response({"saved": listing.favorites.count(), "is_saved": True})
+
+    @action(detail=True, methods=["post"])
+    def unsave(self, request, pk=None):
+        listing = self.get_object()
+        ListingFavorite.objects.filter(
+            listing=listing, user=request.user
+        ).delete()
+        return Response({"saved": listing.favorites.count(), "is_saved": False})
 
     @action(detail=True, methods=["post"], permission_classes=[CanModerateListing])
     def moderate(self, request, pk=None):
@@ -243,6 +327,238 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
             metadata=serializer.validated_data,
         )
         return Response(ListingSerializer(listing, context={"request": request}).data)
+
+
+class InquiryViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
+    serializer_class = InquirySerializer
+    http_method_names = ["get", "post", "head", "options"]
+    write_scope = "message_write"
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user.is_authenticated:
+            return ListingInquiry.objects.none()
+        queryset = ListingInquiry.objects.select_related(
+            "listing",
+            "listing__seller",
+            "sender",
+            "sender__seller_profile",
+            "recipient",
+            "recipient__seller_profile",
+        )
+        direction = self.request.query_params.get("direction")
+        if direction == "received":
+            queryset = queryset.filter(recipient=user)
+        elif direction == "sent":
+            queryset = queryset.filter(sender=user)
+        else:
+            queryset = queryset.filter(Q(sender=user) | Q(recipient=user))
+        listing_id = self.request.query_params.get("listing")
+        if listing_id:
+            queryset = queryset.filter(listing_id=listing_id)
+        return queryset.order_by("created_at", "inquiry_id")
+
+    def get_permissions(self):
+        return [IsAuthenticated()]
+
+    def get_serializer_class(self):
+        if self.action == "reply":
+            return InquiryReplySerializer
+        if self.action == "read":
+            return InquiryReadSerializer
+        return InquirySerializer
+
+    @action(detail=False, methods=["get"])
+    def unread_count(self, request):
+        count = ListingInquiry.objects.filter(
+            recipient=request.user, read_at__isnull=True
+        ).count()
+        return Response({"count": count})
+
+    @action(detail=False, methods=["post"])
+    def reply(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        inquiry = get_object_or_404(
+            ListingInquiry.objects.select_related("listing", "sender", "recipient"),
+            pk=serializer.validated_data["inquiry_id"],
+        )
+        user = request.user
+        if user.pk not in (inquiry.sender_id, inquiry.recipient_id):
+            return Response(
+                {"detail": "You are not part of this conversation"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        recipient = (
+            inquiry.recipient if inquiry.sender_id == user.pk else inquiry.sender
+        )
+        if recipient is None:
+            return Response(
+                {"detail": "This conversation is no longer available"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        reply = ListingInquiry.objects.create(
+            listing=inquiry.listing,
+            sender=user,
+            recipient=recipient,
+            message=serializer.validated_data["message"],
+        )
+        message_notification(reply)
+        return Response(
+            InquirySerializer(reply, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=False, methods=["post"])
+    def read(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            listing_id, other_id = (
+                int(part) for part in serializer.validated_data["thread"].split("-", 1)
+            )
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "Invalid conversation key"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        updated = ListingInquiry.objects.filter(
+            recipient=request.user,
+            listing_id=listing_id,
+            sender_id=other_id,
+            read_at__isnull=True,
+        ).update(read_at=timezone.now())
+        return Response({"updated": updated})
+
+    @action(detail=False, methods=["post"])
+    def read_all(self, request):
+        updated = ListingInquiry.objects.filter(
+            recipient=request.user, read_at__isnull=True
+        ).update(read_at=timezone.now())
+        return Response({"updated": updated})
+
+    @action(detail=False, methods=["get"])
+    def threads(self, request):
+        user = request.user
+        queryset = ListingInquiry.objects.select_related(
+            "listing",
+            "sender",
+            "sender__seller_profile",
+            "recipient",
+            "recipient__seller_profile",
+        ).filter(Q(sender=user) | Q(recipient=user))
+
+        key = request.query_params.get("key")
+        if key:
+            try:
+                listing_id, other_id = (int(part) for part in key.split("-", 1))
+            except (TypeError, ValueError):
+                return Response(
+                    {"detail": "Invalid conversation key"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            queryset = queryset.filter(listing_id=listing_id).filter(
+                Q(sender_id=other_id) | Q(recipient_id=other_id)
+            )
+
+        threads = {}
+        for inquiry in queryset.order_by("created_at", "inquiry_id"):
+            other = (
+                inquiry.recipient
+                if inquiry.sender_id == user.pk
+                else inquiry.sender
+            )
+            if other is None:
+                continue
+            thread_key = f"{inquiry.listing_id}-{other.pk}"
+            thread = threads.get(thread_key)
+            if thread is None:
+                profile = getattr(other, "seller_profile", None)
+                thread = {
+                    "key": thread_key,
+                    "listing": {
+                        "listing_id": inquiry.listing_id,
+                        "title": inquiry.listing.title,
+                        "slug": inquiry.listing.slug,
+                        "price": str(inquiry.listing.price),
+                        "picture_url": inquiry.listing.picture_url,
+                        "glyph": inquiry.listing.glyph,
+                        "tone": inquiry.listing.tone,
+                        "location": inquiry.listing.location,
+                        "condition_label": inquiry.listing.condition_label,
+                    },
+                    "other_user": {
+                        "user_id": other.pk,
+                        "name": other.user_name,
+                        "slug": slugify(other.user_name),
+                        "shop": profile.business_name if profile and profile.business_name else other.user_name,
+                        "picture_url": other.picture_url,
+                        "location": other.location,
+                        "is_verified": bool(other.phone_verified_at or other.is_verified),
+                        "rating_avg": str(other.rating_avg),
+                        "rating_count": other.rating_count,
+                    },
+                    "messages": [],
+                    "unread": 0,
+                    "last_message": "",
+                    "last_at": None,
+                }
+                threads[thread_key] = thread
+            thread["messages"].append(
+                InquirySerializer(inquiry, context={"request": request}).data
+            )
+            if inquiry.recipient_id == user.pk and inquiry.read_at is None:
+                thread["unread"] += 1
+            thread["last_message"] = inquiry.message
+            thread["last_at"] = inquiry.created_at.isoformat()
+
+        ordered = sorted(
+            threads.values(),
+            key=lambda item: item["last_at"] or "",
+            reverse=True,
+        )
+        return Response(ordered)
+
+
+class NotificationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
+    serializer_class = NotificationSerializer
+    http_method_names = ["get", "post", "head", "options"]
+    write_scope = "message_write"
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user.is_authenticated:
+            return Notification.objects.none()
+        return (
+            Notification.objects.filter(recipient=user)
+            .select_related("actor")
+            .order_by("-created_at", "-notification_id")
+        )
+
+    def get_permissions(self):
+        return [IsAuthenticated()]
+
+    @action(detail=False, methods=["get"])
+    def unread_count(self, request):
+        count = Notification.objects.filter(
+            recipient=request.user, read_at__isnull=True
+        ).count()
+        return Response({"count": count})
+
+    @action(detail=True, methods=["post"])
+    def read(self, request, pk=None):
+        notification = self.get_object()
+        if notification.read_at is None:
+            notification.read_at = timezone.now()
+            notification.save(update_fields=["read_at"])
+        return Response(self.get_serializer(notification).data)
+
+    @action(detail=False, methods=["post"])
+    def read_all(self, request):
+        updated = Notification.objects.filter(
+            recipient=request.user, read_at__isnull=True
+        ).update(read_at=timezone.now())
+        return Response({"updated": updated})
 
 
 class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
@@ -286,11 +602,17 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
             raise drf_serializers.ValidationError("Listing is not available")
         if listing.seller_id == self.request.user.pk:
             raise drf_serializers.ValidationError("You cannot buy your own listing")
-        serializer.save(
+        order = serializer.save(
             buyer=self.request.user,
             seller=listing.seller,
             price=listing.price,
             status=Order.Status.PENDING,
+        )
+        order_notification(
+            order,
+            title="New order",
+            body=f"{self.request.user.user_name} ordered {listing.title}.",
+            recipient=order.seller,
         )
 
     @action(detail=True, methods=["post"])
@@ -301,6 +623,12 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
         order.status = Order.Status.CANCELLED
         order.cancelled_at = timezone.now()
         order.save(update_fields=["status", "cancelled_at", "updated_at"])
+        order_notification(
+            order,
+            title="Order cancelled",
+            body=f"{order.listing.title} was cancelled by the buyer.",
+            recipient=order.seller,
+        )
         return Response(self.get_serializer(order).data)
 
     @action(detail=True, methods=["post"])
@@ -311,6 +639,12 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
         order.status = Order.Status.FULFILLED
         order.save(update_fields=["status", "updated_at"])
         maybe_promote_seller(order.seller)
+        order_notification(
+            order,
+            title="Your order is on the way",
+            body=f"{order.listing.title} has been fulfilled by the seller.",
+            recipient=order.buyer,
+        )
         return Response(self.get_serializer(order).data)
 
     @action(detail=True, methods=["post"])
@@ -322,6 +656,12 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
         order.completed_at = timezone.now()
         order.save(update_fields=["status", "completed_at", "updated_at"])
         maybe_promote_seller(order.seller)
+        order_notification(
+            order,
+            title="Order completed",
+            body=f"{order.listing.title} was completed by the buyer.",
+            recipient=order.seller,
+        )
         return Response(self.get_serializer(order).data)
 
     @action(detail=True, methods=["post"], permission_classes=[CanRefundPayment])
@@ -337,6 +677,13 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
             target_type="order",
             target_id=str(order.pk),
         )
+        for recipient in (order.buyer, order.seller):
+            order_notification(
+                order,
+                title="Order refunded",
+                body=f"{order.listing.title} was refunded.",
+                recipient=recipient,
+            )
         return Response(self.get_serializer(order).data)
 
 
@@ -374,10 +721,23 @@ class ReviewViewSet(ScopedThrottleMixin, ModelViewSet):
         except (TypeError, ValueError):
             return None
 
+    def _listing_param(self):
+        raw = self.request.query_params.get("listing")
+        if not raw:
+            return None
+        try:
+            return int(raw)
+        except (TypeError, ValueError):
+            return None
+
     def get_queryset(self):
         queryset = Review.objects.select_related(
             "listing", "seller", "buyer"
         ).order_by("-created_at", "-review_id")
+
+        listing_id = self._listing_param()
+        if listing_id is not None:
+            return queryset.filter(listing_id=listing_id)
 
         seller_id = self._seller_param()
         if seller_id is not None:
@@ -404,7 +764,9 @@ class ReviewViewSet(ScopedThrottleMixin, ModelViewSet):
         return ReviewSerializer
 
     def get_permissions(self):
-        if self.action in ("list", "summary") and self._seller_param() is not None:
+        if self.action in ("list", "summary") and (
+            self._seller_param() is not None or self._listing_param() is not None
+        ):
             return [AllowAny()]
         if self.action == "reply":
             return [IsAuthenticated(), IsReviewSeller()]
@@ -425,6 +787,13 @@ class ReviewViewSet(ScopedThrottleMixin, ModelViewSet):
             target_id=str(review.pk),
             metadata={"order_id": review.order_id, "seller_id": review.seller_id},
         )
+        review_notification(
+            review,
+            recipient=review.seller,
+            actor=review.buyer,
+            title="New review",
+            body=f"{review.buyer.user_name} left a {review.rating}-star review for {review.listing.title}.",
+        )
 
     @action(detail=True, methods=["post"])
     def reply(self, request, pk=None):
@@ -432,6 +801,13 @@ class ReviewViewSet(ScopedThrottleMixin, ModelViewSet):
         serializer = self.get_serializer(review, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         mark_reply(review, serializer.validated_data["reply"])
+        review_notification(
+            review,
+            recipient=review.buyer,
+            actor=request.user,
+            title="Seller replied to your review",
+            body=serializer.validated_data["reply"],
+        )
         return Response(ReviewSerializer(review, context={"request": request}).data)
 
     @action(detail=False, methods=["get"])

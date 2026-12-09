@@ -24,6 +24,7 @@ class ListingInquiry(models.Model):
         related_name="received_inquiries",
     )
     message = models.TextField()
+    read_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -31,6 +32,7 @@ class ListingInquiry(models.Model):
         indexes = [
             models.Index(fields=["listing", "-created_at"], name="idx_inquiry_listing_created"),
             models.Index(fields=["recipient", "-created_at"], name="idx_inquiry_recipient_created"),
+            models.Index(fields=["recipient", "read_at"], name="idx_inquiry_recipient_read"),
         ]
 
     def __str__(self):

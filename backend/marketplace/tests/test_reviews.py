@@ -105,6 +105,51 @@ class ReviewApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data["results"]), 1)
 
+    def test_public_listing_feed_filters_by_listing(self):
+        other_listing = Listing.objects.create(
+            seller=self.seller,
+            category=self.category,
+            price=Decimal("180.00"),
+            title="Ceramic tagine",
+            slug="ceramic-tagine",
+            status=Listing.Status.SOLD,
+            condition=Listing.Condition.USED,
+        )
+        other_order = Order.objects.create(
+            listing=other_listing,
+            seller=self.seller,
+            buyer=self.other,
+            price=Decimal("180.00"),
+            status=Order.Status.COMPLETED,
+            completed_at=timezone.now(),
+            fulfillment_method=Order.FulfillmentMethod.DELIVERY,
+        )
+        Review.objects.create(
+            order=self.order,
+            listing=self.listing,
+            seller=self.seller,
+            buyer=self.buyer,
+            rating=5,
+            body="Great lantern.",
+        )
+        Review.objects.create(
+            order=other_order,
+            listing=other_listing,
+            seller=self.seller,
+            buyer=self.other,
+            rating=4,
+            body="Good tagine.",
+        )
+
+        response = self.client.get(
+            reverse("review-list"), {"listing": self.listing.pk}
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(
+            response.data["results"][0]["listing_id"], self.listing.pk
+        )
+
     def test_personal_feed_requires_auth_and_scopes_direction(self):
         Review.objects.create(
             order=self.order,

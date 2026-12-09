@@ -69,8 +69,6 @@ LISTINGS = [
         "glyph": "home",
         "tone": "gold",
         "badge": "Featured",
-        "views": 428,
-        "saved": 36,
         "negotiable": True,
         "delivery": "Pickup or local delivery in Dubai",
         "specs": [
@@ -97,8 +95,6 @@ LISTINGS = [
         "glyph": "fashion",
         "tone": "clay",
         "badge": "Verified",
-        "views": 312,
-        "saved": 54,
         "negotiable": False,
         "delivery": "Pickup or courier across the UAE",
         "specs": [
@@ -125,8 +121,6 @@ LISTINGS = [
         "glyph": "collectible",
         "tone": "teal",
         "badge": "",
-        "views": 208,
-        "saved": 21,
         "negotiable": True,
         "delivery": "Pickup only, Abu Dhabi",
         "specs": [
@@ -153,8 +147,6 @@ LISTINGS = [
         "glyph": "home",
         "tone": "teal",
         "badge": "",
-        "views": 167,
-        "saved": 12,
         "negotiable": True,
         "delivery": "Pickup or local delivery in Dubai",
         "specs": [
@@ -181,8 +173,6 @@ LISTINGS = [
         "glyph": "home",
         "tone": "gold",
         "badge": "",
-        "views": 244,
-        "saved": 29,
         "negotiable": True,
         "delivery": "Pickup or courier in the UAE",
         "specs": [
@@ -209,8 +199,6 @@ LISTINGS = [
         "glyph": "device",
         "tone": "teal",
         "badge": "",
-        "views": 356,
-        "saved": 47,
         "negotiable": False,
         "delivery": "Insured courier across the UAE",
         "specs": [
@@ -237,8 +225,6 @@ LISTINGS = [
         "glyph": "home",
         "tone": "clay",
         "badge": "Handmade",
-        "views": 512,
-        "saved": 68,
         "negotiable": True,
         "delivery": "Pickup preferred, delivery possible",
         "specs": [
@@ -265,8 +251,6 @@ LISTINGS = [
         "glyph": "collectible",
         "tone": "gold",
         "badge": "",
-        "views": 198,
-        "saved": 18,
         "negotiable": True,
         "delivery": "Pickup or local delivery in Dubai",
         "specs": [
@@ -293,8 +277,6 @@ LISTINGS = [
         "glyph": "vehicle",
         "tone": "ruby",
         "badge": "",
-        "views": 132,
-        "saved": 9,
         "negotiable": True,
         "delivery": "Pickup only, Dubai",
         "specs": [
@@ -321,8 +303,6 @@ LISTINGS = [
         "glyph": "collectible",
         "tone": "clay",
         "badge": "",
-        "views": 289,
-        "saved": 33,
         "negotiable": False,
         "delivery": "Courier across the UAE",
         "specs": [
@@ -349,8 +329,6 @@ LISTINGS = [
         "glyph": "fashion",
         "tone": "gold",
         "badge": "",
-        "views": 176,
-        "saved": 22,
         "negotiable": True,
         "delivery": "Courier across the UAE",
         "specs": [
@@ -377,8 +355,6 @@ LISTINGS = [
         "glyph": "home",
         "tone": "ruby",
         "badge": "Set of 4",
-        "views": 143,
-        "saved": 14,
         "negotiable": True,
         "delivery": "Pickup or local delivery in Dubai",
         "specs": [
@@ -485,8 +461,6 @@ class Command(BaseCommand):
                     "glyph": spec["glyph"],
                     "tone": spec["tone"],
                     "badge": spec["badge"],
-                    "views": spec["views"],
-                    "saved": spec["saved"],
                     "negotiable": spec["negotiable"],
                     "delivery": spec["delivery"],
                     "specs": spec["specs"],

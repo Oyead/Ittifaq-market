@@ -33,9 +33,20 @@ const PUBLIC_API_BASE =
   process.env.NEXT_PUBLIC_API_BASE ??
   "http://localhost:8000/api/v1";
 
-async function publicGet<T>(path: string): Promise<T> {
+async function publicGet<T>(
+  path: string,
+  options: { cache?: RequestCache } = {},
+): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (typeof window === "undefined" && process.env.INTERNAL_API_KEY) {
+    headers["X-Ittifaq-Internal-Key"] = process.env.INTERNAL_API_KEY;
+  }
   const response = await fetch(`${PUBLIC_API_BASE}${path}`, {
+    headers,
     credentials: "include",
+    ...(options.cache
+      ? { cache: options.cache }
+      : { next: { revalidate: 60 } }),
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as Record<
@@ -72,6 +83,18 @@ export async function getSellerReviews(
 ): Promise<ApiReview[]> {
   const response = await publicGet<ReviewPage | ApiReview[]>(
     `/reviews/?seller=${sellerId}&page_size=${limit}`,
+    { cache: "no-store" },
+  );
+  return unwrap(response);
+}
+
+export async function getListingReviews(
+  listingId: number,
+  limit = 50,
+): Promise<ApiReview[]> {
+  const response = await publicGet<ReviewPage | ApiReview[]>(
+    `/reviews/?listing=${listingId}&page_size=${limit}`,
+    { cache: "no-store" },
   );
   return unwrap(response);
 }
@@ -81,7 +104,9 @@ export async function getReviewSummary(
 ): Promise<ReviewSummary> {
   const query = sellerId ? `?seller=${sellerId}` : "";
   if (sellerId) {
-    return publicGet<ReviewSummary>(`/reviews/summary/${query}`);
+    return publicGet<ReviewSummary>(`/reviews/summary/${query}`, {
+      cache: "no-store",
+    });
   }
   return apiFetch<ReviewSummary>(`/reviews/summary/${query}`);
 }

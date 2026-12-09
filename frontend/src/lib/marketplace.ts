@@ -16,13 +16,16 @@ export type Category = {
 
 export type Seller = {
   id: string;
+  userId?: number;
   name: string;
   shop: string;
   location: string;
   joined: string;
+  joinedAt?: string;
   rating: string;
   reviewCount: number;
   sales: number;
+  activeListings?: number;
   responseTime: string;
   bio: string;
   glyph: MarketGlyphName;
@@ -187,6 +190,25 @@ const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE ??
   "http://localhost:8000/api/v1";
 
+const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY;
+
+function serverFetch(
+  url: string,
+  options: { cache?: RequestCache } = {},
+): Promise<Response> {
+  const headers: Record<string, string> = {};
+  if (INTERNAL_API_KEY) {
+    headers["X-Ittifaq-Internal-Key"] = INTERNAL_API_KEY;
+  }
+  if (options.cache === "no-store") {
+    return fetch(url, { headers, cache: "no-store" });
+  }
+  return fetch(url, {
+    headers,
+    next: { revalidate: 60 },
+  });
+}
+
 type ApiListing = {
   listing_id: number;
   title: string;
@@ -221,6 +243,25 @@ type ApiListing = {
 
 type ListingPage = {
   results: ApiListing[];
+};
+
+type ApiSeller = {
+  user_id: number;
+  slug: string;
+  name: string;
+  shop: string;
+  location: string | null;
+  joined: string;
+  joined_at: string;
+  rating: string;
+  review_count: number;
+  sales: number;
+  active_listings: number;
+  bio: string;
+  glyph: string;
+  tone: string;
+  verified: boolean;
+  badges: string[];
 };
 
 type ApiCategory = {
@@ -312,12 +353,10 @@ function mapListing(record: ApiListing, now: number): Listing | null {
 
 async function fetchListings(query = ""): Promise<ApiListing[]> {
   try {
-    const response = await fetch(`${API_BASE}/listings/${query}`, {
-      cache: "no-store",
-    });
+    const response = await serverFetch(`${API_BASE}/listings/${query}`);
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await fetch(`${API_BASE}/listings/${query}`, { cache: "no-store" });
+      const retry = await serverFetch(`${API_BASE}/listings/${query}`);
       if (!retry.ok) return [];
       const body = (await retry.json()) as ListingPage;
       return body.results ?? [];
@@ -339,6 +378,8 @@ async function fetchAllListings(): Promise<Listing[]> {
 }
 
 export async function getAllListings(): Promise<Listing[]> {
+  await connection();
+
   return fetchAllListings();
 }
 
@@ -354,12 +395,10 @@ export async function getListings(): Promise<Listing[]> {
 
 async function fetchCategories(): Promise<ApiCategory[]> {
   try {
-    const response = await fetch(`${API_BASE}/categories/?page_size=100`, {
-      cache: "no-store",
-    });
+    const response = await serverFetch(`${API_BASE}/categories/?page_size=100`);
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await fetch(`${API_BASE}/categories/?page_size=100`, { cache: "no-store" });
+      const retry = await serverFetch(`${API_BASE}/categories/?page_size=100`);
       if (!retry.ok) return [];
       const body = (await retry.json()) as CategoryPage;
       return body.results ?? [];
@@ -390,7 +429,9 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export async function getListing(id: string): Promise<Listing | undefined> {
-  const response = await fetch(
+  await connection();
+
+  const response = await serverFetch(
     `${API_BASE}/listings/?slug=${encodeURIComponent(id)}`,
     { cache: "no-store" },
   );
@@ -452,200 +493,6 @@ export const orders = [
   },
 ];
 
-export const conversations = [
-  {
-    id: "layla-lantern",
-    sellerId: "layla-al-nuaimi",
-    listingId: "brass-lantern",
-    unread: 2,
-    time: "10:24",
-    last: "I can hold it until Thursday if you would like to see it in daylight.",
-    messages: [
-      { from: "seller", text: "Good morning! The lantern is still available.", time: "09:58" },
-      { from: "buyer", text: "Lovely. Is the glass original?", time: "10:04" },
-      { from: "seller", text: "It is — the cup and frame are original. I can send a close-up.", time: "10:18" },
-      { from: "seller", text: "I can hold it until Thursday if you would like to see it in daylight.", time: "10:24" },
-    ],
-  },
-  {
-    id: "sara-abaya",
-    sellerId: "sara-mansour",
-    listingId: "embroidered-linen-abaya",
-    unread: 0,
-    time: "Yesterday",
-    last: "The measurements are in the listing, and I can adjust the cuffs.",
-    messages: [
-      { from: "buyer", text: "Would the abaya fit someone 168 cm tall?", time: "16:20" },
-      { from: "seller", text: "Yes — the length is 138 cm. It falls just above the ankle.", time: "16:42" },
-      { from: "seller", text: "The measurements are in the listing, and I can adjust the cuffs.", time: "16:44" },
-    ],
-  },
-  {
-    id: "omar-lamp",
-    sellerId: "omar-haddad",
-    listingId: "mid-century-lamp",
-    unread: 0,
-    time: "Tuesday",
-    last: "The rewiring receipt is in the box, so you have the full record.",
-    messages: [
-      { from: "buyer", text: "Is the lamp switch original?", time: "11:10" },
-      { from: "seller", text: "The switch is new, but I kept the original in the box.", time: "11:36" },
-      { from: "seller", text: "The rewiring receipt is in the box, so you have the full record.", time: "11:38" },
-    ],
-  },
-  {
-    id: "khalid-camera",
-    sellerId: "khalid-rahman",
-    listingId: "vintage-film-camera",
-    unread: 1,
-    time: "Monday",
-    last: "The shutter test sheet is attached. Happy to answer anything else.",
-    messages: [
-      { from: "buyer", text: "Can you share the shutter test?", time: "18:02" },
-      { from: "seller", text: "Of course. The sheet is attached to the listing.", time: "18:20" },
-      { from: "seller", text: "The shutter test sheet is attached. Happy to answer anything else.", time: "18:21" },
-    ],
-  },
-  {
-    id: "layla-rug",
-    sellerId: "layla-al-nuaimi",
-    listingId: "handwoven-rug",
-    unread: 0,
-    time: "Last week",
-    last: "The rug is 180 by 260 cm, and the colours are warm in daylight.",
-    messages: [
-      { from: "buyer", text: "What are the exact dimensions?", time: "13:15" },
-      { from: "seller", text: "The rug is 180 by 260 cm, and the colours are warm in daylight.", time: "13:40" },
-    ],
-  },
-];
-
-export const notifications = [
-  {
-    id: "n1",
-    title: "Your camera is on the way",
-    body: "Omar's Workshop handed your parcel to the courier. Tracking is available in Orders.",
-    time: "12 minutes ago",
-    tone: "teal",
-    unread: true,
-    href: "/orders",
-  },
-  {
-    id: "n2",
-    title: "Layla replied to you",
-    body: "She can hold the brass lantern until Thursday.",
-    time: "1 hour ago",
-    tone: "clay",
-    unread: true,
-    href: "/messages/layla-lantern",
-  },
-  {
-    id: "n3",
-    title: "Price dropped on a saved find",
-    body: "The mid-century desk lamp is now EGP 310, down from EGP 350.",
-    time: "3 hours ago",
-    tone: "gold",
-    unread: true,
-    href: "/listing/mid-century-lamp",
-  },
-  {
-    id: "n4",
-    title: "Leave a review for your tagine",
-    body: "Tell other buyers how the glazed ceramic tagine arrived.",
-    time: "Yesterday",
-    tone: "ruby",
-    unread: false,
-    href: "/account/reviews",
-  },
-  {
-    id: "n5",
-    title: "Your listing is live",
-    body: "Hand-cut brass lantern is now visible in Home & Living.",
-    time: "2 days ago",
-    tone: "gold",
-    unread: false,
-    href: "/listing/brass-lantern",
-  },
-  {
-    id: "n6",
-    title: "A new safety tip for sellers",
-    body: "Keep conversations and payments inside Ittifaq so every deal stays protected.",
-    time: "3 days ago",
-    tone: "teal",
-    unread: false,
-    href: "/trust-safety",
-  },
-];
-
-export const reviews = [
-  {
-    id: "r1",
-    listingId: "brass-lantern",
-    listingTitle: "Hand-cut brass lantern",
-    sellerId: "layla-al-nuaimi",
-    from: "Noor A.",
-    rating: 5,
-    date: "Nov 2026",
-    body: "Packed beautifully and exactly as described. The lantern throws the loveliest pattern on the wall.",
-    reply: "Thank you, Noor. I'm so glad it found a good corner.",
-  },
-  {
-    id: "r2",
-    listingId: "embroidered-linen-abaya",
-    listingTitle: "Embroidered linen abaya",
-    sellerId: "sara-mansour",
-    from: "Hind M.",
-    rating: 5,
-    date: "Oct 2026",
-    body: "The fabric is even softer in person. Sara answered every question and the alterations were perfect.",
-    reply: "It was a pleasure. Enjoy the cooler evenings!",
-  },
-  {
-    id: "r3",
-    listingId: "vintage-film-camera",
-    listingTitle: "Vintage film camera",
-    sellerId: "khalid-rahman",
-    from: "Yousef K.",
-    rating: 4,
-    date: "Oct 2026",
-    body: "Camera works well and the lens is clean. Shipping took an extra day, but the packing was excellent.",
-    reply: "Thanks for the patience — the courier had a delay that week.",
-  },
-  {
-    id: "r4",
-    listingId: "ceramic-tagine",
-    listingTitle: "Glazed ceramic tagine",
-    sellerId: "layla-al-nuaimi",
-    from: "Mariam S.",
-    rating: 5,
-    date: "Sep 2026",
-    body: "A beautiful piece and a very honest listing about the small chip. Dinner tasted better in it.",
-    reply: "That is the best compliment. Thank you, Mariam.",
-  },
-  {
-    id: "r5",
-    listingId: "mid-century-lamp",
-    listingTitle: "Mid-century desk lamp",
-    sellerId: "omar-haddad",
-    from: "Faisal R.",
-    rating: 5,
-    date: "Sep 2026",
-    body: "Omar rewired it properly and included the original switch. Warm light, solid base, no surprises.",
-    reply: "Glad the lamp is useful. The original switch is a nice little detail.",
-  },
-  {
-    id: "r6",
-    listingId: "linen-shirt",
-    listingTitle: "Oversized linen shirt",
-    sellerId: "sara-mansour",
-    from: "Reem H.",
-    rating: 5,
-    date: "Aug 2026",
-    body: "Exactly the relaxed fit I wanted. The colour is a soft cream, not yellow at all.",
-    reply: "Cream linen is hard to photograph — thank you for the kind note.",
-  },
-];
-
 export const faqs = [
   {
     question: "How does Ittifaq keep payments safe?",
@@ -683,6 +530,37 @@ export function getSeller(id: string) {
   return sellers.find((seller) => seller.id === id);
 }
 
+export async function getSellerProfile(
+  id: string,
+): Promise<Seller | undefined> {
+  const response = await serverFetch(
+    `${API_BASE}/sellers/${encodeURIComponent(id)}/`,
+    { cache: "no-store" },
+  );
+  if (!response.ok) return undefined;
+
+  const record = (await response.json()) as ApiSeller;
+  return {
+    id: record.slug,
+    userId: record.user_id,
+    name: record.name,
+    shop: record.shop,
+    location: record.location ?? "Location not set",
+    joined: record.joined,
+    joinedAt: record.joined_at,
+    rating: record.rating,
+    reviewCount: record.review_count,
+    sales: record.sales,
+    activeListings: record.active_listings,
+    responseTime: "",
+    bio: record.bio,
+    glyph: (record.glyph as Seller["glyph"]) || "home",
+    tone: asTone(record.tone),
+    verified: record.verified,
+    badges: record.badges,
+  };
+}
+
 export async function getSellerListings(sellerId: string) {
   const allListings = await getListings();
   return allListings.filter((listing) => listing.sellerId === sellerId);
@@ -690,8 +568,4 @@ export async function getSellerListings(sellerId: string) {
 
 export function getCategory(slug: string) {
   return categories.find((category) => category.slug === slug);
-}
-
-export function getConversation(id: string) {
-  return conversations.find((conversation) => conversation.id === id);
 }

@@ -27,7 +27,7 @@ export default async function ConfirmationPage() {
             id="confirmation-mashrabiya"
           />
           <div className="relative">
-            <span className="mx-auto grid h-20 w-16 place-items-center rounded-t-[4rem] border border-gold/50 bg-gold/15 text-gold">
+            <span className="mx-auto grid h-20 w-16 place-items-center rounded-2xl border border-gold/50 bg-gold/15 text-gold">
               <svg aria-hidden="true" className="h-9 w-9" fill="none" viewBox="0 0 24 24">
                 <path d="m5 12 4 4L19 6" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
               </svg>

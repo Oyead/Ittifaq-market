@@ -18,7 +18,7 @@ export default function LoginPage() {
         <p className="text-center">
           New to the market?{" "}
           <Link
-            className="font-bold text-brand underline decoration-gold/50 underline-offset-4 transition hover:text-ruby"
+            className="font-bold text-copper-deep underline decoration-copper/40 underline-offset-4 transition hover:text-teal-deep"
             href="/register"
           >
             Create an account

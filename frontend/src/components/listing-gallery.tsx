@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import type { MarketTone } from "@/lib/marketplace";
 
-import { MashrabiyaOverlay, MarketGlyph, type MarketGlyphName } from "./ornaments";
+import { MarketGlyph, type MarketGlyphName } from "./ornaments";
 
 type ListingGalleryProps = {
   category: string;
@@ -16,10 +16,10 @@ type ListingGalleryProps = {
 };
 
 const toneClasses: Record<MarketTone, string> = {
-  clay: "from-brand via-[#8f2a38] to-brand-deep",
-  teal: "from-[#3f6b5e] via-[#5a7a6e] to-brand",
-  gold: "from-gold via-[#d49e32] to-brand",
-  ruby: "from-[#b7453d] via-ruby to-[#5e1715]",
+  clay: "from-brand via-[#3a4048] to-brand-deep",
+  teal: "from-teal via-[#3b8499] to-teal-deep",
+  gold: "from-copper via-gold to-copper-deep",
+  ruby: "from-[#c1544a] via-ruby to-[#7d1a12]",
 };
 
 const gallerySize = 4;
@@ -27,7 +27,6 @@ const gallerySize = 4;
 export function ListingGallery({
   category,
   glyph,
-  listingId,
   title,
   tone,
   images,
@@ -64,7 +63,7 @@ export function ListingGallery({
     <>
       <button
         aria-label={`Enlarge image of ${title}`}
-        className={`arch-card group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden border border-gold/40 bg-linear-to-br ${toneClasses[tone]} text-left shadow-card`}
+        className={`arch-card group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden border border-line bg-linear-to-br ${toneClasses[tone]} text-left shadow-card`}
         onClick={() => enlarge(active)}
         type="button"
       >
@@ -76,23 +75,15 @@ export function ListingGallery({
             src={activePhoto}
           />
         ) : (
-          <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-cream transition duration-300 group-hover:scale-105 sm:gap-5 sm:p-10">
-            <span className="grid h-32 w-24 place-items-center rounded-t-[5rem] border border-cream/35 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-sm sm:h-40 sm:w-32 sm:rounded-t-[7rem]">
+          <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-white transition duration-300 group-hover:scale-105 sm:gap-5 sm:p-10">
+            <span className="grid h-32 w-24 place-items-center rounded-2xl border border-white/20 bg-white/10 sm:h-40 sm:w-32">
               <MarketGlyph className="h-20 w-20" name={glyph} />
             </span>
-            <span className="text-xs font-bold uppercase tracking-[0.26em] text-cream/75">
+            <span className="text-xs font-bold uppercase tracking-[0.22em] text-white/75">
               {category}
             </span>
           </div>
         )}
-        <MashrabiyaOverlay
-          className="pointer-events-none absolute inset-0 text-cream opacity-[0.16]"
-          id={`listing-${listingId}-main`}
-        />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,249,239,0.38),transparent_40%)]" />
-        {activePhoto ? (
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-night/60 to-transparent" />
-        ) : null}
       </button>
 
       <div className="mt-3 grid grid-cols-4 gap-3">
@@ -102,7 +93,7 @@ export function ListingGallery({
                 aria-label={`Enlarge image ${image + 1} of ${title}`}
                 className={`relative aspect-square cursor-pointer overflow-hidden rounded-2xl border bg-linear-to-br ${toneClasses[tone]} ${
                   image === active
-                    ? "border-gold/70 opacity-100"
+                    ? "border-teal opacity-100"
                     : "border-border opacity-70 hover:opacity-100"
                 }`}
                 key={`${image}-${photo.slice(-24)}`}
@@ -122,19 +113,15 @@ export function ListingGallery({
                 aria-label={`Enlarge image ${image + 1} of ${title}`}
                 className={`relative aspect-square cursor-pointer overflow-hidden rounded-2xl border bg-linear-to-br ${toneClasses[tone]} ${
                   image === active
-                    ? "border-gold/70 opacity-100"
+                    ? "border-teal opacity-100"
                     : "border-border opacity-70 hover:opacity-100"
                 }`}
                 key={image}
                 onClick={() => enlarge(image)}
                 type="button"
               >
-                <MashrabiyaOverlay
-                  className="pointer-events-none absolute inset-0 text-cream opacity-[0.15]"
-                  id={`listing-${listingId}-thumb-${image}`}
-                />
                 <MarketGlyph
-                  className="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 text-cream"
+                  className="absolute left-1/2 top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 text-white"
                   name={glyph}
                 />
               </button>
@@ -143,7 +130,7 @@ export function ListingGallery({
 
       {open ? (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-brand-deep/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-charcoal-deep/80 p-4 backdrop-blur-sm"
           onClick={() => setOpen(false)}
           role="presentation"
         >
@@ -156,14 +143,14 @@ export function ListingGallery({
           >
             <button
               aria-label="Close enlarged image"
-              className="absolute -top-3 -right-3 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-gold/50 bg-brand-deep text-xl text-cream shadow-soft transition hover:bg-brand"
+              className="absolute -top-3 -right-3 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-line bg-white text-xl text-charcoal shadow-soft transition hover:bg-mist"
               onClick={() => setOpen(false)}
               type="button"
             >
               ×
             </button>
             <div
-              className={`arch-card relative aspect-[4/3] overflow-hidden border border-gold/40 bg-linear-to-br ${toneClasses[tone]} shadow-card`}
+              className={`arch-card relative aspect-[4/3] overflow-hidden border border-line bg-linear-to-br ${toneClasses[tone]} shadow-card`}
             >
               {activePhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -174,16 +161,11 @@ export function ListingGallery({
                 />
               ) : (
                 <>
-                  <MashrabiyaOverlay
-                    className="pointer-events-none absolute inset-0 text-cream opacity-[0.16]"
-                    id={`listing-${listingId}-enlarged`}
-                  />
-                  <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_18%,rgba(255,249,239,0.38),transparent_40%)]" />
-                  <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-cream sm:gap-6 sm:p-10">
-                    <span className="grid h-32 w-24 place-items-center rounded-t-[5rem] border border-cream/35 bg-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] backdrop-blur-sm sm:h-56 sm:w-44 sm:rounded-t-[9rem]">
+                  <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-white sm:gap-6 sm:p-10">
+                    <span className="grid h-32 w-24 place-items-center rounded-2xl border border-white/20 bg-white/10 sm:h-56 sm:w-44">
                       <MarketGlyph className="h-28 w-28" name={glyph} />
                     </span>
-                    <span className="text-sm font-bold uppercase tracking-[0.26em] text-cream/75">
+                    <span className="text-sm font-bold uppercase tracking-[0.22em] text-white/75">
                       {category}
                     </span>
                   </div>

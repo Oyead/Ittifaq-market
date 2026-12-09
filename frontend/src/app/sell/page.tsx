@@ -13,8 +13,23 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-export default async function SellPage() {
-  const categories = await getCategories();
+type SellPageProps = {
+  searchParams: Promise<{
+    title?: string | string[];
+    category?: string | string[];
+    price?: string | string[];
+  }>;
+};
+
+function first(value?: string | string[]) {
+  return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
+}
+
+export default async function SellPage({ searchParams }: SellPageProps) {
+  const [categories, params] = await Promise.all([getCategories(), searchParams]);
+  const defaultTitle = first(params.title).slice(0, 140);
+  const defaultCategory = first(params.category);
+  const defaultPrice = first(params.price).replace(/[^\d.]/g, "").slice(0, 12);
 
   return (
     <MarketShell>
@@ -33,7 +48,12 @@ export default async function SellPage() {
       </PageIntro>
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
-        <SellForm categories={categories} />
+        <SellForm
+          categories={categories}
+          defaultCategory={defaultCategory}
+          defaultPrice={defaultPrice}
+          defaultTitle={defaultTitle}
+        />
       </div>
     </MarketShell>
   );

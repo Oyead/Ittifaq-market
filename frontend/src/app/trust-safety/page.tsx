@@ -116,7 +116,7 @@ export default function TrustSafetyPage() {
             <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">Safety at a glance</p>
               <div className="mt-3">
-                <TrustStrip items={["Verified sellers", "Secure payments", "Saved threads", "Human support"]} />
+                <TrustStrip items={["Verified sellers", "Secure payments", "Saved threads", "Human support"]} tone="dark" />
               </div>
             </div>
 

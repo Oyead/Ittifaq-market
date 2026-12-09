@@ -49,14 +49,11 @@ class Command(BaseCommand):
             users = self._create_users()
             categories = self._create_categories()
             listings = self._create_listings(users, categories)
-            orders = self._create_orders(users, listings)
-            payments = self._create_payments(orders)
 
         self.stdout.write(
             self.style.SUCCESS(
                 f"Seeded {len(users)} users, {len(categories)} categories, "
-                f"{len(listings)} listings, {len(orders)} orders, "
-                f"{len(payments)} payments."
+                f"{len(listings)} listings."
             )
         )
 
@@ -72,15 +69,15 @@ class Command(BaseCommand):
 
     def _create_users(self):
         specs = [
-            ("layla@example.com", "+971501000001", "Layla Hassan", date(1992, 4, 12), "Dubai, UAE", True, "4.80", 23),
-            ("omar@example.com", "+971501000002", "Omar Al-Farsi", date(1988, 9, 3), "Abu Dhabi, UAE", True, "4.60", 17),
-            ("sara@example.com", "+966501000003", "Sara Mahmoud", date(1995, 1, 22), "Riyadh, Saudi Arabia", True, "4.90", 31),
-            ("khalid@example.com", "+97433123456", "Khalid Nasser", date(1990, 11, 5), "Doha, Qatar", False, "4.20", 8),
-            ("nour@example.com", "+201001234567", "Nour Ibrahim", date(1997, 6, 18), "Cairo, Egypt", True, "4.70", 14),
-            ("youssef@example.com", "+962791234567", "Youssef Saleh", date(1985, 3, 30), "Amman, Jordan", False, "3.90", 5),
+            ("layla@example.com", "+971501000001", "Layla Hassan", date(1992, 4, 12), "Dubai, UAE", True),
+            ("omar@example.com", "+971501000002", "Omar Al-Farsi", date(1988, 9, 3), "Abu Dhabi, UAE", True),
+            ("sara@example.com", "+966501000003", "Sara Mahmoud", date(1995, 1, 22), "Riyadh, Saudi Arabia", True),
+            ("khalid@example.com", "+97433123456", "Khalid Nasser", date(1990, 11, 5), "Doha, Qatar", False),
+            ("nour@example.com", "+201001234567", "Nour Ibrahim", date(1997, 6, 18), "Cairo, Egypt", True),
+            ("youssef@example.com", "+962791234567", "Youssef Saleh", date(1985, 3, 30), "Amman, Jordan", False),
         ]
         users = []
-        for email, phone, name, dob, location, verified, rating_avg, rating_count in specs:
+        for email, phone, name, dob, location, verified in specs:
             user = User.objects.create_user(
                 phone=phone,
                 user_email=email,
@@ -90,8 +87,6 @@ class Command(BaseCommand):
                 location=location,
                 is_verified=verified,
                 phone_verified_at=timezone.now() if verified else None,
-                rating_avg=Decimal(rating_avg),
-                rating_count=rating_count,
             )
             grant_role(user, Role.SELLER, reason="Seeded seller")
             profile = user.seller_profile
@@ -188,62 +183,5 @@ class Command(BaseCommand):
                     published_at=now if status == "active" else None,
                 )
                 for seller_index, category_name, price, status, condition, location, description, image, expires_in_days in specs
-            ]
-        )
-
-    def _create_orders(self, users, listings):
-        now = timezone.now()
-        specs = [
-            (0, 1, "completed", "pickup", "12 Marina Walk, Dubai", now - timedelta(days=5), None),
-            (1, 2, "paid", "delivery", "44 Corniche Road, Abu Dhabi", None, None),
-            (2, 3, "fulfilled", "shipping", "7 King Fahd Road, Riyadh", None, None),
-            (3, 4, "completed", "pickup", "9 Al Sadd Street, Doha", now - timedelta(days=12), None),
-            (4, 5, "pending", "delivery", "21 Nile Street, Cairo", None, None),
-            (6, 4, "cancelled", "pickup", "3 Jumeirah Road, Dubai", None, now - timedelta(days=2)),
-            (8, 0, "refunded", "shipping", "15 Olaya Street, Riyadh", None, None),
-            (10, 1, "paid", "delivery", "5 Tahrir Square, Cairo", None, None),
-        ]
-        return Order.objects.bulk_create(
-            [
-                Order(
-                    listing=listings[listing_index],
-                    price=listings[listing_index].price,
-                    seller=listings[listing_index].seller,
-                    buyer=users[buyer_index],
-                    status=status,
-                    location=address,
-                    fulfillment_method=fulfillment_method,
-                    completed_at=completed_at,
-                    cancelled_at=cancelled_at,
-                )
-                for listing_index, buyer_index, status, fulfillment_method, address, completed_at, cancelled_at in specs
-            ]
-        )
-
-    def _create_payments(self, orders):
-        specs = [
-            (0, "payment", "card", "42500.00", "captured", "PayTabs", "PT-1001"),
-            (1, "payment", "bank_transfer", "8500.00", "authorized", "Telr", "TL-1002"),
-            (2, "payment", "wallet", "1800.00", "captured", "HyperPay", "HP-1003"),
-            (3, "payment", "card", "3200.00", "captured", "PayTabs", "PT-1004"),
-            (3, "refund", "card", "500.00", "refunded", "PayTabs", "PT-1005"),
-            (4, "payment", "cash", "950.00", "pending", "Cash", "CASH-1006"),
-            (5, "payment", "card", "12000.00", "failed", "Telr", "TL-1007"),
-            (6, "payment", "bank_transfer", "700.00", "refunded", "HyperPay", "HP-1008"),
-            (6, "payment", "bank_transfer", "700.00", "captured", "HyperPay", "HP-1009"),
-            (7, "payment", "card", "150.00", "captured", "PayTabs", "PT-1010"),
-        ]
-        return Payment.objects.bulk_create(
-            [
-                Payment(
-                    order=orders[order_index],
-                    type=payment_type,
-                    method=method,
-                    price=Decimal(price),
-                    status=status,
-                    provider=provider,
-                    provider_ref=provider_ref,
-                )
-                for order_index, payment_type, method, price, status, provider, provider_ref in specs
             ]
         )

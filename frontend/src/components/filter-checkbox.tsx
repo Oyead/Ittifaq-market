@@ -6,10 +6,14 @@ export function FilterCheckbox({
   children,
   defaultChecked = false,
   interactive = true,
+  name,
+  value,
 }: {
   children: ReactNode;
   defaultChecked?: boolean;
   interactive?: boolean;
+  name?: string;
+  value?: string;
 }) {
   return (
     <label
@@ -21,7 +25,9 @@ export function FilterCheckbox({
         <input
           className="peer m-0 box-border h-7 w-7 shrink-0 appearance-none rounded-[4px] border border-brand/40 bg-cream p-0 transition checked:border-brand checked:bg-brand"
           defaultChecked={defaultChecked}
+          name={name}
           type="checkbox"
+          value={value}
         />
         <Check className="pointer-events-none absolute h-4 w-4 text-cream opacity-0 transition peer-checked:opacity-100" />
       </span>

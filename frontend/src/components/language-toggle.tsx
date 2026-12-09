@@ -15,7 +15,7 @@ export function LanguageToggle() {
   return (
     <button
       aria-label={`Switch to ${language === "en" ? "Arabic" : "English"}`}
-      className="grid h-10 min-w-10 shrink-0 place-items-center rounded-full border border-gold/30 px-2 text-xs font-bold text-cream/85 transition hover:border-gold/70 hover:bg-white/5 hover:text-gold cursor-pointer"
+      className="grid h-10 min-w-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line px-2 text-xs font-bold text-ink-soft transition hover:border-charcoal/30 hover:bg-mist hover:text-charcoal"
       onClick={toggleLanguage}
       title={language === "en" ? "العربية" : "English"}
       type="button"

@@ -41,17 +41,31 @@ function slugify(value: string): string {
     .slice(0, 120);
 }
 
-export function SellForm({ categories }: { categories: Category[] }) {
+export function SellForm({
+  categories,
+  defaultTitle = "",
+  defaultPrice = "",
+  defaultCategory,
+}: {
+  categories: Category[];
+  defaultTitle?: string;
+  defaultPrice?: string;
+  defaultCategory?: string;
+}) {
   const router = useRouter();
   const { user, ready } = useAuth();
 
-  const [title, setTitle] = useState("");
-  const [categorySlug, setCategorySlug] = useState(categories[0]?.slug ?? "");
+  const [title, setTitle] = useState(defaultTitle);
+  const [categorySlug, setCategorySlug] = useState(
+    categories.some((category) => category.slug === defaultCategory)
+      ? (defaultCategory as string)
+      : (categories[0]?.slug ?? ""),
+  );
   const [condition, setCondition] = useState("Excellent");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [delivery, setDelivery] = useState("Pickup or local delivery");
-  const [price, setPrice] = useState("");
+  const [price, setPrice] = useState(defaultPrice);
   const [offers, setOffers] = useState("Yes, quietly");
   const [agreed, setAgreed] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
@@ -302,7 +316,7 @@ export function SellForm({ categories }: { categories: Category[] }) {
               earn trust.
             </p>
             <div className="mt-5">
-              <TrustStrip items={["Verified buyers", "Secure payouts", "Saved chats"]} />
+              <TrustStrip items={["Verified buyers", "Secure payouts", "Saved chats"]} tone="dark" />
             </div>
           </div>
 

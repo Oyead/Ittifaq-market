@@ -6,16 +6,16 @@ import { Check } from "./icons";
 import { MashrabiyaOverlay, MarketGlyph, type MarketGlyphName } from "./ornaments";
 
 const toneClasses: Record<MarketTone, string> = {
-  clay: "from-brand via-[#8f2a38] to-brand-deep",
-  teal: "from-[#3f6b5e] via-[#5a7a6e] to-brand",
-  gold: "from-gold via-[#d49e32] to-brand",
-  ruby: "from-[#b7453d] via-ruby to-[#5e1715]",
+  clay: "from-brand via-[#3a4048] to-brand-deep",
+  teal: "from-teal via-[#3b8499] to-teal-deep",
+  gold: "from-copper via-gold to-copper-deep",
+  ruby: "from-[#c1544a] via-ruby to-[#7d1a12]",
 };
 
 const softToneClasses: Record<MarketTone, string> = {
-  clay: "border-border bg-brand/10 text-brand",
-  teal: "border-success/25 bg-success/10 text-success",
-  gold: "border-gold/30 bg-gold/15 text-[#7a5a1a]",
+  clay: "border-line bg-mist text-charcoal",
+  teal: "border-teal/25 bg-teal-soft text-teal-deep",
+  gold: "border-copper/25 bg-copper-soft text-copper-deep",
   ruby: "border-ruby/25 bg-error/10 text-ruby",
 };
 
@@ -46,7 +46,7 @@ export function PriceTag({
 }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full bg-brand/10 px-3 py-1 text-sm font-bold text-brand ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full bg-mist px-3 py-1 text-sm font-bold text-charcoal ${className}`}
     >
       {children}
     </span>
@@ -66,7 +66,7 @@ export function Medallion({
 }) {
   return (
     <span
-      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-t-[3.2rem] border border-cream/30 bg-linear-to-br ${toneClasses[tone]} text-cream shadow-sm ${className}`}
+      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/20 bg-linear-to-br ${toneClasses[tone]} text-cream shadow-sm ${className}`}
     >
       <MashrabiyaOverlay
         className="pointer-events-none absolute inset-0 opacity-[0.16]"
@@ -119,7 +119,7 @@ export function SectionHeading({
     <div className={`flex flex-col justify-between gap-5 sm:flex-row sm:items-end ${className}`}>
       <div>
         {eyebrow ? (
-          <p className="text-xs font-bold uppercase tracking-[0.22em] text-brand">{eyebrow}</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-copper-deep">{eyebrow}</p>
         ) : null}
         <h2 className="mt-2 font-display text-4xl leading-tight text-ink sm:text-5xl">{title}</h2>
         {description ? <p className="mt-3 max-w-2xl text-base leading-7 text-ink-soft">{description}</p> : null}
@@ -142,7 +142,7 @@ export function EmptyState({
 }) {
   return (
     <div className={`arch-card-sm border border-dashed border-border bg-cream/65 px-6 py-14 text-center ${className}`}>
-      <span className="mx-auto grid h-16 w-14 place-items-center rounded-t-[3rem] border border-border bg-sand/70 text-brand">
+      <span className="mx-auto grid h-16 w-14 place-items-center rounded-2xl border border-line bg-mist text-charcoal">
         <MarketGlyph className="h-7 w-7" name="collectible" />
       </span>
       <h3 className="mt-5 font-display text-3xl text-ink">{title}</h3>
@@ -154,14 +154,20 @@ export function EmptyState({
 
 export function TrustStrip({
   items = ["Phone-verified sellers", "Secure local payments", "Saved conversations"],
+  tone = "light",
 }: {
   items?: string[];
+  tone?: "light" | "dark";
 }) {
+  const chip =
+    tone === "dark"
+      ? "border-white/20 bg-white/10 text-cream"
+      : "border-success/20 bg-success/5 text-success";
   return (
     <div className="flex flex-wrap gap-2">
       {items.map((item) => (
         <span
-          className="inline-flex items-center gap-1.5 rounded-full border border-success/20 bg-success/5 px-3 py-1.5 text-xs font-semibold text-success"
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${chip}`}
           key={item}
         >
           <Check className="h-3.5 w-3.5" />
@@ -180,7 +186,7 @@ export function Breadcrumbs({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-border bg-cream/75 px-4 py-2 text-xs font-semibold text-ink-soft shadow-[inset_0_1px_0_rgba(255,255,255,0.6),0_8px_18px_rgba(27,42,74,0.06)] backdrop-blur-sm"
+      className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-border bg-cream/75 px-4 py-2 text-xs font-semibold text-ink-soft shadow-sm backdrop-blur-sm"
     >
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
@@ -190,7 +196,7 @@ export function Breadcrumbs({
             {index > 0 ? (
               <svg
                 aria-hidden="true"
-                className="h-3 w-3 shrink-0 text-brand/50"
+                className="h-3 w-3 shrink-0 text-ink-soft/60"
                 fill="none"
                 viewBox="0 0 12 12"
               >
@@ -205,7 +211,7 @@ export function Breadcrumbs({
             ) : null}
             {item.href && !isLast ? (
               <Link
-                className="truncate rounded-full px-1 py-0.5 transition hover:bg-gold/15 hover:text-brand"
+                className="truncate rounded-full px-1 py-0.5 transition hover:bg-teal-soft hover:text-teal-deep"
                 href={item.href}
               >
                 {item.label}
@@ -239,7 +245,7 @@ export function ProgressSteps({
         return (
           <li className="relative" key={step}>
             <div
-              className={`h-1.5 rounded-full ${done ? "bg-linear-to-r from-gold to-brand" : "bg-sand"}`}
+              className={`h-1.5 rounded-full ${done ? "bg-linear-to-r from-teal to-teal-deep" : "bg-sand"}`}
             />
             <p className={`mt-2 text-xs font-semibold ${done ? "text-ink" : "text-ink-soft/60"}`}>
               {step}

@@ -103,7 +103,7 @@ export default function HelpPage() {
             </div>
 
             <div className="rounded-2xl border border-border bg-cream/70 p-5">
-              <TrustStrip items={["Human support", "48h issue window", "Private reports"]} />
+              <TrustStrip items={["Human support", "48h issue window", "Private reports"]} tone="dark" />
             </div>
           </aside>
         </div>

@@ -1,4 +1,21 @@
-import { ArrowRight as LucideArrowRight, Check as LucideCheck, Star as LucideStar } from "lucide-react";
+import {
+  ArrowRight as LucideArrowRight,
+  BadgeCheck as LucideBadgeCheck,
+  Camera as LucideCamera,
+  Check as LucideCheck,
+  ChevronDown as LucideChevronDown,
+  Heart as LucideHeart,
+  LockKeyhole as LucideLockKeyhole,
+  MessageCircle as LucideMessageCircle,
+  Plus as LucidePlus,
+  Ruler as LucideRuler,
+  ShieldCheck as LucideShieldCheck,
+  SlidersHorizontal as LucideSlidersHorizontal,
+  Sparkles as LucideSparkles,
+  Star as LucideStar,
+  Store as LucideStore,
+  Tag as LucideTag,
+} from "lucide-react";
 
 type IconProps = {
   className?: string;
@@ -12,10 +29,62 @@ export function ArrowRight({ className }: IconProps) {
   return <LucideArrowRight aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
 }
 
+export function BadgeCheck({ className }: IconProps) {
+  return <LucideBadgeCheck aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function Camera({ className }: IconProps) {
+  return <LucideCamera aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
 export function Check({ className }: IconProps) {
   return <LucideCheck aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
 }
 
+export function ChevronDown({ className }: IconProps) {
+  return <LucideChevronDown aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function Heart({ className }: IconProps) {
+  return <LucideHeart aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function LockKeyhole({ className }: IconProps) {
+  return <LucideLockKeyhole aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function MessageCircle({ className }: IconProps) {
+  return <LucideMessageCircle aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function Plus({ className }: IconProps) {
+  return <LucidePlus aria-hidden="true" className={iconClassName(className)} strokeWidth={1.8} />;
+}
+
+export function Ruler({ className }: IconProps) {
+  return <LucideRuler aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function ShieldCheck({ className }: IconProps) {
+  return <LucideShieldCheck aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function SlidersHorizontal({ className }: IconProps) {
+  return <LucideSlidersHorizontal aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function Sparkles({ className }: IconProps) {
+  return <LucideSparkles aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
 export function Star({ className }: IconProps) {
   return <LucideStar aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function Store({ className }: IconProps) {
+  return <LucideStore aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function Tag({ className }: IconProps) {
+  return <LucideTag aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
 }

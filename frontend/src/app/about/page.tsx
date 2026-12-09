@@ -101,7 +101,7 @@ export default function AboutPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {values.map((value) => (
               <article className="rounded-[1.5rem] border border-border bg-cream/80 p-6" key={value.title}>
-                <span className="grid h-14 w-12 place-items-center rounded-t-[3rem] border border-border bg-sand/60 text-brand">
+                <span className="grid h-14 w-12 place-items-center rounded-2xl border border-border bg-sand/60 text-brand">
                   <MarketGlyph className="h-7 w-7" name={value.glyph} />
                 </span>
                 <h3 className="mt-5 font-display text-2xl text-ink">{value.title}</h3>
@@ -115,12 +115,12 @@ export default function AboutPage() {
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-ink-soft">Come in</p>
-              <h2 className="mt-1 font-display text-4xl text-ink">The lanterns are lit.</h2>
+              <h2 className="mt-1 font-display text-4xl text-ink">The market is open.</h2>
               <p className="mt-2 max-w-xl text-sm leading-7 text-ink-soft">
                 Browse for something with a story, or open a stall and let your own find travel onward.
               </p>
               <div className="mt-4">
-                <TrustStrip items={["Verified people", "Local payments", "Human support"]} />
+                <TrustStrip items={["Verified people", "Local payments", "Human support"]} tone="dark" />
               </div>
             </div>
             <div className="flex flex-wrap gap-3">
