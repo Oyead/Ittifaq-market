@@ -44,15 +44,29 @@ def message_notification(inquiry):
     )
 
 
-def order_notification(order, *, title, body, recipient):
+def order_notification(
+    order,
+    *,
+    title,
+    body,
+    recipient,
+    actor=None,
+    event=None,
+    metadata=None,
+):
+    payload = {"order_id": order.order_id, "status": order.status}
+    if event:
+        payload["event"] = event
+    if metadata:
+        payload.update(metadata)
     return notify(
         recipient,
         kind=Notification.Kind.ORDER,
         title=title,
         body=body,
         href=f"/orders/{order.order_id}",
-        actor=None,
-        metadata={"order_id": order.order_id, "status": order.status},
+        actor=actor,
+        metadata=payload,
     )
 
 

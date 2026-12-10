@@ -43,11 +43,16 @@ from marketplace.services.listing_risk_service import evaluate_listing
 from marketplace.services.notification_service import (
     message_notification,
     notify,
-    order_notification,
     review_notification,
 )
+from marketplace.services.order_service import (
+    OrderTransitionError,
+    apply_payment_result,
+    create_order,
+    transition_order,
+)
 from marketplace.services.review_service import mark_reply, recompute_seller_rating
-from marketplace.services.trust_service import can_publish, maybe_promote_seller
+from marketplace.services.trust_service import can_publish
 
 from .serializers import (
     CategorySerializer,
@@ -596,7 +601,7 @@ MOCK_PAYMENT_METHODS = {
 
 class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
     serializer_class = OrderSerializer
-    http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
+    http_method_names = ["get", "post", "head", "options"]
     write_scope = "order_write"
 
     def get_queryset(self):
@@ -633,27 +638,18 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
             return [CanRefundPayment()]
         return [IsAuthenticated(), IsOrderParticipant()]
 
-    @transaction.atomic
     def perform_create(self, serializer):
-        listing = Listing.objects.select_for_update().get(
-            pk=serializer.validated_data["listing"].pk
-        )
-        if listing.status != Listing.Status.ACTIVE:
-            raise drf_serializers.ValidationError("Listing is not available")
-        if listing.seller_id == self.request.user.pk:
-            raise drf_serializers.ValidationError("You cannot buy your own listing")
-        order = serializer.save(
-            buyer=self.request.user,
-            seller=listing.seller,
-            price=listing.price,
-            status=Order.Status.PENDING,
-        )
-        order_notification(
-            order,
-            title="New order",
-            body=f"{self.request.user.user_name} ordered {listing.title}.",
-            recipient=order.seller,
-        )
+        data = serializer.validated_data
+        try:
+            order = create_order(
+                buyer=self.request.user,
+                listing_id=data["listing"].pk,
+                location=data.get("location") or "",
+                fulfillment_method=data.get("fulfillment_method"),
+            )
+        except OrderTransitionError as exc:
+            raise drf_serializers.ValidationError(str(exc)) from exc
+        serializer.instance = order
 
     @action(detail=False, methods=["post"], url_path="mock-checkout")
     def mock_checkout(self, request):
@@ -661,41 +657,37 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        with transaction.atomic():
-            listing = Listing.objects.select_for_update().get(pk=data["listing"])
-            if listing.status != Listing.Status.ACTIVE:
-                return Response({"detail": "Listing is not available"}, status=status.HTTP_400_BAD_REQUEST)
-            if listing.seller_id == request.user.pk:
-                return Response({"detail": "You cannot buy your own listing"}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            with transaction.atomic():
+                order = create_order(
+                    buyer=request.user,
+                    listing_id=data["listing"],
+                    location=data.get("location") or data.get("address") or "",
+                    fulfillment_method=(
+                        data.get("fulfillment_method")
+                        or Order.FulfillmentMethod.DELIVERY
+                    ),
+                )
 
-            order = Order.objects.create(
-                listing=listing,
-                price=listing.price,
-                seller=listing.seller,
-                buyer=request.user,
-                status=Order.Status.PENDING,
-                location=data.get("location") or data.get("address") or "",
-                fulfillment_method=data.get("fulfillment_method") or Order.FulfillmentMethod.DELIVERY,
+                method, provider = MOCK_PAYMENT_METHODS[data["payment_method"]]
+                payment = Payment.objects.create(
+                    order=order,
+                    type=Payment.Type.PAYMENT,
+                    method=method,
+                    price=order.price,
+                    status=Payment.Status.PENDING,
+                    provider=provider,
+                    currency="EGP",
+                    provider_ref=(
+                        f"mock-{order.order_id}-"
+                        f"{timezone.now().strftime('%H%M%S')}"
+                    ),
+                )
+        except OrderTransitionError as exc:
+            return Response(
+                {"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST
             )
 
-            method, provider = MOCK_PAYMENT_METHODS[data["payment_method"]]
-            payment = Payment.objects.create(
-                order=order,
-                type=Payment.Type.PAYMENT,
-                method=method,
-                price=order.price,
-                status=Payment.Status.PENDING,
-                provider=provider,
-                currency="EGP",
-                provider_ref=f"mock-{order.order_id}-{timezone.now().strftime('%H%M%S')}",
-            )
-
-        order_notification(
-            order,
-            title="New order",
-            body=f"{request.user.user_name} ordered {listing.title}.",
-            recipient=order.seller,
-        )
         return Response(
             {
                 "order": OrderSerializer(order, context={"request": request}).data,
@@ -711,38 +703,18 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        with transaction.atomic():
-            order = Order.objects.select_for_update().select_related("listing", "seller", "buyer").get(
-                pk=data["order_id"]
+        try:
+            order, payment = apply_payment_result(
+                order_id=data["order_id"],
+                payment_id=data["payment_id"],
+                result=data["result"],
+                provider_ref=data.get("provider_ref"),
             )
-            payment = Payment.objects.select_for_update().get(
-                pk=data["payment_id"], order=order
+        except (Order.DoesNotExist, Payment.DoesNotExist):
+            return Response(
+                {"detail": "Order or payment not found"},
+                status=status.HTTP_404_NOT_FOUND,
             )
-
-            if data["result"] == "success":
-                payment.status = Payment.Status.CAPTURED
-                payment.provider_ref = data.get("provider_ref") or payment.provider_ref or f"mock-paid-{order.order_id}"
-                payment.save(update_fields=["status", "provider_ref", "updated_at"])
-
-                if order.status == Order.Status.PENDING:
-                    order.status = Order.Status.PAID
-                    order.save(update_fields=["status", "updated_at"])
-                    order_notification(
-                        order,
-                        title="Payment confirmed",
-                        body=f"Payment for {order.listing.title} was confirmed.",
-                        recipient=order.buyer,
-                    )
-                    order_notification(
-                        order,
-                        title="Order paid",
-                        body=f"{order.listing.title} was paid and is ready to fulfill.",
-                        recipient=order.seller,
-                    )
-            else:
-                payment.status = Payment.Status.FAILED
-                payment.provider_ref = data.get("provider_ref") or payment.provider_ref or f"mock-failed-{order.order_id}"
-                payment.save(update_fields=["status", "provider_ref", "updated_at"])
 
         return Response(
             {
@@ -754,72 +726,57 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
     @action(detail=True, methods=["post"])
     def cancel(self, request, pk=None):
         order = self.get_object()
-        if order.status not in (Order.Status.PENDING, Order.Status.PAID):
-            return Response({"detail": "Order cannot be cancelled"}, status=400)
-        order.status = Order.Status.CANCELLED
-        order.cancelled_at = timezone.now()
-        order.save(update_fields=["status", "cancelled_at", "updated_at"])
-        order_notification(
-            order,
-            title="Order cancelled",
-            body=f"{order.listing.title} was cancelled by the buyer.",
-            recipient=order.seller,
-        )
+        try:
+            order = transition_order(
+                order,
+                Order.Status.CANCELLED,
+                actor=request.user,
+                reason="buyer cancelled",
+            )
+        except OrderTransitionError as exc:
+            return Response({"detail": str(exc)}, status=400)
         return Response(self.get_serializer(order).data)
 
     @action(detail=True, methods=["post"])
     def fulfill(self, request, pk=None):
         order = self.get_object()
-        if order.status != Order.Status.PAID:
-            return Response({"detail": "Only paid orders can be fulfilled"}, status=400)
-        order.status = Order.Status.FULFILLED
-        order.save(update_fields=["status", "updated_at"])
-        maybe_promote_seller(order.seller)
-        order_notification(
-            order,
-            title="Your order is on the way",
-            body=f"{order.listing.title} has been fulfilled by the seller.",
-            recipient=order.buyer,
-        )
+        try:
+            order = transition_order(
+                order,
+                Order.Status.FULFILLED,
+                actor=request.user,
+                reason="seller fulfilled",
+            )
+        except OrderTransitionError as exc:
+            return Response({"detail": str(exc)}, status=400)
         return Response(self.get_serializer(order).data)
 
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
         order = self.get_object()
-        if order.status != Order.Status.FULFILLED:
-            return Response({"detail": "Only fulfilled orders can be completed"}, status=400)
-        order.status = Order.Status.COMPLETED
-        order.completed_at = timezone.now()
-        order.save(update_fields=["status", "completed_at", "updated_at"])
-        maybe_promote_seller(order.seller)
-        order_notification(
-            order,
-            title="Order completed",
-            body=f"{order.listing.title} was completed by the buyer.",
-            recipient=order.seller,
-        )
+        try:
+            order = transition_order(
+                order,
+                Order.Status.COMPLETED,
+                actor=request.user,
+                reason="buyer completed",
+            )
+        except OrderTransitionError as exc:
+            return Response({"detail": str(exc)}, status=400)
         return Response(self.get_serializer(order).data)
 
     @action(detail=True, methods=["post"], permission_classes=[CanRefundPayment])
     def refund(self, request, pk=None):
         order = self.get_object()
-        if order.status not in (Order.Status.PAID, Order.Status.FULFILLED):
-            return Response({"detail": "Order is not refundable"}, status=400)
-        order.status = Order.Status.REFUNDED
-        order.save(update_fields=["status", "updated_at"])
-        AuditEvent.objects.create(
-            actor=request.user,
-            action="order.refund",
-            target_type="order",
-            target_id=str(order.pk),
-        )
-        for recipient in (order.buyer, order.seller):
-            order_notification(
+        try:
+            order = transition_order(
                 order,
-                title="Order refunded",
-                body=f"{order.listing.title} was refunded.",
-                recipient=recipient,
+                Order.Status.REFUNDED,
+                actor=request.user,
+                reason="refund issued",
             )
+        except OrderTransitionError as exc:
+            return Response({"detail": str(exc)}, status=400)
         return Response(self.get_serializer(order).data)
 
 
