@@ -187,7 +187,6 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
         <div className="mt-6 grid gap-8 lg:grid-cols-[280px_1fr]">
           <FilterSidebar
             categories={marketCategories}
-            className="lg:sticky lg:top-32 lg:self-start"
             category={categorySlug}
             conditions={conditions}
             handmade={handmade}

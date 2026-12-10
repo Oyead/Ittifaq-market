@@ -250,45 +250,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="page-measure py-12 lg:py-16" id="categories">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-copper-deep">
-                Shop by category
-              </p>
-              <PlatformTag source="Mercari" />
-            </div>
-            <h2 className="mt-2 font-display text-3xl font-semibold leading-tight text-charcoal sm:text-4xl">
-              Round up your next find.
-            </h2>
-          </div>
-          <Link className="btn-ghost self-start !px-0 text-sm sm:self-auto" href="/browse">
-            See all categories <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-
-        <div className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-6">
-          {marketCategories.map((category) => (
-            <Link
-              className="group flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center transition hover:bg-cream"
-              href={`/browse?category=${category.slug}`}
-              key={category.slug}
-            >
-              <span className="grid h-16 w-16 place-items-center rounded-full border border-line bg-cream text-teal-deep shadow-soft transition group-hover:-translate-y-0.5 group-hover:border-teal/40 group-hover:bg-teal-soft sm:h-20 sm:w-20">
-                <MarketGlyph className="h-7 w-7 sm:h-8 sm:w-8" name={category.glyph} />
-              </span>
-              <span className="text-[0.78rem] font-semibold leading-tight text-charcoal">
-                {category.name}
-              </span>
-              <span className="text-[0.66rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
-                {category.count} {category.count === 1 ? "find" : "finds"}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
       <section className="page-measure py-14 lg:py-20" id="featured">
         <SectionHeading
           action={<BrowseButton />}
@@ -302,7 +263,7 @@ export default async function Home() {
 
         <div className="mt-7 grid gap-8 lg:grid-cols-[280px_1fr]">
           <FilterSidebar
-            className="hidden lg:sticky lg:top-32 lg:block lg:self-start"
+            className="hidden lg:block"
             showCategories={false}
             showSearch={false}
           />
@@ -369,6 +330,45 @@ export default async function Home() {
               </Link>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="page-measure py-12 lg:py-16" id="categories">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-copper-deep">
+                Shop by category
+              </p>
+              <PlatformTag source="Mercari" />
+            </div>
+            <h2 className="mt-2 font-display text-3xl font-semibold leading-tight text-charcoal sm:text-4xl">
+              Round up your next find.
+            </h2>
+          </div>
+          <Link className="btn-ghost self-start !px-0 text-sm sm:self-auto" href="/browse">
+            See all categories <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        <div className="mt-8 grid grid-cols-3 gap-3 sm:grid-cols-6">
+          {marketCategories.map((category) => (
+            <Link
+              className="group flex flex-col items-center gap-2 rounded-2xl px-2 py-4 text-center transition hover:bg-cream"
+              href={`/browse?category=${category.slug}`}
+              key={category.slug}
+            >
+              <span className="grid h-16 w-16 place-items-center rounded-full border border-line bg-cream text-teal-deep shadow-soft transition group-hover:-translate-y-0.5 group-hover:border-teal/40 group-hover:bg-teal-soft sm:h-20 sm:w-20">
+                <MarketGlyph className="h-7 w-7 sm:h-8 sm:w-8" name={category.glyph} />
+              </span>
+              <span className="text-[0.78rem] font-semibold leading-tight text-charcoal">
+                {category.name}
+              </span>
+              <span className="text-[0.66rem] font-medium uppercase tracking-[0.08em] text-ink-soft">
+                {category.count} {category.count === 1 ? "find" : "finds"}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
