@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Avg, Count, F, Q
+from django.db.models import Avg, Count, F, OuterRef, Q, Subquery
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -59,6 +59,8 @@ from .serializers import (
     ListingModerationSerializer,
     ListingSerializer,
     ListingWriteSerializer,
+    MockCheckoutCreateSerializer,
+    MockWebhookSerializer,
     NotificationSerializer,
     OrderCreateSerializer,
     OrderSerializer,
@@ -175,6 +177,20 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
                 return queryset.none()
             return queryset.filter(seller=user).order_by("-listing_id")
 
+        favorites = self.request.query_params.get("favorites")
+        if favorites and favorites.lower() in ("1", "true", "yes"):
+            if not user.is_authenticated:
+                return queryset.none()
+            user_favorites = ListingFavorite.objects.filter(user=user)
+            favorited_at = user_favorites.filter(
+                listing=OuterRef("pk")
+            ).values("created_at")[:1]
+            return (
+                queryset.filter(listing_id__in=user_favorites.values("listing_id"))
+                .annotate(favorited_at=Subquery(favorited_at))
+                .order_by("-favorited_at", "-listing_id")
+            )
+
         slug = self.request.query_params.get("slug")
         if slug:
             queryset = queryset.filter(slug=slug)
@@ -196,7 +212,7 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
     def get_permissions(self):
         if self.action in ("list", "retrieve", "view"):
             return [AllowAny()]
-        if self.action in ("save", "unsave"):
+        if self.action in ("save", "unsave", "favorites_count"):
             return [IsAuthenticated()]
         if self.action == "create":
             return [CanCreateListing()]
@@ -299,6 +315,15 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
         listing.refresh_from_db(fields=["views"])
         return Response({"views": listing.views})
 
+    @action(detail=False, methods=["get"], url_path="favorites-count")
+    def favorites_count(self, request):
+        queryset = self.get_queryset().filter(
+            listing_id__in=ListingFavorite.objects.filter(
+                user=request.user
+            ).values("listing_id")
+        )
+        return Response({"count": queryset.count()})
+
     @action(detail=True, methods=["post"])
     def save(self, request, pk=None):
         listing = self.get_object()
@@ -368,7 +393,7 @@ class InquiryViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
             return InquiryReadSerializer
         return InquirySerializer
 
-    @action(detail=False, methods=["get"])
+    @action(detail=False, methods=["get"], url_path="unread-count")
     def unread_count(self, request):
         count = ListingInquiry.objects.filter(
             recipient=request.user, read_at__isnull=True
@@ -538,7 +563,7 @@ class NotificationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
     def get_permissions(self):
         return [IsAuthenticated()]
 
-    @action(detail=False, methods=["get"])
+    @action(detail=False, methods=["get"], url_path="unread-count")
     def unread_count(self, request):
         count = Notification.objects.filter(
             recipient=request.user, read_at__isnull=True
@@ -561,6 +586,14 @@ class NotificationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
         return Response({"updated": updated})
 
 
+MOCK_PAYMENT_METHODS = {
+    "card": (Payment.Method.CARD, "paymob"),
+    "instapay": (Payment.Method.BANK_TRANSFER, "instapay"),
+    "wallet": (Payment.Method.WALLET, "mobile_wallet"),
+    "fawry": (Payment.Method.CASH, "fawry"),
+}
+
+
 class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
     serializer_class = OrderSerializer
     http_method_names = ["get", "post", "put", "patch", "delete", "head", "options"]
@@ -580,11 +613,18 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
     def get_serializer_class(self):
         if self.action == "create":
             return OrderCreateSerializer
+        if self.action == "mock_checkout":
+            return MockCheckoutCreateSerializer
+        if self.action == "mock_webhook":
+            return MockWebhookSerializer
         return OrderSerializer
 
     def get_permissions(self):
-        if self.action == "create":
+        if self.action in ("create", "mock_checkout"):
             return [IsVerifiedUser()]
+        if self.action == "mock_webhook":
+            # Local mock provider callback. In production this would be a signed provider webhook.
+            return [AllowAny()]
         if self.action in ("cancel", "complete"):
             return [IsAuthenticated(), IsOrderBuyer()]
         if self.action == "fulfill":
@@ -613,6 +653,102 @@ class OrderViewSet(ScopedThrottleMixin, ModelViewSet):
             title="New order",
             body=f"{self.request.user.user_name} ordered {listing.title}.",
             recipient=order.seller,
+        )
+
+    @action(detail=False, methods=["post"], url_path="mock-checkout")
+    def mock_checkout(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            listing = Listing.objects.select_for_update().get(pk=data["listing"])
+            if listing.status != Listing.Status.ACTIVE:
+                return Response({"detail": "Listing is not available"}, status=status.HTTP_400_BAD_REQUEST)
+            if listing.seller_id == request.user.pk:
+                return Response({"detail": "You cannot buy your own listing"}, status=status.HTTP_400_BAD_REQUEST)
+
+            order = Order.objects.create(
+                listing=listing,
+                price=listing.price,
+                seller=listing.seller,
+                buyer=request.user,
+                status=Order.Status.PENDING,
+                location=data.get("location") or data.get("address") or "",
+                fulfillment_method=data.get("fulfillment_method") or Order.FulfillmentMethod.DELIVERY,
+            )
+
+            method, provider = MOCK_PAYMENT_METHODS[data["payment_method"]]
+            payment = Payment.objects.create(
+                order=order,
+                type=Payment.Type.PAYMENT,
+                method=method,
+                price=order.price,
+                status=Payment.Status.PENDING,
+                provider=provider,
+                currency="EGP",
+                provider_ref=f"mock-{order.order_id}-{timezone.now().strftime('%H%M%S')}",
+            )
+
+        order_notification(
+            order,
+            title="New order",
+            body=f"{request.user.user_name} ordered {listing.title}.",
+            recipient=order.seller,
+        )
+        return Response(
+            {
+                "order": OrderSerializer(order, context={"request": request}).data,
+                "payment": PaymentSerializer(payment, context={"request": request}).data,
+                "mock_checkout_url": f"/mock-checkout/{order.order_id}?payment={payment.id}",
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+    @action(detail=False, methods=["post"], url_path="mock-webhook")
+    def mock_webhook(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        with transaction.atomic():
+            order = Order.objects.select_for_update().select_related("listing", "seller", "buyer").get(
+                pk=data["order_id"]
+            )
+            payment = Payment.objects.select_for_update().get(
+                pk=data["payment_id"], order=order
+            )
+
+            if data["result"] == "success":
+                payment.status = Payment.Status.CAPTURED
+                payment.provider_ref = data.get("provider_ref") or payment.provider_ref or f"mock-paid-{order.order_id}"
+                payment.save(update_fields=["status", "provider_ref", "updated_at"])
+
+                if order.status == Order.Status.PENDING:
+                    order.status = Order.Status.PAID
+                    order.save(update_fields=["status", "updated_at"])
+                    order_notification(
+                        order,
+                        title="Payment confirmed",
+                        body=f"Payment for {order.listing.title} was confirmed.",
+                        recipient=order.buyer,
+                    )
+                    order_notification(
+                        order,
+                        title="Order paid",
+                        body=f"{order.listing.title} was paid and is ready to fulfill.",
+                        recipient=order.seller,
+                    )
+            else:
+                payment.status = Payment.Status.FAILED
+                payment.provider_ref = data.get("provider_ref") or payment.provider_ref or f"mock-failed-{order.order_id}"
+                payment.save(update_fields=["status", "provider_ref", "updated_at"])
+
+        return Response(
+            {
+                "order": OrderSerializer(order, context={"request": request}).data,
+                "payment": PaymentSerializer(payment, context={"request": request}).data,
+            }
         )
 
     @action(detail=True, methods=["post"])

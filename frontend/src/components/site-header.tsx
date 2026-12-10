@@ -13,10 +13,13 @@ import {
 } from "@/lib/cart";
 import { getUnreadMessageCount, onActivityChanged } from "@/lib/messages";
 import { getUnreadNotificationCount } from "@/lib/notifications";
+import { getFavoriteCount } from "@/lib/favorites";
+import { LISTING_SAVED_EVENT } from "@/lib/listing-events";
 
 import { useAuth } from "./auth/auth-provider";
 import { ChevronDown, ShieldCheck } from "./icons";
 import { LanguageToggle } from "./language-toggle";
+import { MarketSelect } from "./market-select";
 import { PlatformTag } from "./platform-tag";
 
 const navCategories = [
@@ -75,24 +78,21 @@ function SearchForm({ className = "" }: { className?: string }) {
       method="get"
       role="search"
     >
-      <span className="relative flex shrink-0 items-center">
-        <select
-          aria-label="Category"
-          className="h-8 max-w-[7.25rem] appearance-none rounded-full bg-transparent py-0 pl-3 pr-7 text-xs font-semibold text-charcoal outline-none"
-          defaultValue=""
-          name="category"
-        >
-          <option value="">All categories</option>
-          {navCategories
+      <MarketSelect
+        ariaLabel="Category"
+        className="shrink-0"
+        defaultValue=""
+        menuClassName="w-56"
+        name="category"
+        options={[
+          { label: "All categories", value: "" },
+          ...navCategories
             .filter((category) => category.slug)
-            .map((category) => (
-              <option key={category.slug} value={category.slug}>
-                {category.label}
-              </option>
-            ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-ink-soft" />
-      </span>
+            .map((category) => ({ label: category.label, value: category.slug })),
+        ]}
+        placeholder="All categories"
+        size="compact"
+      />
       <span aria-hidden="true" className="h-5 w-px bg-line" />
       <input
         aria-label="Search the market"
@@ -258,6 +258,7 @@ export function SiteHeader() {
   const { user, ready, signOut } = useAuth();
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [favoriteCount, setFavoriteCount] = useState(0);
   const cartEntries = useSyncExternalStore(
     subscribeToCart,
     getCartSnapshot,
@@ -266,21 +267,29 @@ export function SiteHeader() {
   const cartItems = cartCount(cartEntries);
   const messageBadge = user ? unreadMessages : 0;
   const notificationBadge = user ? unreadNotifications : 0;
+  const favoriteBadge = user ? favoriteCount : 0;
 
   useEffect(() => {
     if (!ready || !user) return;
 
     let active = true;
     const load = () => {
-      Promise.all([getUnreadMessageCount(), getUnreadNotificationCount()])
-        .then(([messages, notifications]) => {
-          if (!active) return;
-          setUnreadMessages(messages);
-          setUnreadNotifications(notifications);
-        })
-        .catch(() => {
-          // Leave the last known counts in place if the network is unavailable.
-        });
+      Promise.allSettled([
+        getUnreadMessageCount(),
+        getUnreadNotificationCount(),
+        getFavoriteCount(),
+      ]).then(([messages, notifications, favorites]) => {
+        if (!active) return;
+        if (messages.status === "fulfilled") {
+          setUnreadMessages(messages.value);
+        }
+        if (notifications.status === "fulfilled") {
+          setUnreadNotifications(notifications.value);
+        }
+        if (favorites.status === "fulfilled") {
+          setFavoriteCount(favorites.value);
+        }
+      });
     };
 
     load();
@@ -296,17 +305,24 @@ export function SiteHeader() {
     };
   }, [ready, user]);
 
+  useEffect(() => {
+    if (!user) return;
+
+    const refreshFavorites = () => {
+      getFavoriteCount()
+        .then(setFavoriteCount)
+        .catch(() => {
+          // Keep the last known count if the network is unavailable.
+        });
+    };
+
+    window.addEventListener(LISTING_SAVED_EVENT, refreshFavorites);
+    return () => window.removeEventListener(LISTING_SAVED_EVENT, refreshFavorites);
+  }, [user]);
+
   return (
     <header className="sticky top-0 z-50 text-charcoal">
-      <div className="bg-green-deep text-white">
-        <div className="mx-auto flex min-h-9 max-w-7xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4 py-1.5 text-center text-[0.68rem] font-semibold tracking-[0.01em] sm:px-6 lg:px-10">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          <span>Buyer protection on every order</span>
-          <span aria-hidden="true" className="hidden text-white/40 sm:inline">·</span>
-          <span className="hidden text-white/80 sm:inline">Secure payments · 48-hour support</span>
-          <PlatformTag className="ml-1" source="Vinted" />
-        </div>
-      </div>
+
 
       <div className="relative z-20 border-b border-line bg-cream/95 shadow-[0_1px_0_rgba(43,47,54,0.03)] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:h-[4.5rem] lg:px-10">
@@ -325,7 +341,7 @@ export function SiteHeader() {
 
           <div className="ml-auto flex items-center gap-1.5">
             <div className="hidden items-center gap-1 xl:flex">
-              <IconLink href="/favorites" label="Saved finds">
+              <IconLink count={favoriteBadge} href="/favorites" label="Saved finds">
                 <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24">
                   <path
                     d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"
@@ -469,7 +485,7 @@ export function SiteHeader() {
                 {
                   href: "/favorites",
                   label: "Saved",
-                  count: 0,
+                  count: favoriteBadge,
                   tone: "bg-teal text-white",
                 },
                 {

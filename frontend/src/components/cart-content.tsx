@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
-import { ChevronDown } from "@/components/icons";
-import { Badge, EmptyState, Medallion, PriceTag, TrustStrip } from "@/components/ui";
+import { Badge, EmptyState, Medallion, PriceTag } from "@/components/ui";
+import { MarketSelect } from "@/components/market-select";
 import {
   addToCart,
   cartCount,
@@ -182,23 +182,19 @@ export function CartContent({ listings, addId }: CartContentProps) {
                     <label className="text-xs font-semibold text-ink-soft" htmlFor={quantityId}>
                       Qty
                     </label>
-                    <div className="relative">
-                      <select
-                        className="h-9 appearance-none rounded-full border border-line bg-white pl-3 pr-8 text-sm font-semibold text-charcoal transition hover:border-charcoal/30 focus-visible:border-teal focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
-                        id={quantityId}
-                        onChange={(event) => handleQuantity(listing.id, Number(event.target.value))}
-                        value={entry.quantity}
-                      >
-                        {Array.from({ length: MAX_CART_QUANTITY }, (_, index) => index + 1).map(
-                          (quantity) => (
-                            <option key={quantity} value={quantity}>
-                              {quantity}
-                            </option>
-                          ),
-                        )}
-                      </select>
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-soft" />
-                    </div>
+                    <MarketSelect
+                      ariaLabel={`Quantity for ${listing.title}`}
+                      className="shrink-0"
+                      id={quantityId}
+                      menuClassName="w-24"
+                      onValueChange={(next) => handleQuantity(listing.id, Number(next))}
+                      options={Array.from({ length: MAX_CART_QUANTITY }, (_, index) => ({
+                        label: String(index + 1),
+                        value: String(index + 1),
+                      }))}
+                      size="pill"
+                      value={String(entry.quantity)}
+                    />
                   </div>
 
                   <button

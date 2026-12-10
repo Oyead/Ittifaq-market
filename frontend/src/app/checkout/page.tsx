@@ -50,7 +50,7 @@ export default async function CheckoutPage({ searchParams }: CheckoutPageProps) 
 
       <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
         <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
-          <CheckoutForm total={total} />
+          <CheckoutForm listingId={item.listingId} total={total} />
 
           <aside className="lg:sticky lg:top-24 lg:self-start">
             <div className="arch-card-sm border border-border bg-cream/85 p-6 shadow-soft">

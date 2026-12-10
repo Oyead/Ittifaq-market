@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
-import { Check } from "@/components/icons";
+import { useAuth } from "@/components/auth/auth-provider";
+import { MarketSelect } from "@/components/market-select";
+import { createMockCheckout, type MockPaymentMethod } from "@/lib/checkout";
 
 const cities = [
   "Cairo",
@@ -17,9 +19,14 @@ const cities = [
   "Luxor",
 ];
 
-const paymentOptions = [
+const paymentOptions: {
+  id: MockPaymentMethod;
+  name: string;
+  description: string;
+  tag: string;
+}[] = [
   {
-    id: "paymob",
+    id: "card",
     name: "Paymob",
     description: "Cards, Meeza, and Apple Pay",
     tag: "Card",
@@ -31,7 +38,7 @@ const paymentOptions = [
     tag: "Bank",
   },
   {
-    id: "wallets",
+    id: "wallet",
     name: "Mobile wallets",
     description: "Vodafone Cash, Etisalat Cash, Orange Cash, and WE Pay",
     tag: "Wallet",
@@ -41,28 +48,73 @@ const paymentOptions = [
     name: "Fawry",
     description: "Pay in cash at any Fawry outlet",
     tag: "Cash",
-  },
+    },
+    {
+      id: "cashondelivery",
+      name: "Cash on delivery",
+      description: "Pay in cash when the item is delivered",
+      tag: "Cash",
+    },
 ];
 
-export function CheckoutForm({ total }: { total: number }) {
+export function CheckoutForm({
+  total,
+  listingId,
+}: {
+  total: number;
+  listingId: number;
+}) {
   const router = useRouter();
-  const [payment, setPayment] = useState("");
+  const { user, ready } = useAuth();
+  const [payment, setPayment] = useState<MockPaymentMethod>("card");
   const [agreed, setAgreed] = useState(false);
+  const [city, setCity] = useState("");
   const [formValid, setFormValid] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function refreshValidity(event: FormEvent<HTMLFormElement>) {
     setFormValid(event.currentTarget.checkValidity());
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError(null);
 
     const form = event.currentTarget;
-    if (!form.reportValidity()) return;
+    if (!form.reportValidity() || !payment) return;
+    if (!city) {
+      setError("Select a delivery city.");
+      return;
+    }
 
+    if (!ready) return;
+    if (!user) {
+      router.push(`/login?next=${encodeURIComponent(`/checkout?listing=${listingId}`)}`);
+      return;
+    }
+
+    const data = new FormData(form);
     setSubmitting(true);
-    router.push("/checkout/confirmation");
+    try {
+      const result = await createMockCheckout({
+        listing: listingId,
+        fulfillment_method: "delivery",
+        payment_method: payment,
+        name: String(data.get("name") ?? ""),
+        phone: String(data.get("phone") ?? ""),
+        address: String(data.get("address") ?? ""),
+        city: String(data.get("city") ?? ""),
+        note: String(data.get("note") ?? ""),
+        location: [data.get("address"), data.get("city")].filter(Boolean).join(", "),
+      });
+      router.push(
+        `/mock-checkout/${result.order.order_id}?payment=${result.payment.id}&listing=${listingId}`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start checkout.");
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -111,17 +163,26 @@ export function CheckoutForm({ total }: { total: number }) {
               required
             />
           </label>
-          <label className="block">
+          <div className="block">
             <span className="field-label">City</span>
-            <select className="input-market" defaultValue="" name="city" required>
-              <option disabled value="">
-                Select a city
-              </option>
-              {cities.map((city) => (
-                <option key={city}>{city}</option>
-              ))}
-            </select>
-          </label>
+            <MarketSelect
+              ariaLabel="Delivery city"
+              defaultValue=""
+              name="city"
+              onValueChange={(nextCity) => {
+                setCity(nextCity);
+                setError(null);
+              }}
+              options={[
+                { label: "Select a city", value: "" },
+                ...cities.map((cityOption) => ({
+                  label: cityOption,
+                  value: cityOption,
+                })),
+              ]}
+              placeholder="Select a city"
+            />
+          </div>
           <label className="block">
             <span className="field-label">Delivery note</span>
             <input
@@ -131,16 +192,14 @@ export function CheckoutForm({ total }: { total: number }) {
             />
           </label>
         </div>
-        <div className="mt-4 flex flex-wrap gap-3">
-        </div>
         <input name="fulfillment_method" type="hidden" value="delivery" />
       </section>
 
       <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
         <h2 className="font-display text-3xl text-ink">Payment</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
-          Choose how you want to pay in Egypt. Payment is handled by the provider,
-          never shared with the seller.
+          Choose how you want to pay in Egypt. This is a local mock checkout: no real
+          money moves, but the order and payment state are recorded for testing.
         </p>
         <div className="mt-5 space-y-3" role="radiogroup" aria-label="Payment method">
           {paymentOptions.map((option) => {
@@ -204,13 +263,25 @@ export function CheckoutForm({ total }: { total: number }) {
             Complete every required field and choose a payment method to enable
             payment.
           </p>
+        ) : !city ? (
+          <p className="mt-2 text-xs font-semibold text-ink-soft">
+            Select a delivery city to enable payment.
+          </p>
+        ) : null}
+        {error ? <p className="mt-3 text-sm font-semibold text-ruby">{error}</p> : null}
+        {!ready ? (
+          <p className="mt-3 text-xs font-semibold text-ink-soft">Checking your session…</p>
+        ) : !user ? (
+          <p className="mt-3 text-xs font-semibold text-ink-soft">
+            You’ll be asked to sign in before the mock payment starts.
+          </p>
         ) : null}
         <button
           className="btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-          disabled={!formValid || submitting}
+          disabled={!formValid || !city || submitting}
           type="submit"
         >
-          {submitting ? "Processing payment…" : `Pay EGP ${total.toLocaleString()}`}
+          {submitting ? "Creating mock checkout…" : `Pay EGP ${total.toLocaleString()}`}
         </button>
       </section>
     </form>

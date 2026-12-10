@@ -232,28 +232,33 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
               <Link
                 className="chip"
                 data-active={handmade ? "true" : undefined}
-                href={browseHref({ ...baseFilters, category: undefined, handmade: true })}
+                href={browseHref({ ...baseFilters, category: undefined, handmade: handmade ? undefined : true })}
               >
                 Handmade
               </Link>
               <Link
                 className="chip"
                 data-active={conditions.includes("Like new") ? "true" : undefined}
-                href={browseHref({ ...baseFilters, conditions: ["Like new"] })}
+                href={browseHref({
+                  ...baseFilters,
+                  conditions: conditions.includes("Like new")
+                    ? conditions.filter((condition) => condition !== "Like new")
+                    : [...conditions, "Like new"],
+                })}
               >
                 Like new
               </Link>
               <Link
                 className="chip"
                 data-active={max === "1500" ? "true" : undefined}
-                href={browseHref({ ...baseFilters, max: "1500" })}
+                href={browseHref({ ...baseFilters, max: max === "1500" ? undefined : "1500" })}
               >
                 Under EGP 1,500
               </Link>
               <Link
                 className="chip"
                 data-active={verified ? "true" : undefined}
-                href={browseHref({ ...baseFilters, verified: true })}
+                href={browseHref({ ...baseFilters, verified: verified ? undefined : true })}
               >
                 Verified only
               </Link>
@@ -264,10 +269,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
               >
                 Near Cairo
               </Link>
-              <span className="ml-auto hidden items-center gap-1.5 pr-1 text-[0.66rem] font-semibold uppercase tracking-[0.12em] text-ink-soft lg:flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-green" />
-                Buyer protection on every card
-              </span>
+
             </div>
 
             {visibleListings.length > 0 ? (

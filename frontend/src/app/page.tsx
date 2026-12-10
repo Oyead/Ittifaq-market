@@ -6,14 +6,11 @@ import { HomeCta } from "@/components/home-cta";
 import {
   ArrowRight,
   BadgeCheck,
-  Camera,
   MessageCircle,
   ShieldCheck,
-  Sparkles,
-  Star,
-  Tag,
 } from "@/components/icons";
 import { ListingCard } from "@/components/listing-card";
+import { MarketSelect } from "@/components/market-select";
 import { MarketGlyph } from "@/components/ornaments";
 import { PlatformTag } from "@/components/platform-tag";
 import { SiteFooter } from "@/components/site-footer";
@@ -201,9 +198,7 @@ export default async function Home() {
                     Sell in 60 seconds.
                   </h2>
                 </div>
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-copper-soft text-copper-deep">
-                  <Camera className="h-5 w-5" />
-                </span>
+
               </div>
               <p className="mt-2 text-sm leading-6 text-ink-soft">
                 Add a photo, a price, and a short note. We handle the rest.
@@ -219,17 +214,21 @@ export default async function Home() {
                   />
                 </label>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="block">
+                  <div className="block">
                     <span className="field-label">Category</span>
-                    <select className="input-market appearance-none" defaultValue="" name="category">
-                      <option value="">Choose one</option>
-                      {marketCategories.map((category) => (
-                        <option key={category.slug} value={category.slug}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                    <MarketSelect
+                      defaultValue=""
+                      name="category"
+                      options={[
+                        { label: "Choose one", value: "" },
+                        ...marketCategories.map((category) => ({
+                          label: category.name,
+                          value: category.slug,
+                        })),
+                      ]}
+                      placeholder="Choose one"
+                    />
+                  </div>
                   <label className="block">
                     <span className="field-label">Price (EGP)</span>
                     <input
@@ -246,23 +245,6 @@ export default async function Home() {
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4 text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-ink-soft">
-                <span className="inline-flex items-center gap-1.5"><Camera className="h-3.5 w-3.5" /> Snap</span>
-                <span className="inline-flex items-center gap-1.5"><Tag className="h-3.5 w-3.5" /> Price</span>
-                <span className="inline-flex items-center gap-1.5"><Sparkles className="h-3.5 w-3.5" /> Publish</span>
-              </div>
-            </div>
-
-            <div className="absolute -bottom-5 -left-2 z-10 hidden items-center gap-3 rounded-2xl border border-line bg-cream p-3 pr-5 shadow-card sm:flex">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teal-soft text-teal-deep">
-                <Star className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                  Buyer protection
-                </p>
-                <p className="text-sm font-semibold text-charcoal">Included on every order</p>
-              </div>
             </div>
           </div>
         </div>
@@ -304,40 +286,6 @@ export default async function Home() {
               </span>
             </Link>
           ))}
-        </div>
-      </section>
-
-      <section className="border-y border-line bg-cream py-14 lg:py-20" id="collections">
-        <div className="page-measure">
-          <SectionHeading
-            action={
-              <Link className="btn-secondary" href="/browse">
-                Browse all collections
-              </Link>
-            }
-            description="Small, seasonal edits picked by people who spend too long looking at the good stuff."
-            eyebrow="Curated collections"
-            title="Edits worth settling into."
-          />
-          <div className="mt-3">
-            <PlatformTag source="Etsy" />
-          </div>
-          <div className="mt-6 grid gap-5 lg:grid-cols-2">
-            <CollectionCard
-              description="Warm ceramics, woven textiles, and low lamps for slower evenings at home."
-              eyebrow="Cosy home edit"
-              href="/browse?category=home-living"
-              listings={homeEdit}
-              title="A softer corner of the market."
-            />
-            <CollectionCard
-              description="Small treasures and everyday keepers, all under EGP 1,500."
-              eyebrow="Under EGP 1,500 gems"
-              href="/browse?max=1500"
-              listings={budgetEdit}
-              title="Good things, gentle prices."
-            />
-          </div>
         </div>
       </section>
 
@@ -420,6 +368,40 @@ export default async function Home() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="border-y border-line bg-cream py-14 lg:py-20" id="collections">
+        <div className="page-measure">
+          <SectionHeading
+            action={
+              <Link className="btn-secondary" href="/browse">
+                Browse all collections
+              </Link>
+            }
+            description="Small, seasonal edits picked by people who spend too long looking at the good stuff."
+            eyebrow="Curated collections"
+            title="Edits worth settling into."
+          />
+          <div className="mt-3">
+            <PlatformTag source="Etsy" />
+          </div>
+          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+            <CollectionCard
+              description="Warm ceramics, woven textiles, and low lamps for slower evenings at home."
+              eyebrow="Cosy home edit"
+              href="/browse?category=home-living"
+              listings={homeEdit}
+              title="A softer corner of the market."
+            />
+            <CollectionCard
+              description="Small treasures and everyday keepers, all under EGP 1,500."
+              eyebrow="Under EGP 1,500 gems"
+              href="/browse?max=1500"
+              listings={budgetEdit}
+              title="Good things, gentle prices."
+            />
           </div>
         </div>
       </section>

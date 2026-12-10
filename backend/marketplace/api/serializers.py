@@ -357,6 +357,29 @@ class OrderCreateSerializer(serializers.ModelSerializer):
         fields = ["listing", "location", "fulfillment_method"]
 
 
+class MockCheckoutCreateSerializer(serializers.Serializer):
+    listing = serializers.IntegerField()
+    fulfillment_method = serializers.ChoiceField(
+        choices=Order.FulfillmentMethod.choices, required=False, allow_null=True
+    )
+    location = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    payment_method = serializers.ChoiceField(
+        choices=["card", "instapay", "wallet", "fawry"]
+    )
+    name = serializers.CharField(max_length=200, required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=32, required=False, allow_blank=True)
+    address = serializers.CharField(max_length=500, required=False, allow_blank=True)
+    city = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True)
+
+
+class MockWebhookSerializer(serializers.Serializer):
+    order_id = serializers.IntegerField()
+    payment_id = serializers.IntegerField()
+    result = serializers.ChoiceField(choices=["success", "failure"])
+    provider_ref = serializers.CharField(max_length=128, required=False, allow_blank=True)
+
+
 class ReviewSerializer(serializers.ModelSerializer):
     order_id = serializers.IntegerField(read_only=True)
     listing_id = serializers.IntegerField(source="listing.listing_id", read_only=True)

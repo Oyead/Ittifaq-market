@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { MashrabiyaOverlay, OrnateDivider } from "@/components/ornaments";
 import { ArrowRight } from "@/components/icons";
 import { MarketShell } from "@/components/market-shell";
-import { Badge, PriceTag, ProgressSteps, TrustStrip } from "@/components/ui";
+import { PriceTag, ProgressSteps, TrustStrip } from "@/components/ui";
 import { getListings, getSeller } from "@/lib/marketplace";
 
 export const metadata: Metadata = {
@@ -13,8 +13,16 @@ export const metadata: Metadata = {
   description: "Your payment is recorded and the seller has been notified.",
 };
 
-export default async function ConfirmationPage() {
-  const item = (await getListings())[0];
+type ConfirmationPageProps = {
+  searchParams: Promise<{ order?: string; listing?: string; payment?: string }>;
+};
+
+export default async function ConfirmationPage({ searchParams }: ConfirmationPageProps) {
+  const params = await searchParams;
+  const allListings = await getListings();
+  const item =
+    (params.listing ? allListings.find((listing) => listing.id === params.listing) : undefined) ??
+    allListings[0];
   if (!item) notFound();
   const seller = getSeller(item.sellerId);
 
@@ -37,10 +45,6 @@ export default async function ConfirmationPage() {
             <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-cream/75">
               Your order is confirmed. {seller?.name.split(" ")[0] ?? "The seller"} has been notified and will pack your find with care.
             </p>
-            <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-2">
-              <Badge tone="gold">Order ITQ-2051</Badge>
-              <Badge tone="teal">Seller notified</Badge>
-            </div>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link className="btn-primary" href="/orders">
                 Track this order

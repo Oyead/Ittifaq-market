@@ -228,6 +228,45 @@ class ListingFavoriteTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertTrue(response.data["results"][0]["is_saved"])
 
+    def test_favorites_filter_returns_only_users_saved_listings(self):
+        other = make_user("+971501000023", "Other Buyer")
+        ListingFavorite.objects.create(listing=self.listing, user=self.buyer)
+        ListingFavorite.objects.create(listing=self.listing, user=other)
+        other_listing = Listing.objects.create(
+            price="80.00",
+            category=self.category,
+            seller=self.seller,
+            title="Other desk",
+            slug="other-desk",
+            status=Listing.Status.ACTIVE,
+        )
+        ListingFavorite.objects.create(listing=other_listing, user=other)
+
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.get(reverse("listing-list"), {"favorites": "1"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        results = response.data["results"]
+        self.assertEqual([result["listing_id"] for result in results], [self.listing.pk])
+        self.assertEqual(results[0]["saved"], 2)
+
+    def test_favorites_count_matches_users_saved_listings(self):
+        other = make_user("+971501000024", "Another Buyer")
+        ListingFavorite.objects.create(listing=self.listing, user=self.buyer)
+        other_listing = Listing.objects.create(
+            price="80.00",
+            category=self.category,
+            seller=self.seller,
+            title="Other desk",
+            slug="other-desk-count",
+            status=Listing.Status.ACTIVE,
+        )
+        ListingFavorite.objects.create(listing=other_listing, user=other)
+
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.get(reverse("listing-favorites-count"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+
     def test_view_increments_counter(self):
         response = self.client.post(
             reverse("listing-view", args=[self.listing.pk])

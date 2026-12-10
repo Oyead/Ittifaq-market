@@ -4,20 +4,45 @@ import { useEffect, useRef, useState } from "react";
 
 type Option = { label: string; value: string };
 
+type SelectSize = "field" | "compact" | "pill";
+
+const buttonSizes: Record<SelectSize, string> = {
+  field:
+    "h-12 w-full rounded-xl border border-line bg-white px-4 text-sm font-medium text-charcoal hover:border-charcoal/30 focus-visible:border-teal",
+  compact:
+    "h-8 w-auto rounded-full bg-transparent pl-3 pr-1 text-xs font-semibold text-charcoal hover:bg-cream/70 focus-visible:bg-cream/70",
+  pill:
+    "h-9 w-auto rounded-full border border-line bg-white pl-3 pr-1 text-sm font-semibold text-charcoal hover:border-charcoal/30 focus-visible:border-teal",
+};
+
 export function MarketSelect({
   name,
+  value,
   defaultValue,
   options,
   placeholder = "Select",
   className = "",
+  menuClassName = "",
   onValueChange,
+  size = "field",
+  align = "left",
+  id,
+  ariaLabel,
+  disabled = false,
 }: {
   name?: string;
+  value?: string;
   defaultValue?: string;
   options: Option[] | string[];
   placeholder?: string;
   className?: string;
+  menuClassName?: string;
   onValueChange?: (value: string) => void;
+  size?: SelectSize;
+  align?: "left" | "right";
+  id?: string;
+  ariaLabel?: string;
+  disabled?: boolean;
 }) {
   const normalized: Option[] = options.map((o) =>
     typeof o === "string" ? { label: o, value: o } : o,
@@ -26,9 +51,11 @@ export function MarketSelect({
     normalized.find((o) => o.value === defaultValue)?.value ??
     normalized[0]?.value ??
     "";
-  const [value, setValue] = useState(initial);
+  const [internalValue, setInternalValue] = useState(initial);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const controlled = value !== undefined;
+  const currentValue = controlled ? value : internalValue;
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
@@ -45,25 +72,41 @@ export function MarketSelect({
     };
   }, []);
 
-  const selected = normalized.find((o) => o.value === value);
+  const selected = normalized.find((o) => o.value === currentValue);
+  const compact = size === "compact";
+
+  function choose(nextValue: string) {
+    if (!controlled) setInternalValue(nextValue);
+    setOpen(false);
+    onValueChange?.(nextValue);
+  }
 
   return (
     <div className={`relative ${className}`} ref={rootRef}>
-      {name ? <input name={name} type="hidden" value={value} /> : null}
+      {name ? <input name={name} type="hidden" value={currentValue} /> : null}
       <button
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="group flex h-12 w-full items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 text-left text-sm font-medium text-charcoal transition hover:border-charcoal/30 focus-visible:border-teal focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal/15"
-        onClick={() => setOpen((c) => !c)}
+        aria-label={ariaLabel}
+        className={`group flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal/15 disabled:cursor-not-allowed disabled:opacity-60 ${buttonSizes[size]}`}
+        disabled={disabled}
+        id={id}
+        onClick={() => setOpen((current) => !current)}
         type="button"
       >
-        <span className={selected ? "text-ink" : "text-ink-soft"}>
+        <span
+          className={`truncate ${selected ? "text-ink" : "text-ink-soft"} ${
+            compact ? "text-charcoal" : ""
+          }`}
+        >
           {selected?.label ?? placeholder}
         </span>
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-charcoal transition group-hover:bg-teal-soft group-hover:text-teal-deep">
+        {compact ? (
           <svg
             aria-hidden="true"
-            className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`h-3.5 w-3.5 shrink-0 text-ink-soft transition-transform ${
+              open ? "rotate-180" : ""
+            }`}
             fill="none"
             viewBox="0 0 16 16"
           >
@@ -75,36 +118,51 @@ export function MarketSelect({
               strokeWidth="1.75"
             />
           </svg>
-        </span>
+        ) : (
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-charcoal transition group-hover:bg-teal-soft group-hover:text-teal-deep">
+            <svg
+              aria-hidden="true"
+              className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+              fill="none"
+              viewBox="0 0 16 16"
+            >
+              <path
+                d="m4 6 4 4 4-4"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.75"
+              />
+            </svg>
+          </span>
+        )}
       </button>
 
       {open ? (
         <div
-          className="absolute left-0 z-30 mt-2 w-full overflow-hidden rounded-2xl border border-border bg-cream p-1.5 shadow-soft"
+          className={`absolute top-[calc(100%+0.6rem)] z-50 overflow-hidden rounded-2xl border border-line bg-cream p-1.5 text-charcoal shadow-card ${
+            align === "right" ? "right-0" : "left-0"
+          } ${menuClassName || "w-full"}`}
           role="listbox"
         >
           {normalized.map((option) => {
-            const active = option.value === value;
+            const active = option.value === currentValue;
             return (
               <button
                 aria-selected={active}
-                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
                   active
                     ? "bg-teal-soft font-semibold text-teal-deep"
                     : "font-medium text-ink-soft hover:bg-mist hover:text-charcoal"
                 }`}
-                key={option.value}
-                onClick={() => {
-                  setValue(option.value);
-                  setOpen(false);
-                  onValueChange?.(option.value);
-                }}
+                key={option.value || option.label}
+                onClick={() => choose(option.value)}
                 role="option"
                 type="button"
               >
-                <span>{option.label}</span>
+                <span className="truncate">{option.label}</span>
                 {active ? (
-                  <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 16 16">
+                  <svg aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 16 16">
                     <path
                       d="m3 8.5 3 3 7-7"
                       stroke="currentColor"

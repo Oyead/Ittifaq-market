@@ -79,7 +79,7 @@ export function BrowseSort({
 
       {open ? (
         <div
-          className="absolute right-0 z-30 mt-2 w-full overflow-hidden rounded-2xl border border-line bg-cream p-1.5 shadow-card sm:w-60"
+          className="absolute right-0 top-[calc(100%+0.6rem)] z-50 w-full overflow-hidden rounded-2xl border border-line bg-cream p-1.5 text-charcoal shadow-card sm:w-60"
           role="listbox"
         >
           {choices.map((choice) => {
@@ -87,7 +87,7 @@ export function BrowseSort({
             return (
               <button
                 aria-selected={active}
-                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-sm transition ${
+                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition ${
                   active
                     ? "bg-teal-soft font-bold text-teal-deep"
                     : "font-medium text-ink-soft hover:bg-mist hover:text-charcoal"
