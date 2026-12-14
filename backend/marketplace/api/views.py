@@ -26,13 +26,18 @@ from marketplace.api.permissions import (
 )
 from marketplace.models import (
     AuditEvent,
+    Block,
     Category,
+    Conversation,
+    ConversationRead,
     Listing,
     ListingFavorite,
     ListingInquiry,
+    Message,
     Notification,
     Order,
     Payment,
+    Report,
     Review,
     Role,
     SellerProfile,
@@ -41,9 +46,22 @@ from marketplace.models import (
 from marketplace.api.throttling import is_internal_request
 from marketplace.services.listing_risk_service import evaluate_listing
 from marketplace.services.notification_service import (
+    conversation_message_notification,
     message_notification,
     notify,
     review_notification,
+)
+from marketplace.services.chat_service import (
+    ChatError,
+    ChatPermissionError,
+    assert_participant,
+    conversation_unread_count,
+    create_report,
+    get_or_create_conversation,
+    mark_all_read,
+    mark_conversation_read,
+    send_message,
+    unread_count_for_user,
 )
 from marketplace.services.order_service import (
     OrderTransitionError,
@@ -55,7 +73,11 @@ from marketplace.services.review_service import mark_reply, recompute_seller_rat
 from marketplace.services.trust_service import can_publish
 
 from .serializers import (
+    BlockCreateSerializer,
     CategorySerializer,
+    ConversationCreateSerializer,
+    ConversationReadSerializer,
+    ConversationSerializer,
     InquiryReadSerializer,
     InquiryReplySerializer,
     InquirySerializer,
@@ -64,12 +86,15 @@ from .serializers import (
     ListingModerationSerializer,
     ListingSerializer,
     ListingWriteSerializer,
+    MessageCreateSerializer,
+    MessageSerializer,
     MockCheckoutCreateSerializer,
     MockWebhookSerializer,
     NotificationSerializer,
     OrderCreateSerializer,
     OrderSerializer,
     PaymentSerializer,
+    ReportCreateSerializer,
     ReviewCreateSerializer,
     ReviewReplySerializer,
     ReviewSerializer,
@@ -288,28 +313,48 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
     @action(detail=True, methods=["post"])
     def contact(self, request, pk=None):
         listing = self.get_object()
-        if listing.seller_id == request.user.pk:
-            return Response({"detail": "You cannot contact yourself"}, status=status.HTTP_400_BAD_REQUEST)
-        if listing.status != Listing.Status.ACTIVE:
-            return Response({"detail": "Listing is not available"}, status=status.HTTP_400_BAD_REQUEST)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        inquiry = ListingInquiry.objects.create(
-            listing=listing,
-            sender=request.user,
-            recipient=listing.seller,
-            message=serializer.validated_data["message"],
-        )
-        AuditEvent.objects.create(
-            actor=request.user,
-            action="listing.contact",
-            target_type="listing",
-            target_id=str(listing.pk),
-            metadata={"inquiry_id": inquiry.inquiry_id},
-        )
-        message_notification(inquiry)
+        try:
+            conversation, _ = get_or_create_conversation(listing=listing, buyer=request.user)
+            message, created = send_message(
+                conversation=conversation,
+                sender=request.user,
+                body=serializer.validated_data["message"],
+            )
+        except ChatPermissionError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        except ChatError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        if created:
+            conversation_message_notification(message, recipient=listing.seller)
+            try:
+                from marketplace.realtime import publish_to_user
+                publish_to_user(listing.seller_id, {
+                    "type": "message.created",
+                    "conversation_id": conversation.conversation_id,
+                    "message": MessageSerializer(message, context={"request": request}).data,
+                })
+            except Exception:
+                pass
+            AuditEvent.objects.create(
+                actor=request.user,
+                action="listing.contact",
+                target_type="listing",
+                target_id=str(listing.pk),
+                metadata={
+                    "conversation_id": conversation.conversation_id,
+                    "message_id": message.message_id,
+                },
+            )
         return Response(
-            {"detail": "Message sent to the seller", "inquiry_id": inquiry.inquiry_id},
+            {
+                "detail": "Message sent to the seller",
+                "conversation_id": conversation.conversation_id,
+                "message_id": message.message_id,
+                "inquiry_id": message.message_id,
+            },
             status=status.HTTP_201_CREATED,
         )
 
@@ -359,34 +404,241 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
         return Response(ListingSerializer(listing, context={"request": request}).data)
 
 
+def _conversation_for_user_or_404(user, conversation_id):
+    conversation = get_object_or_404(
+        Conversation.objects.select_related(
+            "listing", "listing__category", "buyer", "buyer__seller_profile",
+            "seller", "seller__seller_profile",
+        ),
+        pk=conversation_id,
+    )
+    assert_participant(conversation, user)
+    return conversation
+
+
+def _resolve_conversation_from_key(user, key: str):
+    key = (key or "").strip()
+    if key.isdigit():
+        return _conversation_for_user_or_404(user, int(key))
+    try:
+        listing_id, other_id = (int(part) for part in key.split("-", 1))
+    except (TypeError, ValueError):
+        raise ChatError("Invalid conversation key.")
+    conversation = Conversation.objects.select_related(
+        "listing", "listing__category", "buyer", "buyer__seller_profile",
+        "seller", "seller__seller_profile",
+    ).filter(listing_id=listing_id).filter(
+        Q(buyer_id=user.pk, seller_id=other_id) | Q(seller_id=user.pk, buyer_id=other_id)
+    ).first()
+    if conversation is None:
+        raise Http404("Conversation not found.")
+    return conversation
+
+
+def _serialize_thread(conversation: Conversation, user, *, messages=None):
+    other = conversation.seller if conversation.buyer_id == user.pk else conversation.buyer
+    profile = getattr(other, "seller_profile", None) if other else None
+    listing = conversation.listing
+    msgs = messages if messages is not None else list(
+        conversation.messages.select_related("sender").order_by("created_at", "message_id")
+    )
+    unread = conversation_unread_count(conversation, user)
+    last = msgs[-1] if msgs else None
+    return {
+        "key": str(conversation.conversation_id),
+        "conversation_id": conversation.conversation_id,
+        "legacy_key": f"{listing.listing_id}-{other.pk}" if other else None,
+        "listing": {
+            "listing_id": listing.listing_id,
+            "title": listing.title,
+            "slug": listing.slug,
+            "price": str(listing.price),
+            "picture_url": listing.picture_url,
+            "glyph": listing.glyph,
+            "tone": listing.tone,
+            "location": listing.location,
+            "condition_label": listing.condition_label,
+        },
+        "other_user": {
+            "user_id": other.pk if other else None,
+            "name": other.user_name if other else "Unknown user",
+            "slug": slugify(other.user_name) if other else "user",
+            "shop": (profile.business_name if profile and profile.business_name else (other.user_name if other else "Unknown user")),
+            "picture_url": other.picture_url if other else None,
+            "location": other.location if other else None,
+            "is_verified": bool(other and (other.phone_verified_at or other.is_verified)),
+            "rating_avg": str(other.rating_avg) if other else "0.00",
+            "rating_count": other.rating_count if other else 0,
+        },
+        "messages": [
+            {
+                "inquiry_id": m.message_id,
+                "message_id": m.message_id,
+                "conversation_id": conversation.conversation_id,
+                "listing_id": listing.listing_id,
+                "listing_title": listing.title,
+                "listing_slug": listing.slug,
+                "sender": m.sender_id,
+                "sender_name": m.sender.user_name if m.sender else None,
+                "recipient": conversation.seller_id if m.sender_id == conversation.buyer_id else conversation.buyer_id,
+                "recipient_name": (conversation.seller.user_name if m.sender_id == conversation.buyer_id else conversation.buyer.user_name),
+                "message": m.body,
+                "type": m.type,
+                "read_at": None,
+                "created_at": m.created_at.isoformat() if m.created_at else None,
+            }
+            for m in msgs
+        ],
+        "unread": unread,
+        "last_message": last.body if last else "",
+        "last_at": last.created_at.isoformat() if last and last.created_at else None,
+    }
+
+
+class ConversationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
+    serializer_class = ConversationSerializer
+    http_method_names = ["get", "post", "head", "options"]
+    write_scope = "message_write"
+
+    def get_permissions(self):
+        if self.action in ("create", "messages", "read", "report"):
+            return [IsVerifiedUser()]
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        user = self.request.user
+        if not user.is_authenticated:
+            return Conversation.objects.none()
+        qs = (
+            Conversation.objects.filter(Q(buyer=user) | Q(seller=user))
+            .select_related("listing", "listing__category", "buyer", "buyer__seller_profile", "seller", "seller__seller_profile")
+            .order_by("-last_message_at", "-updated_at", "-conversation_id")
+        )
+        if getattr(self, "action", None) == "list":
+            qs = qs.filter(last_message_at__isnull=False)
+        return qs
+
+    def retrieve(self, request, *args, **kwargs):
+        conversation = _conversation_for_user_or_404(request.user, kwargs.get("pk"))
+        return Response(ConversationSerializer(conversation, context={"request": request}).data)
+
+    def create(self, request):
+        serializer = ConversationCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        listing = get_object_or_404(Listing, pk=serializer.validated_data["listing_id"])
+        try:
+            conversation, created = get_or_create_conversation(listing=listing, buyer=request.user)
+        except ChatPermissionError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        except ChatError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        payload = ConversationSerializer(conversation, context={"request": request}).data
+        return Response(payload, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
+
+    @action(detail=False, methods=["get"], url_path="unread-count")
+    def unread_count(self, request):
+        return Response({"count": unread_count_for_user(request.user)})
+
+    @action(detail=True, methods=["get", "post"])
+    def messages(self, request, pk=None):
+        conversation = _conversation_for_user_or_404(request.user, pk)
+        if request.method.lower() == "post":
+            serializer = MessageCreateSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            try:
+                message, created = send_message(
+                    conversation=conversation,
+                    sender=request.user,
+                    body=serializer.validated_data["body"],
+                    client_msg_id=serializer.validated_data.get("client_msg_id"),
+                )
+            except ChatPermissionError as exc:
+                return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+            except ChatError as exc:
+                return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+            if created:
+                recipient = conversation.seller if conversation.buyer_id == request.user.pk else conversation.buyer
+                conversation_message_notification(message, recipient=recipient)
+                try:
+                    from marketplace.realtime import publish_to_user
+                    publish_to_user(recipient.pk, {
+                        "type": "message.created",
+                        "conversation_id": conversation.conversation_id,
+                        "message": MessageSerializer(message, context={"request": request}).data,
+                    })
+                except Exception:
+                    pass
+            return Response(
+                MessageSerializer(message, context={"request": request}).data,
+                status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+            )
+
+        qs = conversation.messages.select_related("sender").order_by("created_at", "message_id")
+        before_id = request.query_params.get("before_id")
+        after_id = request.query_params.get("after_id")
+        if before_id:
+            qs = qs.filter(message_id__lt=int(before_id))
+        if after_id:
+            qs = qs.filter(message_id__gt=int(after_id))
+        limit = min(max(int(request.query_params.get("limit", 50)), 1), 100)
+        # For before_id pagination return latest N before cursor.
+        if before_id and not after_id:
+            msgs = list(qs.order_by("-created_at", "-message_id")[:limit])
+            msgs.reverse()
+        else:
+            msgs = list(qs[:limit])
+        return Response(MessageSerializer(msgs, many=True, context={"request": request}).data)
+
+    @action(detail=True, methods=["post"])
+    def read(self, request, pk=None):
+        conversation = _conversation_for_user_or_404(request.user, pk)
+        serializer = ConversationReadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            updated = mark_conversation_read(
+                conversation=conversation,
+                user=request.user,
+                last_read_message_id=serializer.validated_data.get("last_read_message_id"),
+            )
+        except ChatError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"updated": updated})
+
+    @action(detail=False, methods=["post"], url_path="read-all")
+    def read_all(self, request):
+        return Response({"updated": mark_all_read(user=request.user)})
+
+    @action(detail=True, methods=["post"])
+    def report(self, request, pk=None):
+        conversation = _conversation_for_user_or_404(request.user, pk)
+        serializer = ReportCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        message = None
+        message_id = serializer.validated_data.get("message_id")
+        if message_id:
+            message = get_object_or_404(Message, pk=message_id)
+        try:
+            report = create_report(
+                conversation=conversation,
+                reporter=request.user,
+                message=message,
+                reason=serializer.validated_data["reason"],
+                details=serializer.validated_data.get("details", ""),
+            )
+        except ChatError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"report_id": report.report_id, "status": report.status}, status=status.HTTP_201_CREATED)
+
+
 class InquiryViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
+    """Legacy compat adapter over conversations/messages."""
     serializer_class = InquirySerializer
     http_method_names = ["get", "post", "head", "options"]
     write_scope = "message_write"
 
     def get_queryset(self):
-        user = self.request.user
-        if not user.is_authenticated:
-            return ListingInquiry.objects.none()
-        queryset = ListingInquiry.objects.select_related(
-            "listing",
-            "listing__seller",
-            "sender",
-            "sender__seller_profile",
-            "recipient",
-            "recipient__seller_profile",
-        )
-        direction = self.request.query_params.get("direction")
-        if direction == "received":
-            queryset = queryset.filter(recipient=user)
-        elif direction == "sent":
-            queryset = queryset.filter(sender=user)
-        else:
-            queryset = queryset.filter(Q(sender=user) | Q(recipient=user))
-        listing_id = self.request.query_params.get("listing")
-        if listing_id:
-            queryset = queryset.filter(listing_id=listing_id)
-        return queryset.order_by("created_at", "inquiry_id")
+        # Legacy list endpoint not used by frontend; return empty safe queryset.
+        return ListingInquiry.objects.none()
 
     def get_permissions(self):
         return [IsAuthenticated()]
@@ -400,154 +652,126 @@ class InquiryViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
 
     @action(detail=False, methods=["get"], url_path="unread-count")
     def unread_count(self, request):
-        count = ListingInquiry.objects.filter(
-            recipient=request.user, read_at__isnull=True
-        ).count()
-        return Response({"count": count})
+        return Response({"count": unread_count_for_user(request.user)})
 
     @action(detail=False, methods=["post"])
     def reply(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        inquiry = get_object_or_404(
-            ListingInquiry.objects.select_related("listing", "sender", "recipient"),
-            pk=serializer.validated_data["inquiry_id"],
-        )
-        user = request.user
-        if user.pk not in (inquiry.sender_id, inquiry.recipient_id):
-            return Response(
-                {"detail": "You are not part of this conversation"},
-                status=status.HTTP_403_FORBIDDEN,
+        inquiry_id = serializer.validated_data["inquiry_id"]
+        message = Message.objects.select_related("conversation", "conversation__listing", "conversation__buyer", "conversation__seller").filter(
+            Q(message_id=inquiry_id) | Q(metadata__legacy_inquiry_id=inquiry_id)
+        ).first()
+        if message is None:
+            return Response({"detail": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND)
+        conversation = message.conversation
+        try:
+            reply_msg, created = send_message(
+                conversation=conversation,
+                sender=request.user,
+                body=serializer.validated_data["message"],
             )
-        recipient = (
-            inquiry.recipient if inquiry.sender_id == user.pk else inquiry.sender
-        )
-        if recipient is None:
-            return Response(
-                {"detail": "This conversation is no longer available"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        reply = ListingInquiry.objects.create(
-            listing=inquiry.listing,
-            sender=user,
-            recipient=recipient,
-            message=serializer.validated_data["message"],
-        )
-        message_notification(reply)
-        return Response(
-            InquirySerializer(reply, context={"request": request}).data,
-            status=status.HTTP_201_CREATED,
-        )
+        except ChatPermissionError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+        except ChatError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        if created:
+            recipient = conversation.seller if conversation.buyer_id == request.user.pk else conversation.buyer
+            conversation_message_notification(reply_msg, recipient=recipient)
+            try:
+                from marketplace.realtime import publish_to_user
+                publish_to_user(recipient.pk, {
+                    "type": "message.created",
+                    "conversation_id": conversation.conversation_id,
+                    "message": MessageSerializer(reply_msg, context={"request": request}).data,
+                })
+            except Exception:
+                pass
+        # Return legacy-ish shape
+        return Response({
+            "inquiry_id": reply_msg.message_id,
+            "listing_id": conversation.listing_id,
+            "listing_title": conversation.listing.title,
+            "listing_slug": conversation.listing.slug,
+            "sender": reply_msg.sender_id,
+            "sender_name": request.user.user_name,
+            "recipient": conversation.seller_id if reply_msg.sender_id == conversation.buyer_id else conversation.buyer_id,
+            "recipient_name": None,
+            "message": reply_msg.body,
+            "read_at": None,
+            "created_at": reply_msg.created_at.isoformat(),
+        }, status=status.HTTP_201_CREATED)
 
     @action(detail=False, methods=["post"])
     def read(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:
-            listing_id, other_id = (
-                int(part) for part in serializer.validated_data["thread"].split("-", 1)
-            )
-        except (TypeError, ValueError):
-            return Response(
-                {"detail": "Invalid conversation key"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        updated = ListingInquiry.objects.filter(
-            recipient=request.user,
-            listing_id=listing_id,
-            sender_id=other_id,
-            read_at__isnull=True,
-        ).update(read_at=timezone.now())
+            conversation = _resolve_conversation_from_key(request.user, serializer.validated_data["thread"])
+        except ChatError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except Http404:
+            return Response({"detail": "Conversation not found."}, status=status.HTTP_404_NOT_FOUND)
+        updated = mark_conversation_read(conversation=conversation, user=request.user)
         return Response({"updated": updated})
 
     @action(detail=False, methods=["post"])
     def read_all(self, request):
-        updated = ListingInquiry.objects.filter(
-            recipient=request.user, read_at__isnull=True
-        ).update(read_at=timezone.now())
-        return Response({"updated": updated})
+        return Response({"updated": mark_all_read(user=request.user)})
 
     @action(detail=False, methods=["get"])
     def threads(self, request):
         user = request.user
-        queryset = ListingInquiry.objects.select_related(
-            "listing",
-            "sender",
-            "sender__seller_profile",
-            "recipient",
-            "recipient__seller_profile",
-        ).filter(Q(sender=user) | Q(recipient=user))
-
         key = request.query_params.get("key")
+        qs = Conversation.objects.filter(Q(buyer=user) | Q(seller=user)).select_related(
+            "listing", "listing__category", "buyer", "buyer__seller_profile", "seller", "seller__seller_profile"
+        )
         if key:
             try:
-                listing_id, other_id = (int(part) for part in key.split("-", 1))
-            except (TypeError, ValueError):
-                return Response(
-                    {"detail": "Invalid conversation key"},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            queryset = queryset.filter(listing_id=listing_id).filter(
-                Q(sender_id=other_id) | Q(recipient_id=other_id)
-            )
+                conversation = _resolve_conversation_from_key(user, key)
+            except (ChatError, Http404):
+                return Response([], status=status.HTTP_200_OK)
+            qs = qs.filter(pk=conversation.pk)
+        else:
+            qs = qs.filter(messages__isnull=False).distinct()
+        qs = qs.order_by("-last_message_at", "-updated_at", "-conversation_id")
+        threads = []
+        for conversation in qs:
+            msgs = list(conversation.messages.select_related("sender").order_by("created_at", "message_id"))
+            threads.append(_serialize_thread(conversation, user, messages=msgs))
+        return Response(threads)
 
-        threads = {}
-        for inquiry in queryset.order_by("created_at", "inquiry_id"):
-            other = (
-                inquiry.recipient
-                if inquiry.sender_id == user.pk
-                else inquiry.sender
-            )
-            if other is None:
-                continue
-            thread_key = f"{inquiry.listing_id}-{other.pk}"
-            thread = threads.get(thread_key)
-            if thread is None:
-                profile = getattr(other, "seller_profile", None)
-                thread = {
-                    "key": thread_key,
-                    "listing": {
-                        "listing_id": inquiry.listing_id,
-                        "title": inquiry.listing.title,
-                        "slug": inquiry.listing.slug,
-                        "price": str(inquiry.listing.price),
-                        "picture_url": inquiry.listing.picture_url,
-                        "glyph": inquiry.listing.glyph,
-                        "tone": inquiry.listing.tone,
-                        "location": inquiry.listing.location,
-                        "condition_label": inquiry.listing.condition_label,
-                    },
-                    "other_user": {
-                        "user_id": other.pk,
-                        "name": other.user_name,
-                        "slug": slugify(other.user_name),
-                        "shop": profile.business_name if profile and profile.business_name else other.user_name,
-                        "picture_url": other.picture_url,
-                        "location": other.location,
-                        "is_verified": bool(other.phone_verified_at or other.is_verified),
-                        "rating_avg": str(other.rating_avg),
-                        "rating_count": other.rating_count,
-                    },
-                    "messages": [],
-                    "unread": 0,
-                    "last_message": "",
-                    "last_at": None,
-                }
-                threads[thread_key] = thread
-            thread["messages"].append(
-                InquirySerializer(inquiry, context={"request": request}).data
-            )
-            if inquiry.recipient_id == user.pk and inquiry.read_at is None:
-                thread["unread"] += 1
-            thread["last_message"] = inquiry.message
-            thread["last_at"] = inquiry.created_at.isoformat()
 
-        ordered = sorted(
-            threads.values(),
-            key=lambda item: item["last_at"] or "",
-            reverse=True,
-        )
-        return Response(ordered)
+class BlockViewSet(ScopedThrottleMixin, ModelViewSet):
+    http_method_names = ["get", "post", "delete", "head", "options"]
+    write_scope = "message_write"
+    serializer_class = UserPublicSerializer
+
+    def get_permissions(self):
+        return [IsAuthenticated()]
+
+    def get_queryset(self):
+        return Block.objects.filter(blocker=self.request.user).select_related("blocked").order_by("-created_at")
+
+    def list(self, request, *args, **kwargs):
+        blocks = self.get_queryset()
+        data = [{"user_id": b.blocked_id, "created_at": b.created_at.isoformat()} for b in blocks]
+        return Response(data)
+
+    def create(self, request, *args, **kwargs):
+        serializer = BlockCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        target_id = serializer.validated_data["user_id"]
+        if target_id == request.user.pk:
+            return Response({"detail": "You cannot block yourself."}, status=status.HTTP_400_BAD_REQUEST)
+        target = get_object_or_404(User, pk=target_id)
+        Block.objects.get_or_create(blocker=request.user, blocked=target)
+        return Response({"user_id": target_id, "blocked": True}, status=status.HTTP_201_CREATED)
+
+    def destroy(self, request, *args, **kwargs):
+        # pk is blocked user id
+        Block.objects.filter(blocker=request.user, blocked_id=kwargs.get("pk")).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class NotificationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):

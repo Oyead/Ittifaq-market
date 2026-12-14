@@ -3,7 +3,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from marketplace.models import Category, Listing, ListingInquiry, Notification, User
+from marketplace.models import Category, Conversation, Listing, Message, Notification, User
 
 
 def make_user(phone, name):
@@ -28,23 +28,28 @@ class ActivityTests(APITestCase):
         )
 
     def test_threads_and_unread_counts(self):
-        first = ListingInquiry.objects.create(
+        conversation = Conversation.objects.create(
             listing=self.listing,
-            sender=self.buyer,
-            recipient=self.seller,
-            message="Is this available?",
+            buyer=self.buyer,
+            seller=self.seller,
         )
-        ListingInquiry.objects.create(
-            listing=self.listing,
+        first = Message.objects.create(
+            conversation=conversation,
             sender=self.buyer,
-            recipient=self.seller,
-            message="Can you hold it?",
+            type=Message.Type.TEXT,
+            body="Is this available?",
         )
-        ListingInquiry.objects.create(
-            listing=self.listing,
+        Message.objects.create(
+            conversation=conversation,
+            sender=self.buyer,
+            type=Message.Type.TEXT,
+            body="Can you hold it?",
+        )
+        Message.objects.create(
+            conversation=conversation,
             sender=self.seller,
-            recipient=self.buyer,
-            message="Yes, until Thursday.",
+            type=Message.Type.TEXT,
+            body="Yes, until Thursday.",
         )
 
         self.client.force_authenticate(user=self.seller)
@@ -56,7 +61,7 @@ class ActivityTests(APITestCase):
         self.assertEqual(threads.status_code, status.HTTP_200_OK)
         self.assertEqual(len(threads.data), 1)
         thread = threads.data[0]
-        self.assertEqual(thread["key"], f"{self.listing.listing_id}-{self.buyer.pk}")
+        self.assertEqual(thread["key"], str(conversation.conversation_id))
         self.assertEqual(thread["unread"], 2)
         self.assertEqual(len(thread["messages"]), 3)
         self.assertEqual(thread["last_message"], "Yes, until Thursday.")
@@ -74,7 +79,7 @@ class ActivityTests(APITestCase):
 
         reply = self.client.post(
             reverse("inquiry-reply"),
-            {"inquiry_id": first.inquiry_id, "message": "Still interested?"},
+            {"inquiry_id": first.message_id, "message": "Still interested?"},
             format="json",
         )
         self.assertEqual(reply.status_code, status.HTTP_201_CREATED)

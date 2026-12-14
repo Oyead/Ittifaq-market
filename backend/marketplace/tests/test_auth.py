@@ -212,10 +212,13 @@ class AuthFlowTests(APITestCase):
             format="json",
         )
         self.assertEqual(contact.status_code, status.HTTP_201_CREATED)
-        inquiry = ListingInquiry.objects.get()
-        self.assertEqual(inquiry.sender.phone, "+971501000101")
-        self.assertEqual(inquiry.recipient.phone, "+971501000199")
-        self.assertEqual(inquiry.message, "Is this available?")
+        from marketplace.models import Conversation, Message
+        conversation = Conversation.objects.get()
+        self.assertEqual(conversation.buyer.phone, "+971501000101")
+        self.assertEqual(conversation.seller.phone, "+971501000199")
+        message = Message.objects.get(conversation=conversation)
+        self.assertEqual(message.body, "Is this available?")
+        self.assertEqual(message.sender.phone, "+971501000101")
 
 
 @override_settings(

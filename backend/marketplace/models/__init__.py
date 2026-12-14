@@ -1,5 +1,6 @@
 from .audit import AuditEvent
 from .category import Category
+from .chat import Block, Conversation, ConversationRead, Message, Report
 from .favorite import ListingFavorite
 from .inquiry import ListingInquiry
 from .listing import Listing
@@ -15,16 +16,21 @@ from .user import User
 
 __all__ = [
     "AuditEvent",
+    "Block",
     "Category",
+    "Conversation",
+    "ConversationRead",
     "Listing",
     "ListingFavorite",
     "ListingInquiry",
+    "Message",
     "Notification",
     "Order",
     "Payment",
     "PhoneOTP",
     "RefreshToken",
     "RefreshTokenFamily",
+    "Report",
     "Review",
     "Role",
     "RoleAssignment",

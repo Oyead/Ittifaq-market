@@ -26,4 +26,4 @@ ENV DJANGO_SETTINGS_MODULE=ittifaq.settings.prod
 
 EXPOSE 8000
 
-CMD ["gunicorn", "ittifaq.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]
+CMD ["daphne", "-b", "0.0.0.0", "-p", "8000", "ittifaq.asgi:application"]

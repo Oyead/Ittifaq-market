@@ -2,12 +2,17 @@ from django.utils.text import slugify
 from rest_framework import serializers
 
 from marketplace.models import (
+    Block,
     Category,
+    Conversation,
+    ConversationRead,
     Listing,
     ListingInquiry,
+    Message,
     Notification,
     Order,
     Payment,
+    Report,
     Review,
     Role,
     SellerProfile,
@@ -530,3 +535,118 @@ class InquiryReplySerializer(serializers.Serializer):
 
 class InquiryReadSerializer(serializers.Serializer):
     thread = serializers.CharField(max_length=64)
+
+class ConversationListingSerializer(serializers.ModelSerializer):
+    listing_id = serializers.IntegerField(read_only=True)
+    category_slug = serializers.SerializerMethodField()
+    condition_label = serializers.CharField(read_only=True)
+
+    class Meta:
+        model = Listing
+        fields = [
+            "listing_id", "title", "slug", "price", "picture_url", "glyph", "tone",
+            "location", "condition_label", "category_slug",
+        ]
+
+    def get_category_slug(self, obj):
+        return slugify(obj.category.name) if obj.category_id else ""
+
+
+class ConversationUserSerializer(serializers.ModelSerializer):
+    slug = serializers.SerializerMethodField()
+    shop = serializers.SerializerMethodField()
+    is_verified = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            "user_id", "user_name", "slug", "shop", "picture_url", "location",
+            "is_verified", "rating_avg", "rating_count",
+        ]
+
+    def get_slug(self, obj):
+        return slugify(obj.user_name)
+
+    def get_shop(self, obj):
+        profile = getattr(obj, "seller_profile", None)
+        if profile and profile.business_name:
+            return profile.business_name
+        return obj.user_name
+
+    def get_is_verified(self, obj):
+        return bool(obj.phone_verified_at or obj.is_verified)
+
+
+class MessageSerializer(serializers.ModelSerializer):
+    sender_name = serializers.CharField(source="sender.user_name", read_only=True, default=None)
+
+    class Meta:
+        model = Message
+        fields = [
+            "message_id", "conversation_id", "sender", "sender_name", "type",
+            "body", "image_url", "metadata", "client_msg_id", "created_at",
+        ]
+        read_only_fields = fields
+
+
+class ConversationSerializer(serializers.ModelSerializer):
+    listing = ConversationListingSerializer(read_only=True)
+    other_user = serializers.SerializerMethodField()
+    last_message = serializers.SerializerMethodField()
+    unread = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Conversation
+        fields = [
+            "conversation_id", "listing", "buyer_id", "seller_id", "other_user",
+            "last_message", "last_message_at", "unread", "created_at", "updated_at",
+        ]
+        read_only_fields = fields
+
+    def _other(self, obj):
+        request = self.context.get("request")
+        uid = request.user.pk if request and request.user.is_authenticated else None
+        return obj.seller if obj.buyer_id == uid else obj.buyer
+
+    def get_other_user(self, obj):
+        other = self._other(obj)
+        if other is None:
+            return None
+        return ConversationUserSerializer(other, context=self.context).data
+
+    def get_last_message(self, obj):
+        msg = getattr(obj, "last_message_obj", None)
+        if msg is None:
+            msgs = getattr(obj, "_prefetched_objects_cache", {}).get("messages")
+            if msgs:
+                msg = msgs[0]
+        if msg is None:
+            return None
+        return MessageSerializer(msg, context=self.context).data
+
+    def get_unread(self, obj):
+        return int(getattr(obj, "unread_count", 0) or 0)
+
+
+
+class ConversationCreateSerializer(serializers.Serializer):
+    listing_id = serializers.IntegerField(min_value=1)
+
+
+class MessageCreateSerializer(serializers.Serializer):
+    body = serializers.CharField(max_length=2000, trim_whitespace=True, allow_blank=False)
+    client_msg_id = serializers.UUIDField(required=False, allow_null=True)
+
+
+class ConversationReadSerializer(serializers.Serializer):
+    last_read_message_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+
+
+class ReportCreateSerializer(serializers.Serializer):
+    message_id = serializers.IntegerField(min_value=1, required=False, allow_null=True)
+    reason = serializers.CharField(max_length=120, trim_whitespace=True)
+    details = serializers.CharField(max_length=2000, trim_whitespace=True, required=False, allow_blank=True, default="")
+
+
+class BlockCreateSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField(min_value=1)

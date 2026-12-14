@@ -2,7 +2,9 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from .views import (
+    BlockViewSet,
     CategoryViewSet,
+    ConversationViewSet,
     InquiryViewSet,
     ListingViewSet,
     NotificationViewSet,
@@ -16,7 +18,9 @@ from .views import (
 router = DefaultRouter()
 router.register("categories", CategoryViewSet, basename="category")
 router.register("listings", ListingViewSet, basename="listing")
+router.register("conversations", ConversationViewSet, basename="conversation")
 router.register("inquiries", InquiryViewSet, basename="inquiry")
+router.register("blocks", BlockViewSet, basename="block")
 router.register("notifications", NotificationViewSet, basename="notification")
 router.register("orders", OrderViewSet, basename="order")
 router.register("payments", PaymentViewSet, basename="payment")
