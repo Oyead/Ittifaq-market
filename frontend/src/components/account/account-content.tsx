@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { PageIntro } from "@/components/market-shell";
 import { ArrowRight } from "@/components/icons";
+import { LoadingScreen } from "@/components/loading-screen";
 import {
   Badge,
   Breadcrumbs,
@@ -92,7 +93,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
     };
   }, [ready, user]);
 
-  if (!ready || !user) return <AccountSkeleton />;
+  if (!ready || !user) return <LoadingScreen message="Opening your account..." />;
 
   const userListings = listings.filter(
     (listing) => listing.sellerUserId === user.user_id,
@@ -317,18 +318,5 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
         </div>
       </div>
     </>
-  );
-}
-
-function AccountSkeleton() {
-  return (
-    <div className="page-measure py-16">
-      <div className="h-4 w-32 animate-pulse rounded-full bg-brand/15" />
-      <div className="mt-4 h-12 w-3/4 animate-pulse rounded-2xl bg-brand/10" />
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="h-64 animate-pulse rounded-2xl bg-brand/10" />
-        <div className="h-64 animate-pulse rounded-2xl bg-brand/10" />
-      </div>
-    </div>
   );
 }

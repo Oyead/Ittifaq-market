@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Inter_Tight, Tajawal } from "next/font/google";
 
 import { AuthProvider } from "@/components/auth/auth-provider";
+import { OfflineBanner } from "@/components/offline-banner";
 import { ViewControls } from "@/components/view-controls";
 
 import "./globals.css";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body>
         <AuthProvider>{children}</AuthProvider>
+        <OfflineBanner />
         <ViewControls />
       </body>
     </html>

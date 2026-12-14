@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
+import { LoadingScreen } from "@/components/loading-screen";
 import { getOrder, getPayment, sendMockWebhook, type Order, type Payment } from "@/lib/checkout";
 
 type MethodTab = "card" | "wallet" | "instapay" | "fawry";
@@ -99,7 +100,7 @@ export function MockCheckoutScreen({
   }
 
   if (loading) {
-    return <div className="rounded-2xl border border-border bg-cream/85 p-8 text-sm text-ink-soft">Loading mock checkout…</div>;
+    return <LoadingScreen compact message="Opening secure checkout..." />;
   }
 
   if (error && !order) {

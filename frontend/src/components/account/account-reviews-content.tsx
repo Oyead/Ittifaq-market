@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ReviewForm } from "@/components/account/review-form";
 import { useAuth } from "@/components/auth/auth-provider";
 import { ArrowRight } from "@/components/icons";
+import { LoadingScreen } from "@/components/loading-screen";
 import {
   EmptyState,
   PriceTag,
@@ -90,7 +91,7 @@ export function AccountReviewsContent() {
     };
   }, [ready, user]);
 
-  if (!ready || !user) return <ReviewsSkeleton />;
+  if (!ready || !user) return <LoadingScreen message="Opening your reviews..." />;
 
   const ratingCount = summary?.count ?? user.rating_count ?? 0;
   const ratingValue =
@@ -351,16 +352,4 @@ function ReplyForm({
   );
 }
 
-function ReviewsSkeleton() {
-  return (
-    <div className="page-measure py-16">
-      <div className="h-4 w-32 animate-pulse rounded-full bg-brand/15" />
-      <div className="mt-4 h-12 w-3/4 animate-pulse rounded-2xl bg-brand/10" />
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
-        <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
-        <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
-      </div>
-    </div>
-  );
-}
+

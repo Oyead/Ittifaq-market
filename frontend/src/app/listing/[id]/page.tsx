@@ -7,6 +7,7 @@ import { ListingCard } from "@/components/listing-card";
 import { ListingGallery } from "@/components/listing-gallery";
 import { ListingSaveButton } from "@/components/listing-save-button";
 import { ListingStats } from "@/components/listing-stats";
+import { MessageSellerButton } from "@/components/message-seller-button";
 import { ArrowRight } from "@/components/icons";
 import { PageIntro, MarketShell } from "@/components/market-shell";
 import {
@@ -192,9 +193,7 @@ async function ListingContent({ params }: ListingPageProps) {
                 <Link className="btn-secondary w-full" href={`/cart?add=${listing.id}`}>
                   Add to cart
                 </Link>
-                <Link className="btn-ghost w-full border border-border" href={`/messages?listing=${listing.id}`}>
-                  Message seller
-                </Link>
+                <MessageSellerButton listingId={listing.listingId} />
               </div>
               <div className="mt-5 border-t border-border pt-4">
                 <TrustStrip items={["Secure payment", "Buyer protection", "Pickup available"]} />

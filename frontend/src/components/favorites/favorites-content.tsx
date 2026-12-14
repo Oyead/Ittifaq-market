@@ -6,8 +6,9 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { ListingCard } from "@/components/listing-card";
+import { LoadingScreen } from "@/components/loading-screen";
 import { MarketShell, PageIntro } from "@/components/market-shell";
-import { Breadcrumbs, EmptyState, SectionHeading } from "@/components/ui";
+import { Breadcrumbs, EmptyState } from "@/components/ui";
 import { getFavoriteListings, type FavoriteListing } from "@/lib/favorites";
 import {
   LISTING_SAVED_EVENT,
@@ -77,9 +78,7 @@ export function FavoritesContent() {
   if (!ready || !user) {
     return (
       <MarketShell>
-        <div className="page-measure py-16">
-          <div className="h-40 animate-pulse rounded-2xl bg-brand/10" />
-        </div>
+        <LoadingScreen message="Opening your saved finds..." />
       </MarketShell>
     );
   }
@@ -107,11 +106,7 @@ export function FavoritesContent() {
             {error}
           </p>
         ) : loading ? (
-          <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-            <div className="h-72 animate-pulse rounded-2xl bg-brand/10" />
-            <div className="h-72 animate-pulse rounded-2xl bg-brand/10" />
-            <div className="h-72 animate-pulse rounded-2xl bg-brand/10" />
-          </div>
+          <LoadingScreen compact message="Gathering your saved finds..." />
         ) : savedListings.length > 0 ? (
           <div className="mt-8 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {savedListings.map((listing) => (

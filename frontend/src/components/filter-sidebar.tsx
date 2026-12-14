@@ -16,7 +16,12 @@ type FilterSidebarProps = {
   q?: string;
   sort?: string;
   conditions?: string[];
-  sizes?: string[];
+  categoryFilters?: {
+    name: string;
+    label: string;
+    options: { value: string; checked: boolean }[];
+  }[];
+  categoryFilterValues?: Record<string, string[]>;
   min?: string;
   max?: string;
   verified?: boolean;
@@ -26,14 +31,13 @@ type FilterSidebarProps = {
 };
 
 const conditionOptions = ["Like new", "Excellent", "Good", "For parts"];
-const sizeOptions = ["XS", "S", "M", "L", "XL", "One size"];
 
 function categoryHref({
   category,
   q,
   sort,
   conditions = [],
-  sizes = [],
+  categoryFilterValues = {},
   min,
   max,
   verified,
@@ -45,7 +49,10 @@ function categoryHref({
   if (category) params.set("category", category);
   if (sort) params.set("sort", sort);
   conditions.forEach((condition) => params.append("condition", condition));
-  sizes.forEach((size) => params.append("size", size));
+  Object.entries(categoryFilterValues).forEach(([name, values]) => {
+    if (!category || !name.startsWith(`${category}.`)) return;
+    values.forEach((value) => params.append(name, value));
+  });
   if (min) params.set("min", min);
   if (max) params.set("max", max);
   if (verified) params.set("verified", "1");
@@ -64,7 +71,8 @@ export function FilterSidebar({
   q,
   sort,
   conditions = [],
-  sizes = [],
+  categoryFilters = [],
+  categoryFilterValues = {},
   min,
   max,
   verified = false,
@@ -121,25 +129,27 @@ export function FilterSidebar({
             </div>
           </div>
 
-          <div>
-            <p className="field-label">Size</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {sizeOptions.map((size) => (
-                <label className="cursor-pointer" key={size}>
-                  <input
-                    className="peer sr-only"
-                    defaultChecked={sizes.includes(size)}
-                    name="size"
-                    type="checkbox"
-                    value={size}
-                  />
-                  <span className="inline-flex min-w-9 items-center justify-center rounded-lg border border-line bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-soft transition hover:border-charcoal/40 peer-checked:border-charcoal peer-checked:bg-charcoal peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-teal/20">
-                    {size}
-                  </span>
-                </label>
+          {categoryFilters.length > 0 ? (
+            <div className="space-y-4 rounded-xl border border-line/70 bg-white/60 p-3">
+              {categoryFilters.map((group) => (
+                <div key={group.name}>
+                  <p className="field-label">{group.label}</p>
+                  <div className="mt-1">
+                    {group.options.map((option) => (
+                      <FilterCheckbox
+                        defaultChecked={option.checked}
+                        key={option.value}
+                        name={group.name}
+                        value={option.value}
+                      >
+                        {option.value}
+                      </FilterCheckbox>
+                    ))}
+                  </div>
+                </div>
               ))}
             </div>
-          </div>
+          ) : null}
 
           <div>
             <p className="field-label">Price (EGP)</p>
@@ -193,7 +203,17 @@ export function FilterSidebar({
                 className={`block rounded-lg px-3 py-2 text-sm transition hover:bg-mist hover:text-charcoal ${
                   !category ? "bg-mist font-bold text-charcoal" : "font-medium text-ink-soft"
                 }`}
-                href={categoryHref({ q, sort, conditions, sizes, min, max, verified, handmade, location })}
+                href={categoryHref({
+                  q,
+                  sort,
+                  conditions,
+                  categoryFilterValues,
+                  min,
+                  max,
+                  verified,
+                  handmade,
+                  location,
+                })}
               >
                 All categories
               </Link>
@@ -209,7 +229,7 @@ export function FilterSidebar({
                     q,
                     sort,
                     conditions,
-                    sizes,
+                    categoryFilterValues,
                     min,
                     max,
                     verified,

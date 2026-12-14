@@ -15,6 +15,7 @@ import {
   Star as LucideStar,
   Store as LucideStore,
   Tag as LucideTag,
+  WifiOff as LucideWifiOff,
 } from "lucide-react";
 
 type IconProps = {
@@ -87,4 +88,8 @@ export function Store({ className }: IconProps) {
 
 export function Tag({ className }: IconProps) {
   return <LucideTag aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+}
+
+export function WifiOff({ className }: IconProps) {
+  return <LucideWifiOff aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
 }
