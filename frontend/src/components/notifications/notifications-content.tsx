@@ -212,11 +212,11 @@ export function NotificationsContent() {
         <div className="mt-8 rounded-2xl border border-border bg-cream/70 p-5 text-sm leading-6 text-ink-soft">
           <p className="font-bold text-ink">Too many alerts?</p>
           <p className="mt-1">
-            You can pause price-drop alerts and saved-find reminders from Account settings.
+            You can pause price-drop alerts and saved-find reminders from Settings.
           </p>
           <Link
             className="mt-2 inline-flex items-center gap-1.5 font-bold text-brand"
-            href="/account"
+            href="/settings"
           >
             Manage notifications <ArrowRight className="h-4 w-4" />
           </Link>

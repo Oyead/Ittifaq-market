@@ -517,7 +517,7 @@ export const faqs = [
   {
     question: "How do I close my stall?",
     answer:
-      "You can pause or close your stall from Account settings. Existing orders and conversations stay available until they are complete, so buyers are never left without a record.",
+      "You can pause or close your stall from Settings. Existing orders and conversations stay available until they are complete, so buyers are never left without a record.",
   },
   {
     question: "How are featured finds chosen?",

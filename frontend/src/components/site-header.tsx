@@ -17,7 +17,7 @@ import { getFavoriteCount } from "@/lib/favorites";
 import { LISTING_SAVED_EVENT } from "@/lib/listing-events";
 
 import { useAuth } from "./auth/auth-provider";
-import { ChevronDown, ShieldCheck } from "./icons";
+import { ChevronDown } from "./icons";
 import { LanguageToggle } from "./language-toggle";
 import { MarketSelect } from "./market-select";
 import { PlatformTag } from "./platform-tag";
@@ -531,8 +531,8 @@ export function SiteHeader() {
               </Link>
               {user ? (
                 <>
-                  <Link className="btn-secondary" href="/account" onClick={() => setOpen(false)}>
-                    Account settings
+                  <Link className="btn-secondary" href="/settings" onClick={() => setOpen(false)}>
+                    Settings
                   </Link>
                   <button
                     className="btn-secondary"
