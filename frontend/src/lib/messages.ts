@@ -2,6 +2,8 @@ import { apiFetch } from "./api";
 
 export type ApiInquiry = {
   inquiry_id: number;
+  message_id?: number;
+  conversation_id?: number;
   listing_id: number;
   listing_title: string;
   listing_slug: string;
@@ -10,12 +12,15 @@ export type ApiInquiry = {
   recipient: number | null;
   recipient_name: string | null;
   message: string;
+  type?: string;
   read_at: string | null;
   created_at: string;
 };
 
 export type MessageThread = {
   key: string;
+  conversation_id?: number;
+  legacy_key?: string | null;
   listing: {
     listing_id: number;
     title: string;
@@ -44,6 +49,17 @@ export type MessageThread = {
   last_at: string | null;
 };
 
+export type Conversation = {
+  conversation_id: number;
+  listing: MessageThread["listing"];
+  buyer_id: number;
+  seller_id: number;
+  other_user: MessageThread["other_user"] | null;
+  last_message: { body: string; created_at: string } | null;
+  last_message_at: string | null;
+  unread: number;
+};
+
 export async function getMessageThreads(): Promise<MessageThread[]> {
   return apiFetch<MessageThread[]>("/inquiries/threads/");
 }
@@ -56,7 +72,7 @@ export async function getMessageThread(key: string): Promise<MessageThread | nul
 }
 
 export async function getUnreadMessageCount(): Promise<number> {
-  const response = await apiFetch<{ count: number }>("/inquiries/unread-count/");
+  const response = await apiFetch<{ count: number }>("/conversations/unread-count/");
   return response.count;
 }
 
@@ -69,7 +85,7 @@ export async function markThreadRead(key: string): Promise<void> {
 }
 
 export async function markAllMessagesRead(): Promise<void> {
-  await apiFetch<{ updated: number }>("/inquiries/read_all/", { method: "POST" });
+  await apiFetch<{ updated: number }>("/conversations/read-all/", { method: "POST" });
 }
 
 export async function replyToThread(
@@ -81,6 +97,82 @@ export async function replyToThread(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ inquiry_id: inquiryId, message }),
   });
+}
+
+export async function createConversation(listingId: number): Promise<Conversation> {
+  return apiFetch<Conversation>("/conversations/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ listing_id: listingId }),
+  });
+}
+
+export async function reportConversation(
+  conversationId: number | string,
+  reason: string,
+  details = "",
+): Promise<void> {
+  await apiFetch(`/conversations/${conversationId}/report/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason, details }),
+  });
+}
+
+export async function blockUser(userId: number): Promise<void> {
+  await apiFetch("/blocks/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ user_id: userId }),
+  });
+}
+
+type ApiMessage = {
+  message_id: number;
+  conversation_id: number;
+  sender: number | null;
+  sender_name: string | null;
+  type: string;
+  body: string;
+  image_url?: string;
+  client_msg_id?: string | null;
+  created_at: string;
+};
+
+function normalizeMessage(message: ApiMessage | ApiInquiry): ApiInquiry {
+  const raw = message as ApiMessage & ApiInquiry;
+  return {
+    inquiry_id: raw.inquiry_id ?? raw.message_id,
+    message_id: raw.message_id ?? raw.inquiry_id,
+    conversation_id: raw.conversation_id,
+    listing_id: raw.listing_id ?? 0,
+    listing_title: raw.listing_title ?? "",
+    listing_slug: raw.listing_slug ?? "",
+    sender: raw.sender ?? null,
+    sender_name: raw.sender_name ?? null,
+    recipient: raw.recipient ?? null,
+    recipient_name: raw.recipient_name ?? null,
+    message: raw.message ?? raw.body ?? "",
+    type: raw.type,
+    read_at: raw.read_at ?? null,
+    created_at: raw.created_at,
+  };
+}
+
+export async function sendConversationMessage(
+  conversationId: number | string,
+  body: string,
+  clientMsgId?: string,
+): Promise<ApiInquiry> {
+  const message = await apiFetch<ApiMessage>(`/conversations/${conversationId}/messages/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      body,
+      ...(clientMsgId ? { client_msg_id: clientMsgId } : {}),
+    }),
+  });
+  return normalizeMessage(message);
 }
 
 const ACTIVITY_EVENT = "ittifaq:activity";

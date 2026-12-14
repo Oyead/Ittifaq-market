@@ -1,6 +1,6 @@
 import { apiFetch } from "./api";
 
-export type MockPaymentMethod = "card" | "instapay" | "wallet" | "fawry";
+export type MockPaymentMethod = "card" | "instapay" | "wallet" | "fawry" | "cashondelivery";
 
 export type MockCheckoutInput = {
   listing: number;

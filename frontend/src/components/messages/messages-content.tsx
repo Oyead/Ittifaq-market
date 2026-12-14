@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { ArrowRight } from "@/components/icons";
+import { LoadingScreen } from "@/components/loading-screen";
 import { MarketShell, PageIntro } from "@/components/market-shell";
 import type { MarketGlyphName } from "@/components/ornaments";
 import { Badge, Breadcrumbs, EmptyState, Medallion, TrustStrip } from "@/components/ui";
@@ -54,9 +55,7 @@ export function MessagesContent() {
   if (!ready || !user) {
     return (
       <MarketShell>
-        <div className="page-measure py-16">
-          <div className="h-40 animate-pulse rounded-2xl bg-brand/10" />
-        </div>
+        <LoadingScreen message="Opening your messages..." />
       </MarketShell>
     );
   }
@@ -110,11 +109,7 @@ export function MessagesContent() {
             ) : null}
 
             {loading ? (
-              <div className="mt-5 space-y-3">
-                <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
-                <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
-                <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
-              </div>
+              <LoadingScreen compact message="Loading conversations..." />
             ) : threads.length > 0 ? (
               <div className="mt-5 space-y-3">
                 {threads.map((thread) => {
