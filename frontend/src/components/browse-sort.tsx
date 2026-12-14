@@ -58,14 +58,14 @@ export function BrowseSort({
       <button
         aria-expanded={open}
         aria-haspopup="listbox"
-        className="group flex h-11 w-full items-center justify-between gap-3 rounded-full border border-line bg-cream pl-4 pr-1.5 text-left text-sm font-semibold shadow-soft transition hover:border-charcoal/40 focus-visible:border-teal focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal/20 sm:w-60"
+        className="group flex h-11 w-full items-center justify-between gap-3 rounded-xl border border-line bg-cream pl-4 pr-1.5 text-left text-sm font-semibold shadow-soft transition hover:border-charcoal/40 focus-visible:border-teal focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal/20 sm:w-60"
         onClick={() => setOpen((current) => !current)}
         type="button"
       >
         <span className={defaultValue ? "text-ink" : "text-ink-soft"}>
           {defaultValue || "Sort by"}
         </span>
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-mist text-charcoal transition group-hover:bg-teal-soft group-hover:text-teal-deep">
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-mist text-charcoal transition group-hover:bg-teal-soft group-hover:text-teal-deep">
           <svg
             aria-hidden="true"
             className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}

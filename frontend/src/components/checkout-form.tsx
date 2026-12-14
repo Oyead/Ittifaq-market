@@ -228,7 +228,7 @@ export function CheckoutForm({
                     <span className="block text-xs text-ink-soft">{option.description}</span>
                   </span>
                 </span>
-                <span className="shrink-0 rounded-full bg-white/70 px-3 py-1 text-xs font-bold text-ink-soft">
+                <span className="shrink-0 rounded-xl bg-white/70 px-3 py-1 text-xs font-bold text-ink-soft">
                   {option.tag}
                 </span>
               </label>

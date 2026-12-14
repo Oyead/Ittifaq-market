@@ -90,7 +90,7 @@ export function LoginForm() {
             value={password}
           />
           <button
-            className="absolute inset-y-0 right-2 my-auto rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
+            className="absolute inset-y-0 right-2 my-auto rounded-xl px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
             onClick={() => setShowPassword((value) => !value)}
             type="button"
           >

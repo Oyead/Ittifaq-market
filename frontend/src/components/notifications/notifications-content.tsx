@@ -135,7 +135,7 @@ export function NotificationsContent() {
           <div className="flex flex-wrap gap-2">
             {["All", "Unread", "Orders", "Messages", "Saved finds"].map((filter, index) => (
               <span
-                className={`rounded-full border px-4 py-2 text-sm font-semibold ${
+                className={`rounded-xl border px-4 py-2 text-sm font-semibold ${
                   index === 0
                     ? "border-gold/70 bg-gold/20 text-ink"
                     : "border-border bg-cream/60 text-ink-soft"
@@ -174,7 +174,7 @@ export function NotificationsContent() {
                 onClick={() => handleOpen(notification)}
               >
                 <span
-                  className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
+                  className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-sm ${
                     notification.read_at
                       ? "bg-sandstone/60"
                       : "bg-gold shadow-[0_0_0_4px_rgba(224,169,78,0.16)]"

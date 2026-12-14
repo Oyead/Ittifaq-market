@@ -138,7 +138,7 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
                 </span>
                 <button
                   aria-label={`Remove photo ${index + 1}`}
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-cream/90 text-ink transition hover:bg-cream"
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-cream/90 text-ink transition hover:bg-cream"
                   onClick={() => removePhoto(index)}
                   type="button"
                 >
@@ -162,7 +162,7 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
               type="button"
             >
               <span className="text-center text-xs font-semibold">
-                <span className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-full bg-brand/10 text-xl leading-none">
+                <span className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-md bg-brand/10 text-xl leading-none">
                   {processing ? "…" : "+"}
                 </span>
                 <span className="block">Photo {index + 1}</span>

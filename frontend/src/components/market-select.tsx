@@ -10,9 +10,9 @@ const buttonSizes: Record<SelectSize, string> = {
   field:
     "h-12 w-full rounded-xl border border-line bg-white px-4 text-sm font-medium text-charcoal hover:border-charcoal/30 focus-visible:border-teal",
   compact:
-    "h-8 w-auto rounded-full bg-transparent pl-3 pr-1 text-xs font-semibold text-charcoal hover:bg-cream/70 focus-visible:bg-cream/70",
+    "h-8 w-auto rounded-lg bg-transparent pl-3 pr-1 text-xs font-semibold text-charcoal hover:bg-cream/70 focus-visible:bg-cream/70",
   pill:
-    "h-9 w-auto rounded-full border border-line bg-white pl-3 pr-1 text-sm font-semibold text-charcoal hover:border-charcoal/30 focus-visible:border-teal",
+    "h-9 w-auto rounded-lg border border-line bg-white pl-3 pr-1 text-sm font-semibold text-charcoal hover:border-charcoal/30 focus-visible:border-teal",
 };
 
 export function MarketSelect({
@@ -119,7 +119,7 @@ export function MarketSelect({
             />
           </svg>
         ) : (
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-mist text-charcoal transition group-hover:bg-teal-soft group-hover:text-teal-deep">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-mist text-charcoal transition group-hover:bg-teal-soft group-hover:text-teal-deep">
             <svg
               aria-hidden="true"
               className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}

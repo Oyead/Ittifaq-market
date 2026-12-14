@@ -30,7 +30,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-bold ${softToneClasses[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-1 text-xs font-bold ${softToneClasses[tone]} ${className}`}
     >
       {children}
     </span>
@@ -46,7 +46,7 @@ export function PriceTag({
 }) {
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full bg-mist px-3 py-1 text-sm font-bold text-charcoal ${className}`}
+      className={`inline-flex items-center whitespace-nowrap rounded-xl bg-mist px-3 py-1 text-sm font-bold text-charcoal ${className}`}
     >
       {children}
     </span>
@@ -167,7 +167,7 @@ export function TrustStrip({
     <div className="flex flex-wrap gap-2">
       {items.map((item) => (
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${chip}`}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${chip}`}
           key={item}
         >
           <Check className="h-3.5 w-3.5" />
@@ -186,7 +186,7 @@ export function Breadcrumbs({
   return (
     <nav
       aria-label="Breadcrumb"
-      className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-border bg-cream/75 px-4 py-2 text-xs font-semibold text-ink-soft shadow-sm backdrop-blur-sm"
+      className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-cream/75 px-4 py-2 text-xs font-semibold text-ink-soft shadow-sm backdrop-blur-sm"
     >
       {items.map((item, index) => {
         const isLast = index === items.length - 1;
@@ -211,7 +211,7 @@ export function Breadcrumbs({
             ) : null}
             {item.href && !isLast ? (
               <Link
-                className="truncate rounded-full px-1 py-0.5 transition hover:bg-teal-soft hover:text-teal-deep"
+                className="truncate rounded-xl px-1 py-0.5 transition hover:bg-teal-soft hover:text-teal-deep"
                 href={item.href}
               >
                 {item.label}
@@ -245,7 +245,7 @@ export function ProgressSteps({
         return (
           <li className="relative" key={step}>
             <div
-              className={`h-1.5 rounded-full ${done ? "bg-linear-to-r from-teal to-teal-deep" : "bg-sand"}`}
+              className={`h-1.5 rounded-xl ${done ? "bg-linear-to-r from-teal to-teal-deep" : "bg-sand"}`}
             />
             <p className={`mt-2 text-xs font-semibold ${done ? "text-ink" : "text-ink-soft/60"}`}>
               {step}

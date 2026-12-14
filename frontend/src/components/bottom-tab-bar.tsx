@@ -65,7 +65,7 @@ export function BottomTabBar() {
           className="group relative -mt-5 flex flex-col items-center justify-end gap-0.5"
           href="/sell"
         >
-          <span className="grid h-14 w-14 place-items-center rounded-full border-4 border-white bg-copper text-white shadow-[0_8px_20px_rgba(164,88,31,0.35)] transition group-hover:bg-copper-deep group-active:scale-95">
+          <span className="grid h-14 w-14 place-items-center rounded-xl border-4 border-white bg-copper text-white shadow-[0_8px_20px_rgba(164,88,31,0.35)] transition group-hover:bg-copper-deep group-active:scale-95">
             <svg
               aria-hidden="true"
               className="h-6 w-6"
@@ -111,7 +111,7 @@ function Tab({
       href={tab.href}
     >
       <span
-        className={`grid h-8 w-8 place-items-center rounded-full transition ${
+        className={`grid h-8 w-8 place-items-center rounded-xl transition ${
           active ? "bg-teal-soft" : ""
         }`}
       >

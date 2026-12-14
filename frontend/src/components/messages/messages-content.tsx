@@ -81,13 +81,13 @@ export function MessagesContent() {
           <section>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
-                <span className="rounded-full border border-gold/70 bg-gold/20 px-4 py-2 text-sm font-semibold text-ink">
+                <span className="rounded-xl border border-gold/70 bg-gold/20 px-4 py-2 text-sm font-semibold text-ink">
                   All threads
                 </span>
-                <span className="rounded-full border border-border bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
+                <span className="rounded-xl border border-border bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
                   Buying
                 </span>
-                <span className="rounded-full border border-border bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
+                <span className="rounded-xl border border-border bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
                   Selling
                 </span>
               </div>
@@ -151,7 +151,7 @@ export function MessagesContent() {
                             {thread.last_message}
                           </p>
                           {thread.unread > 0 ? (
-                            <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-error px-1.5 text-xs font-bold text-cream">
+                            <span className="grid h-6 min-w-6 shrink-0 place-items-center rounded-xl bg-error px-1.5 text-xs font-bold text-cream">
                               {thread.unread}
                             </span>
                           ) : null}

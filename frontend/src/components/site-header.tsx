@@ -74,7 +74,7 @@ function SearchForm({ className = "" }: { className?: string }) {
   return (
     <form
       action="/browse"
-      className={`flex h-11 items-center gap-2 rounded-full border border-line bg-mist px-2 transition focus-within:border-teal focus-within:bg-cream ${className}`}
+      className={`flex h-11 items-center gap-2 rounded-lg border border-line bg-mist px-2 transition focus-within:border-teal focus-within:bg-cream ${className}`}
       method="get"
       role="search"
     >
@@ -103,7 +103,7 @@ function SearchForm({ className = "" }: { className?: string }) {
       />
       <button
         aria-label="Search"
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-charcoal text-white transition hover:bg-charcoal-deep"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-charcoal text-white transition hover:bg-charcoal-deep"
         type="submit"
       >
         <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -140,14 +140,14 @@ function IconLink({
   return (
     <Link
       aria-label={showBadge ? `${label}, ${count}` : label}
-      className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-soft transition hover:bg-mist hover:text-charcoal"
+      className="relative grid h-10 w-10 shrink-0 place-items-center rounded-lg text-ink-soft transition hover:bg-mist hover:text-charcoal"
       href={href}
       title={showBadge ? `${label} (${count})` : label}
     >
       {children}
       {showBadge ? (
         <span
-          className={`absolute -right-0.5 -top-0.5 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-full px-1 text-[0.6rem] font-bold leading-none ring-2 ring-cream ${badgeTones[badgeTone]}`}
+          className={`absolute -right-0.5 -top-0.5 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md px-1 text-[0.6rem] font-bold leading-none ring-2 ring-cream ${badgeTones[badgeTone]}`}
         >
           {displayCount}
         </span>
@@ -197,11 +197,11 @@ function ProfileMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Open account menu"
-        className="flex shrink-0 cursor-pointer items-center gap-2 rounded-full border border-line bg-cream py-1 pl-1 pr-2.5 text-sm font-medium text-charcoal transition hover:border-charcoal/30 hover:bg-mist"
+        className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-cream py-1 pl-1 pr-2.5 text-sm font-medium text-charcoal transition hover:border-charcoal/30 hover:bg-mist"
         onClick={() => setOpen((value) => !value)}
         type="button"
       >
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-teal-soft text-xs font-bold text-teal-deep">
+        <span className="grid h-8 w-8 place-items-center rounded-md bg-teal-soft text-xs font-bold text-teal-deep">
           {initialsFor(user.user_name)}
         </span>
         <span className="hidden max-w-20 truncate lg:inline">
@@ -381,7 +381,7 @@ export function SiteHeader() {
             </div>
 
             <Link
-              className="hidden h-10 shrink-0 items-center gap-2 rounded-full bg-copper px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-copper-deep sm:inline-flex"
+              className="hidden h-10 shrink-0 items-center gap-2 rounded-xl bg-copper px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-copper-deep sm:inline-flex"
               href="/sell"
             >
               <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -395,13 +395,13 @@ export function SiteHeader() {
             {!ready ? (
               <span
                 aria-hidden="true"
-                className="hidden h-10 w-24 animate-pulse rounded-full border border-line bg-mist sm:block"
+                className="hidden h-10 w-24 animate-pulse rounded-xl border border-line bg-mist sm:block"
               />
             ) : user ? (
               <ProfileMenu />
             ) : (
               <Link
-                className="hidden shrink-0 rounded-full px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-mist hover:text-charcoal sm:inline-flex"
+                className="hidden shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-mist hover:text-charcoal sm:inline-flex"
                 href="/login"
               >
                 Sign in
@@ -412,7 +412,7 @@ export function SiteHeader() {
               aria-controls="mobile-menu"
               aria-expanded={open}
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full border border-line bg-cream text-charcoal transition hover:bg-mist lg:hidden"
+              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line bg-cream text-charcoal transition hover:bg-mist lg:hidden"
               onClick={() => setOpen((value) => !value)}
               type="button"
             >
@@ -437,7 +437,7 @@ export function SiteHeader() {
           <PlatformTag className="mr-2" source="Etsy" />
           {navCategories.map((category) => (
             <Link
-              className="whitespace-nowrap rounded-full px-3 py-2.5 text-[0.8rem] font-semibold text-ink-soft transition hover:bg-mist hover:text-charcoal"
+              className="whitespace-nowrap rounded-xl px-3 py-2.5 text-[0.8rem] font-semibold text-ink-soft transition hover:bg-mist hover:text-charcoal"
               href={category.slug ? `/browse?category=${category.slug}` : "/browse"}
               key={category.slug || "all"}
             >
@@ -447,7 +447,7 @@ export function SiteHeader() {
           <div className="ml-auto flex items-center gap-1 border-l border-line pl-2">
             {links.slice(1).map((link) => (
               <Link
-                className="whitespace-nowrap rounded-full px-3 py-2 text-[0.78rem] font-medium text-ink-soft transition hover:bg-mist hover:text-charcoal"
+                className="whitespace-nowrap rounded-xl px-3 py-2 text-[0.78rem] font-medium text-ink-soft transition hover:bg-mist hover:text-charcoal"
                 href={link.href}
                 key={link.href}
               >
@@ -516,7 +516,7 @@ export function SiteHeader() {
                   {item.label}
                   {item.count > 0 ? (
                     <span
-                      className={`grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold leading-none ${item.tone}`}
+                      className={`grid h-4 min-w-4 place-items-center rounded-md px-1 text-[0.6rem] font-bold leading-none ${item.tone}`}
                     >
                       {item.count > 99 ? "99+" : item.count}
                     </span>

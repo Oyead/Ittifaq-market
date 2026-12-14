@@ -62,7 +62,7 @@ export default function TrustSafetyPage() {
           {principles.map((principle, index) => (
             <article className="relative overflow-hidden rounded-[1.5rem] border border-border bg-cream/80 p-6 shadow-sm" key={principle.title}>
               <div className="flex items-start gap-4">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-gold/35 bg-gold/10 font-display text-xl text-brand">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl border border-gold/35 bg-gold/10 font-display text-xl text-brand">
                   {`0${index + 1}`}
                 </span>
                 <div>
@@ -81,7 +81,7 @@ export default function TrustSafetyPage() {
             <ul className="mt-5 space-y-4">
               {redFlags.map((flag) => (
                 <li className="flex gap-3 text-sm leading-7 text-ink-soft" key={flag}>
-                  <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-error/10 text-xs font-bold text-ruby">
+                  <span className="mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-xl bg-error/10 text-xs font-bold text-ruby">
                     !
                   </span>
                   {flag}

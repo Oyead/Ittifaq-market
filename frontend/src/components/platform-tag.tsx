@@ -12,7 +12,7 @@ const sourceClass: Record<PlatformTagProps["source"], string> = {
 export function PlatformTag({ source, className = "" }: PlatformTagProps) {
   return (
     <span
-      className={`platform-tag inline-flex items-center gap-1.5 rounded-full border border-[#E3C24D] bg-[#F8DE7E] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-charcoal shadow-sm before:h-1.5 before:w-1.5 before:rounded-full before:content-[''] ${sourceClass[source]} ${className}`}
+      className={`platform-tag inline-flex items-center gap-1.5 rounded-xl border border-[#E3C24D] bg-[#F8DE7E] px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-charcoal shadow-sm before:h-1.5 before:w-1.5 before:rounded-sm before:content-[''] ${sourceClass[source]} ${className}`}
       title={`Layout pattern borrowed from ${source}`}
     >
       {source}

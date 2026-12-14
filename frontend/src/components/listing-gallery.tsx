@@ -143,7 +143,7 @@ export function ListingGallery({
           >
             <button
               aria-label="Close enlarged image"
-              className="absolute -top-3 -right-3 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-line bg-white text-xl text-charcoal shadow-soft transition hover:bg-mist"
+              className="absolute -top-3 -right-3 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-xl border border-line bg-white text-xl text-charcoal shadow-soft transition hover:bg-mist"
               onClick={() => setOpen(false)}
               type="button"
             >

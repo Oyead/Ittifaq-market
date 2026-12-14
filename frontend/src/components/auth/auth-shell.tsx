@@ -31,7 +31,7 @@ export function AuthShell({
             </span>
           </Link>
           <Link
-            className="rounded-full border border-line bg-white px-4 py-2 text-sm font-medium text-ink-soft transition hover:border-charcoal/30 hover:text-charcoal"
+            className="rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-soft transition hover:border-charcoal/30 hover:text-charcoal"
             href="/"
           >
             Back to market
@@ -63,7 +63,7 @@ export function AuthShell({
                   className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"
                   key={itemTitle}
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 font-display text-sm text-gold">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-white/10 font-display text-sm text-gold">
                     {`0${index + 1}`}
                   </span>
                   <div>

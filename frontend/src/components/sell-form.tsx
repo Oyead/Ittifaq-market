@@ -325,7 +325,7 @@ export function SellForm({
             <ul className="mt-4 space-y-3 text-sm leading-6 text-ink-soft">
               {["The whole item", "A close-up of texture", "Every mark or flaw", "What comes with it"].map((item) => (
                 <li className="flex gap-2" key={item}>
-                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                  <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-xl bg-gold" />
                   {item}
                 </li>
               ))}

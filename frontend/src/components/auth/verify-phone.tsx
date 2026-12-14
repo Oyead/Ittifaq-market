@@ -48,7 +48,7 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
     <div className="space-y-5">
       <div className="rounded-2xl border border-gold/35 bg-gold/10 p-4">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gold/20 text-brand">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-gold/20 text-brand">
             <svg
               aria-hidden="true"
               className="h-5 w-5"

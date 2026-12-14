@@ -58,7 +58,7 @@ export function SiteFooter() {
           <div className="mt-6 flex flex-wrap gap-2">
             {["Paymob", "InstaPay", "Mobile wallets", "Fawry"].map((provider) => (
               <span
-                className="rounded-full border border-line bg-mist px-3 py-1 text-xs font-medium text-ink-soft"
+                className="rounded-xl border border-line bg-mist px-3 py-1 text-xs font-medium text-ink-soft"
                 key={provider}
               >
                 {provider}

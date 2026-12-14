@@ -114,7 +114,7 @@ export function MockCheckoutScreen({
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Local mock provider</p>
             <h2 className="mt-2 font-display text-3xl text-ink">Choose a payment flow</h2>
           </div>
-          <span className="rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-bold text-ink">
+          <span className="rounded-xl border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-bold text-ink">
             No real charge
           </span>
         </div>
@@ -125,7 +125,7 @@ export function MockCheckoutScreen({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+              className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
                 tab === item.id
                   ? "border-gold/70 bg-gold/20 text-ink"
                   : "border-border bg-cream/60 text-ink-soft hover:border-gold/50 hover:text-ink"

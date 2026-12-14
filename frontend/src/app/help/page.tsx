@@ -70,7 +70,7 @@ export default function HelpPage() {
                 >
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-xl text-ink">
                     {faq.question}
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-border text-brand transition group-open:rotate-45">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-xl border border-border text-brand transition group-open:rotate-45">
                       +
                     </span>
                   </summary>

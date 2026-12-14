@@ -68,7 +68,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
             const active = activeFilter === tab.value;
             return (
               <Link
-                className={`rounded-full border px-4 py-2 text-sm font-semibold transition ${
+                className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
                   active
                     ? "border-gold/70 bg-gold/20 text-ink"
                     : "border-border bg-cream/60 text-ink-soft hover:border-gold/50 hover:text-ink"

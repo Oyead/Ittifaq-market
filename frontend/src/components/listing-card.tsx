@@ -66,12 +66,12 @@ export function ListingCard({
           src={placeholderImage(title, tone)}
         />
         {handmade ? (
-          <span className="absolute left-4 top-4 z-20 whitespace-nowrap rounded-full bg-[#F8DE7E] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-charcoal shadow-sm">
+          <span className="absolute left-4 top-4 z-20 whitespace-nowrap rounded-xl bg-[#F8DE7E] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-charcoal shadow-sm">
             Handmade
           </span>
         ) : null}
         {badge ? (
-          <span className="absolute right-4 top-4 z-20 whitespace-nowrap rounded-full border border-line bg-white/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-teal-deep shadow-sm">
+          <span className="absolute right-4 top-4 z-20 whitespace-nowrap rounded-xl border border-line bg-white/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-teal-deep shadow-sm">
             {badge}
           </span>
         ) : null}
@@ -82,7 +82,7 @@ export function ListingCard({
           <h3 className="min-w-0 break-words font-display text-xl font-semibold leading-tight text-charcoal transition group-hover:text-teal-deep">
             {title}
           </h3>
-          <p className="shrink-0 rounded-full bg-mist px-3 py-1 text-sm font-semibold text-charcoal">
+          <p className="shrink-0 rounded-xl bg-mist px-3 py-1 text-sm font-semibold text-charcoal">
             {price}
           </p>
         </div>

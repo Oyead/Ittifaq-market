@@ -83,8 +83,8 @@ export function CartContent({ listings, addId }: CartContentProps) {
       <div aria-busy="true" className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr]">
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-4">
-            <div className="h-8 w-32 animate-pulse rounded-full bg-sand/60" />
-            <div className="h-4 w-24 animate-pulse rounded-full bg-sand/50" />
+            <div className="h-8 w-32 animate-pulse rounded-xl bg-sand/60" />
+            <div className="h-4 w-24 animate-pulse rounded-xl bg-sand/50" />
           </div>
           {[0, 1].map((index) => (
             <div
@@ -93,19 +93,19 @@ export function CartContent({ listings, addId }: CartContentProps) {
             >
               <div className="h-20 w-20 animate-pulse rounded-2xl bg-sand/70 sm:h-24 sm:w-24" />
               <div className="space-y-3">
-                <div className="h-3 w-20 animate-pulse rounded-full bg-sand/60" />
-                <div className="h-5 w-3/4 animate-pulse rounded-full bg-sand/60" />
-                <div className="h-4 w-1/2 animate-pulse rounded-full bg-sand/50" />
-                <div className="h-9 w-32 animate-pulse rounded-full bg-sand/50" />
+                <div className="h-3 w-20 animate-pulse rounded-xl bg-sand/60" />
+                <div className="h-5 w-3/4 animate-pulse rounded-xl bg-sand/60" />
+                <div className="h-4 w-1/2 animate-pulse rounded-xl bg-sand/50" />
+                <div className="h-9 w-32 animate-pulse rounded-xl bg-sand/50" />
               </div>
             </div>
           ))}
         </div>
         <div className="arch-card-sm hidden border border-border bg-cream/60 p-6 lg:block">
-          <div className="h-8 w-40 animate-pulse rounded-full bg-sand/60" />
+          <div className="h-8 w-40 animate-pulse rounded-xl bg-sand/60" />
           <div className="mt-6 space-y-4">
             {[0, 1, 2, 3].map((index) => (
-              <div className="h-4 w-full animate-pulse rounded-full bg-sand/50" key={index} />
+              <div className="h-4 w-full animate-pulse rounded-xl bg-sand/50" key={index} />
             ))}
           </div>
           <div className="mt-6 h-12 w-full animate-pulse rounded-xl bg-sand/60" />
@@ -199,7 +199,7 @@ export function CartContent({ listings, addId }: CartContentProps) {
 
                   <button
                     aria-label={`Remove ${listing.title} from cart`}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-ruby transition hover:bg-error/10"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-ruby transition hover:bg-error/10"
                     onClick={() => handleRemove(listing.id)}
                     type="button"
                   >

@@ -119,7 +119,7 @@ async function ListingContent({ params }: ListingPageProps) {
                 <ul className="mt-4 space-y-3 text-sm text-ink-soft">
                   {listing.includes.map((item) => (
                     <li className="flex items-start gap-2" key={item}>
-                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-gold" />
+                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-xl bg-gold" />
                       {item}
                     </li>
                   ))}
@@ -226,7 +226,7 @@ async function ListingContent({ params }: ListingPageProps) {
                 <p className="mt-4 text-sm leading-6 text-cream/75">{seller.bio}</p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {seller.badges.slice(0, 3).map((badge) => (
-                    <span className="whitespace-nowrap rounded-full border border-gold/25 bg-white/5 px-3 py-1 text-xs font-semibold text-cream/80" key={badge}>
+                    <span className="whitespace-nowrap rounded-xl border border-gold/25 bg-white/5 px-3 py-1 text-xs font-semibold text-cream/80" key={badge}>
                       {badge}
                     </span>
                   ))}
@@ -299,7 +299,7 @@ async function ListingContent({ params }: ListingPageProps) {
 function ListingFallback() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-10">
-      <div className="h-4 w-32 animate-pulse rounded-full bg-brand/15" />
+      <div className="h-4 w-32 animate-pulse rounded-xl bg-brand/15" />
       <div className="mt-4 h-12 w-3/4 animate-pulse rounded-2xl bg-brand/10" />
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
         <div className="arch-card aspect-[4/3] animate-pulse bg-brand/10" />

@@ -65,7 +65,7 @@ export function ReviewForm({
           <button
             aria-label={`${value} star${value === 1 ? "" : "s"}`}
             aria-pressed={value === rating}
-            className={`rounded-full p-1 transition ${
+            className={`rounded-xl p-1 transition ${
               value <= rating
                 ? "fill-current text-gold"
                 : "fill-none text-ink-soft/35 hover:text-gold/60"

@@ -358,7 +358,7 @@ export default async function Home() {
               href={`/browse?category=${category.slug}`}
               key={category.slug}
             >
-              <span className="grid h-16 w-16 place-items-center rounded-full border border-line bg-cream text-teal-deep shadow-soft transition group-hover:-translate-y-0.5 group-hover:border-teal/40 group-hover:bg-teal-soft sm:h-20 sm:w-20">
+              <span className="grid h-16 w-16 place-items-center rounded-xl border border-line bg-cream text-teal-deep shadow-soft transition group-hover:-translate-y-0.5 group-hover:border-teal/40 group-hover:bg-teal-soft sm:h-20 sm:w-20">
                 <MarketGlyph className="h-7 w-7 sm:h-8 sm:w-8" name={category.glyph} />
               </span>
               <span className="text-[0.78rem] font-semibold leading-tight text-charcoal">
@@ -427,7 +427,7 @@ export default async function Home() {
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {trustItems.map(({ icon: Icon, title, body }) => (
               <div className="rounded-2xl border border-line bg-cream p-6 shadow-soft" key={title}>
-                <span className="grid h-11 w-11 place-items-center rounded-full bg-teal-soft text-teal-deep">
+                <span className="grid h-11 w-11 place-items-center rounded-xl bg-teal-soft text-teal-deep">
                   <Icon className="h-5 w-5" />
                 </span>
                 <h3 className="mt-4 font-display text-xl font-semibold text-charcoal">{title}</h3>
