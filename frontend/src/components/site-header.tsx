@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
+import { playNewMessageSound, playNotificationSound } from "@/lib/sounds";
 import {
   cartCount,
   getCartSnapshot,
@@ -17,6 +18,12 @@ import { getFavoriteCount } from "@/lib/favorites";
 import { LISTING_SAVED_EVENT } from "@/lib/listing-events";
 
 import { useAuth } from "./auth/auth-provider";
+import {
+  Bell,
+  Heart,
+  MessagesCircle,
+  ShoppingCart,
+} from "./asset-icons";
 import { ChevronDown } from "./icons";
 import { LanguageToggle } from "./language-toggle";
 import { MarketSelect } from "./market-select";
@@ -259,6 +266,10 @@ export function SiteHeader() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [favoriteCount, setFavoriteCount] = useState(0);
+  const previousCounts = useRef<{ messages: number | null; notifications: number | null }>({
+    messages: null,
+    notifications: null,
+  });
   const cartEntries = useSyncExternalStore(
     subscribeToCart,
     getCartSnapshot,
@@ -281,9 +292,19 @@ export function SiteHeader() {
       ]).then(([messages, notifications, favorites]) => {
         if (!active) return;
         if (messages.status === "fulfilled") {
+          const previous = previousCounts.current.messages;
+          if (previous !== null && messages.value > previous) {
+            playNewMessageSound();
+          }
+          previousCounts.current.messages = messages.value;
           setUnreadMessages(messages.value);
         }
         if (notifications.status === "fulfilled") {
+          const previous = previousCounts.current.notifications;
+          if (previous !== null && notifications.value > previous) {
+            playNotificationSound();
+          }
+          previousCounts.current.notifications = notifications.value;
           setUnreadNotifications(notifications.value);
         }
         if (favorites.status === "fulfilled") {
@@ -342,20 +363,10 @@ export function SiteHeader() {
           <div className="ml-auto flex items-center gap-1.5">
             <div className="hidden items-center gap-1 xl:flex">
               <IconLink count={favoriteBadge} href="/favorites" label="Saved finds">
-                <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24">
-                  <path
-                    d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"
-                    stroke="currentColor"
-                    strokeLinejoin="round"
-                    strokeWidth="1.5"
-                  />
-                </svg>
+                <Heart className="h-5 w-5" />
               </IconLink>
               <IconLink badgeTone="copper" count={cartItems} href="/cart" label="Cart">
-                <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24">
-                  <path d="M5 7h14l-1.5 12h-11L5 7Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" />
-                  <path d="M9 7a3 3 0 0 1 6 0" stroke="currentColor" strokeWidth="1.5" />
-                </svg>
+                <ShoppingCart className="h-5 w-5" />
               </IconLink>
               <IconLink
                 badgeTone="teal"
@@ -363,9 +374,7 @@ export function SiteHeader() {
                 href="/messages"
                 label="Messages"
               >
-                <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24">
-                  <path d="M4 6h16v11H9l-5 4V6Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" />
-                </svg>
+                <MessagesCircle className="h-5 w-5" />
               </IconLink>
               <IconLink
                 badgeTone="gold"
@@ -373,10 +382,7 @@ export function SiteHeader() {
                 href="/notifications"
                 label="Notifications"
               >
-                <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24">
-                  <path d="M6 16h12l-1.5-2V9a4.5 4.5 0 0 0-9 0V5L6 16Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" />
-                  <path d="M10 19h4" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
-                </svg>
+                <Bell className="h-5 w-5" />
               </IconLink>
             </div>
 

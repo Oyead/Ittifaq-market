@@ -31,6 +31,7 @@ import {
   type MessageThread,
 } from "@/lib/messages";
 import { getAccessToken } from "@/lib/api";
+import { playNewMessageSound } from "@/lib/sounds";
 
 export function MessageThreadContent({ threadKey }: { threadKey: string }) {
   const router = useRouter();
@@ -157,6 +158,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
             };
           });
           if (incoming.sender !== user.user_id) {
+            playNewMessageSound();
             markThreadRead(String(conversationId)).then(() => announceActivityChanged()).catch(() => {});
           }
         } catch {

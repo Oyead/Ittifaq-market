@@ -4,9 +4,7 @@ import {
   Camera as LucideCamera,
   Check as LucideCheck,
   ChevronDown as LucideChevronDown,
-  Heart as LucideHeart,
   LockKeyhole as LucideLockKeyhole,
-  MessageCircle as LucideMessageCircle,
   Plus as LucidePlus,
   Ruler as LucideRuler,
   ShieldCheck as LucideShieldCheck,
@@ -17,6 +15,8 @@ import {
   Tag as LucideTag,
   WifiOff as LucideWifiOff,
 } from "lucide-react";
+
+import { Heart as AssetHeart, MessagesCircle } from "./asset-icons";
 
 type IconProps = {
   className?: string;
@@ -47,7 +47,7 @@ export function ChevronDown({ className }: IconProps) {
 }
 
 export function Heart({ className }: IconProps) {
-  return <LucideHeart aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+  return <AssetHeart className={className} />;
 }
 
 export function LockKeyhole({ className }: IconProps) {
@@ -55,7 +55,7 @@ export function LockKeyhole({ className }: IconProps) {
 }
 
 export function MessageCircle({ className }: IconProps) {
-  return <LucideMessageCircle aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} />;
+  return <MessagesCircle className={className} />;
 }
 
 export function Plus({ className }: IconProps) {

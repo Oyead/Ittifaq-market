@@ -7,6 +7,17 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [{ hostname: "placehold.co", protocol: "https" }],
   },
+  async headers() {
+    return [
+      {
+        source: "/reset-password",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

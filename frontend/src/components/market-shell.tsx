@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { BottomTabBar } from "./bottom-tab-bar";
 import { SiteFooter } from "./site-footer";
@@ -16,7 +16,9 @@ export function MarketShell({
       <SiteHeader />
       <main className={className}>{children}</main>
       <SiteFooter />
-      <BottomTabBar />
+      <Suspense fallback={null}>
+        <BottomTabBar />
+      </Suspense>
     </div>
   );
 }

@@ -2,49 +2,35 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import type { ComponentType } from "react";
 
-const tabs = [
-  {
-    href: "/",
-    label: "Home",
-    icon: (
-      <>
-        <path d="M4 11 12 4l8 7v9H4v-9Z" />
-        <path d="M9 20v-6h6v6" />
-      </>
-    ),
-  },
-  {
-    href: "/browse",
-    label: "Browse",
-    icon: (
-      <>
-        <circle cx="10.5" cy="10.5" r="6" />
-        <path d="m15 15 4 4" />
-      </>
-    ),
-  },
-  {
-    href: "/messages",
-    label: "Inbox",
-    icon: (
-      <>
-        <path d="M4 6h16v11H9l-5 4V6Z" />
-        <path d="M8 10h8M8 13h5" />
-      </>
-    ),
-  },
-  {
-    href: "/account",
-    label: "Account",
-    icon: (
-      <>
-        <circle cx="12" cy="8" r="3.5" />
-        <path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" />
-      </>
-    ),
-  },
+import { House, LayoutGrid, MessagesCircle } from "./asset-icons";
+
+type TabIcon = ComponentType<{ className?: string }>;
+
+function AccountIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={1.6}
+      viewBox="0 0 24 24"
+    >
+      <circle cx="12" cy="8" r="3.5" />
+      <path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" />
+    </svg>
+  );
+}
+
+const tabs: { href: string; label: string; icon: TabIcon }[] = [
+  { href: "/", label: "Home", icon: House },
+  { href: "/browse", label: "Browse", icon: LayoutGrid },
+  { href: "/messages", label: "Inbox", icon: MessagesCircle },
+  { href: "/account", label: "Account", icon: AccountIcon },
 ];
 
 export function BottomTabBar() {
@@ -96,7 +82,7 @@ function Tab({
   tab,
   pathname,
 }: {
-  tab: { href: string; label: string; icon: ReactNode };
+  tab: { href: string; label: string; icon: TabIcon };
   pathname: string;
 }) {
   const active =
@@ -115,18 +101,7 @@ function Tab({
           active ? "bg-teal-soft" : ""
         }`}
       >
-        <svg
-          aria-hidden="true"
-          className="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="1.6"
-          viewBox="0 0 24 24"
-        >
-          {tab.icon}
-        </svg>
+        <tab.icon className="h-5 w-5" />
       </span>
       {tab.label}
     </Link>

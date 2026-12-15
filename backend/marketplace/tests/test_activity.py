@@ -87,11 +87,12 @@ class ActivityTests(APITestCase):
         self.assertEqual(reply.data["recipient"], self.buyer.pk)
 
         self.client.force_authenticate(user=self.buyer)
+        self.assertEqual(Notification.objects.filter(recipient=self.buyer).count(), 0)
         self.assertEqual(
-            self.client.get(reverse("notification-unread-count")).data["count"], 1
+            self.client.get(reverse("notification-unread-count")).data["count"], 0
         )
 
-    def test_contact_creates_notification_and_can_be_read(self):
+    def test_contact_does_not_create_notification(self):
         self.client.force_authenticate(user=self.buyer)
         response = self.client.post(
             reverse("listing-contact", args=[self.listing.listing_id]),
@@ -99,16 +100,26 @@ class ActivityTests(APITestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(Notification.objects.filter(recipient=self.seller).count(), 1)
+        self.assertEqual(Notification.objects.filter(recipient=self.seller).count(), 0)
+
+        self.client.force_authenticate(user=self.seller)
+        self.assertEqual(
+            self.client.get(reverse("notification-unread-count")).data["count"], 0
+        )
+
+    def test_message_notifications_are_hidden(self):
+        Notification.objects.create(
+            recipient=self.seller,
+            kind=Notification.Kind.MESSAGE,
+            title="New message from Test Messenger",
+            body="Hi test",
+            href="/messages/1",
+        )
 
         self.client.force_authenticate(user=self.seller)
         listing = self.client.get(reverse("notification-list"))
         self.assertEqual(listing.status_code, status.HTTP_200_OK)
-        self.assertEqual(listing.data["results"][0]["kind"], "message")
-
-        read_all = self.client.post(reverse("notification-read-all"))
-        self.assertEqual(read_all.status_code, status.HTTP_200_OK)
-        self.assertEqual(read_all.data["updated"], 1)
+        self.assertEqual(listing.data["results"], [])
         self.assertEqual(
             self.client.get(reverse("notification-unread-count")).data["count"], 0
         )

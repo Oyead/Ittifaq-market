@@ -10,7 +10,6 @@ from django.utils import timezone
 
 from marketplace.auth.authentication import JWTAuthentication
 from marketplace.services.chat_service import ChatError, ChatPermissionError, assert_participant, mark_conversation_read, send_message
-from marketplace.services.notification_service import conversation_message_notification
 from marketplace.models import Conversation
 
 
@@ -119,8 +118,6 @@ class ChatConsumer(JsonWebsocketConsumer):
         self.send_json({**payload, "client_msg_id": str(message.client_msg_id) if message.client_msg_id else None})
         recipient_id = conversation.seller_id if conversation.buyer_id == self.user.pk else conversation.buyer_id
         if created:
-            recipient = conversation.seller if conversation.buyer_id == self.user.pk else conversation.buyer
-            conversation_message_notification(message, recipient=recipient)
             publish_to_user(recipient_id, payload)
 
     def _handle_read(self, content):
