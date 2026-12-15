@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 
+import { deleteImage, imageIdFromUrl, resolveImageUrl, uploadImage } from "@/lib/images";
+
 const MAX_PHOTOS = 4;
 const MAX_BYTES = 8 * 1024 * 1024;
 const MAX_DIMENSION = 1280;
@@ -28,6 +30,17 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     image.onerror = () => reject(new Error("Could not decode image"));
     image.src = src;
   });
+}
+
+function dataUrlToBlob(dataUrl: string): Blob {
+  const [header, encoded] = dataUrl.split(",", 2);
+  const mime = /:(.*?);/.exec(header ?? "")?.[1] ?? "image/jpeg";
+  const binary = atob(encoded ?? "");
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+  return new Blob([bytes], { type: mime });
 }
 
 async function toOptimizedDataUrl(file: File): Promise<string> {
@@ -78,10 +91,12 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
     setProcessing(true);
     try {
       for (const file of files.slice(0, remaining)) {
-        const isAllowedType = file.type === "image/jpeg" || file.type === "image/png";
-        const isAllowedExt = /\.(jpe?g|png)$/i.test(file.name);
+        const isAllowedType = ["image/jpeg", "image/png", "image/webp"].includes(
+          file.type,
+        );
+        const isAllowedExt = /\.(jpe?g|png|webp)$/i.test(file.name);
         if (!isAllowedType && !isAllowedExt) {
-          setError("Only JPG and PNG photos are accepted.");
+          setError("Only JPG, PNG, and WebP photos are accepted.");
           continue;
         }
         if (file.size > MAX_BYTES) {
@@ -89,9 +104,19 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
           continue;
         }
         try {
-          accepted.push(await toOptimizedDataUrl(file));
-        } catch {
-          setError("One of those photos could not be read. Please try another.");
+          const dataUrl = await toOptimizedDataUrl(file);
+          const blob = dataUrlToBlob(dataUrl);
+          const filename = `${file.name.replace(/\.[^.]+$/, "") || "photo"}.jpg`;
+          const stored = await uploadImage(blob, filename);
+          accepted.push(stored.url);
+        } catch (uploadError) {
+          const message =
+            uploadError instanceof DOMException && uploadError.name === "TimeoutError"
+              ? "Photo upload timed out. Image storage may be unavailable; please try again."
+              : uploadError instanceof Error
+                ? uploadError.message
+                : "One of those photos could not be uploaded. Please try another.";
+          setError(message);
         }
       }
       if (files.length > remaining) {
@@ -104,6 +129,10 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
   }
 
   function removePhoto(index: number) {
+    const photo = photos[index];
+    if (photo && imageIdFromUrl(photo)) {
+      void deleteImage(photo).catch(() => undefined);
+    }
     onChange(photos.filter((_, i) => i !== index));
   }
 
@@ -112,7 +141,7 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
   return (
     <div>
       <input
-        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
         className="hidden"
         multiple
         onChange={onFiles}
@@ -130,7 +159,7 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
               <img
                 alt={`Listing photo ${index + 1}`}
                 className="h-full w-full object-cover"
-                src={photo}
+                src={resolveImageUrl(photo)}
               />
               <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-night/70 to-transparent px-2.5 pb-2.5 pt-8">
                 <span className="truncate text-[0.65rem] font-semibold text-cream/90">
@@ -173,7 +202,7 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
-        <p>JPG or PNG, up to 8 MB each. Natural light, no filters.</p>
+        <p>JPG, PNG, or WebP, up to 8 MB each. Natural light, no filters.</p>
         <p className="font-semibold text-brand">
           {photos.length}/{MAX_PHOTOS} added
         </p>

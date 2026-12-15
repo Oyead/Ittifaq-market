@@ -2,6 +2,7 @@ from django.db import models
 from django.db.models import Q
 
 from .category import Category
+from .image import StoredImage
 from .user import User
 
 
@@ -104,4 +105,29 @@ class Listing(models.Model):
                 fields=["moderation_status", "-created_at"],
                 name="idx_listings_moderation_date",
             ),
+        ]
+
+
+class ListingImage(models.Model):
+    listing = models.ForeignKey(
+        Listing,
+        db_column="listing_id",
+        on_delete=models.CASCADE,
+        related_name="listing_images",
+    )
+    image = models.ForeignKey(
+        StoredImage,
+        db_column="image_id",
+        on_delete=models.PROTECT,
+        related_name="listing_links",
+    )
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        db_table = "listing_images"
+        ordering = ["position", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["listing", "image"], name="uniq_listing_image"
+            )
         ]

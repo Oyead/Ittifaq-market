@@ -18,6 +18,11 @@ from marketplace.models import (
     SellerProfile,
     User,
 )
+from marketplace.services.image_service import (
+    ImageValidationError,
+    normalize_image_urls,
+    sync_listing_images,
+)
 
 
 class UserPublicSerializer(serializers.ModelSerializer):
@@ -278,7 +283,6 @@ class ListingDetailSerializer(ListingSerializer):
 
 class ListingWriteSerializer(serializers.ModelSerializer):
     MAX_IMAGES = 4
-    MAX_IMAGE_LENGTH = 3 * 1024 * 1024
 
     class Meta:
         model = Listing
@@ -318,12 +322,23 @@ class ListingWriteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 f"You can add up to {self.MAX_IMAGES} photos."
             )
-        for item in value:
-            if not isinstance(item, str) or not item.startswith("data:image/"):
-                raise serializers.ValidationError("Each photo must be an image file.")
-            if len(item) > self.MAX_IMAGE_LENGTH:
-                raise serializers.ValidationError("Each photo must be 2 MB or smaller.")
-        return value
+        try:
+            return normalize_image_urls(value)
+        except ImageValidationError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+
+    def create(self, validated_data):
+        urls = validated_data.pop("images", [])
+        listing = super().create(validated_data)
+        sync_listing_images(listing, urls)
+        return listing
+
+    def update(self, instance, validated_data):
+        urls = validated_data.pop("images", None)
+        listing = super().update(instance, validated_data)
+        if urls is not None:
+            sync_listing_images(listing, urls)
+        return listing
 
 
 class ListingContactSerializer(serializers.Serializer):

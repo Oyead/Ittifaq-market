@@ -46,8 +46,6 @@ from marketplace.models import (
 from marketplace.api.throttling import is_internal_request
 from marketplace.services.listing_risk_service import evaluate_listing
 from marketplace.services.notification_service import (
-    conversation_message_notification,
-    message_notification,
     notify,
     review_notification,
 )
@@ -328,7 +326,6 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
         if created:
-            conversation_message_notification(message, recipient=listing.seller)
             try:
                 from marketplace.realtime import publish_to_user
                 publish_to_user(listing.seller_id, {
@@ -557,8 +554,6 @@ class ConversationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
             except ChatError as exc:
                 return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
             if created:
-                recipient = conversation.seller if conversation.buyer_id == request.user.pk else conversation.buyer
-                conversation_message_notification(message, recipient=recipient)
                 try:
                     from marketplace.realtime import publish_to_user
                     publish_to_user(recipient.pk, {
@@ -676,8 +671,6 @@ class InquiryViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
         except ChatError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         if created:
-            recipient = conversation.seller if conversation.buyer_id == request.user.pk else conversation.buyer
-            conversation_message_notification(reply_msg, recipient=recipient)
             try:
                 from marketplace.realtime import publish_to_user
                 publish_to_user(recipient.pk, {
@@ -785,6 +778,7 @@ class NotificationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
             return Notification.objects.none()
         return (
             Notification.objects.filter(recipient=user)
+            .exclude(kind=Notification.Kind.MESSAGE)
             .select_related("actor")
             .order_by("-created_at", "-notification_id")
         )
@@ -796,7 +790,7 @@ class NotificationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
     def unread_count(self, request):
         count = Notification.objects.filter(
             recipient=request.user, read_at__isnull=True
-        ).count()
+        ).exclude(kind=Notification.Kind.MESSAGE).count()
         return Response({"count": count})
 
     @action(detail=True, methods=["post"])
@@ -811,7 +805,7 @@ class NotificationViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
     def read_all(self, request):
         updated = Notification.objects.filter(
             recipient=request.user, read_at__isnull=True
-        ).update(read_at=timezone.now())
+        ).exclude(kind=Notification.Kind.MESSAGE).update(read_at=timezone.now())
         return Response({"updated": updated})
 
 

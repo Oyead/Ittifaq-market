@@ -15,5 +15,11 @@ services:
       dockerfile: backend/Dockerfile
       target: dev
     command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "ittifaq.asgi:application"]
+    environment:
+      R2_ACCOUNT_ID: ${Account_ID:-}
+      R2_ENDPOINT: ${S3_Endpoint:-}
+      R2_ACCESS_KEY_ID: ${Access_Key_ID:-}
+      R2_SECRET_ACCESS_KEY: ${Secret_Access_Key:-}
+      R2_BUCKET: ${R2_BUCKET:-images-storage}
     volumes:
       - ./backend:/app
