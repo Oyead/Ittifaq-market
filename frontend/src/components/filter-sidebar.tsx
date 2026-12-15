@@ -250,17 +250,6 @@ export function FilterSidebar({
         ) : null}
       </div>
 
-      <div className="rounded-2xl border border-line bg-white p-5 shadow-soft">
-        <p className="text-[0.66rem] font-bold uppercase tracking-[0.2em] text-copper-deep">
-          Buyer protection
-        </p>
-        <p className="mt-2 font-display text-xl leading-tight text-charcoal">
-          Every order is covered, from payment to pickup.
-        </p>
-        <Link className="mt-3 inline-flex text-sm font-bold text-teal-deep" href="/trust-safety">
-          Read the trust guide →
-        </Link>
-      </div>
     </aside>
   );
 }

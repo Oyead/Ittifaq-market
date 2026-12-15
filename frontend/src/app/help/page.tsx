@@ -27,7 +27,7 @@ export default function HelpPage() {
             Contact support
           </Link>
         }
-        description="Clear answers for the small questions and the important ones. If you cannot find what you need, message us — a person will read it."
+        description="Clear answers for the small questions and the important ones. If you cannot find what you need, message us and we'll get back to you as soon as possible"
         eyebrow="A little guidance"
         title="Help & safety."
       >
@@ -58,7 +58,6 @@ export default function HelpPage() {
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-brand">Common questions</p>
                 <h2 className="mt-1 font-display text-4xl text-ink">The short answers.</h2>
               </div>
-              <Badge tone="teal">Updated this week</Badge>
             </div>
 
             <div className="mt-6 space-y-3">
@@ -80,7 +79,7 @@ export default function HelpPage() {
             </div>
           </section>
 
-          <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+          <aside className="space-y-4  lg:top-24 lg:self-start">
             <div className="arch-card-sm border border-gold/35 bg-brand p-6 text-parchment shadow-card">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Still stuck?</p>
               <h2 className="mt-2 font-display text-3xl leading-tight text-cream">A person will read it.</h2>
@@ -102,9 +101,7 @@ export default function HelpPage() {
               </Link>
             </div>
 
-            <div className="rounded-2xl border border-border bg-cream/70 p-5">
-              <TrustStrip items={["Human support", "48h issue window", "Private reports"]} tone="dark" />
-            </div>
+
           </aside>
         </div>
       </div>

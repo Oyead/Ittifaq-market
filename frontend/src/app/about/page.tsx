@@ -119,9 +119,7 @@ export default function AboutPage() {
               <p className="mt-2 max-w-xl text-sm leading-7 text-ink-soft">
                 Browse for something with a story, or open a stall and let your own find travel onward.
               </p>
-              <div className="mt-4">
-                <TrustStrip items={["Verified people", "Local payments", "Human support"]} tone="dark" />
-              </div>
+
             </div>
             <div className="flex flex-wrap gap-3">
               <Link className="btn-primary" href="/browse">

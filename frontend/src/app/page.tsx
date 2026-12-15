@@ -40,7 +40,7 @@ const trustItems = [
   {
     icon: BadgeCheck,
     title: "Verified sellers",
-    body: "Phone-verified people with real reviews, so you know who is behind the stall.",
+    body: "Real phone-verified users with real reviews",
   },
   {
     icon: MessageCircle,
@@ -111,7 +111,7 @@ function CollectionCard({
             ))}
       </div>
       <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-teal-deep">
-        Explore the edit
+        Explore the collection
         <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
       </span>
     </Link>
@@ -155,17 +155,16 @@ export default async function Home() {
               <PlatformTag source="Vinted" />
             </div>
             <h1 className="mt-5 font-display text-5xl font-semibold leading-[0.98] tracking-[-0.02em] text-charcoal sm:text-6xl lg:text-7xl">
-              Good finds, from
-              <span className="block text-teal-deep">people you can trust.</span>
+              Find the products you need
+              <span className="block text-teal-deep">from all around Egypt.</span>
             </h1>
             <p className="mt-5 max-w-xl text-base leading-8 text-ink-soft sm:text-lg">
-              A calmer way to buy and sell in Egypt. Browse honest listings from
-              verified people, pay with confidence, and keep every conversation
-              in one place.
+              The best way to buy and sell items in Egypt. Browse listings from
+              verified users, pay with confidence, and get the best offers.
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
               <Link className="btn-primary" href="/browse">
-                Browse finds
+                Browse items
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link className="btn-secondary" href="/trust-safety">
@@ -175,8 +174,7 @@ export default async function Home() {
             <dl className="mt-8 grid max-w-lg grid-cols-3 gap-3 border-t border-line pt-5">
               {[
                 [roundedListings, "curated finds"],
-                ["4.8", "buyer rating"],
-                ["48h", "support window"],
+                ["24/7", "support"],
               ].map(([value, label]) => (
                 <div key={label}>
                   <dt className="font-display text-3xl font-semibold text-charcoal">{value}</dt>
@@ -345,7 +343,7 @@ export default async function Home() {
               <PlatformTag source="Mercari" />
             </div>
             <h2 className="mt-2 font-display text-3xl font-semibold leading-tight text-charcoal sm:text-4xl">
-              Round up your next find.
+              Different categories, suits everyone.
             </h2>
           </div>
           <Link className="btn-ghost self-start !px-0 text-sm sm:self-auto" href="/browse">
@@ -382,9 +380,8 @@ export default async function Home() {
                 Browse all collections
               </Link>
             }
-            description="Small, seasonal edits picked by people who spend too long looking at the good stuff."
-            eyebrow="Curated collections"
-            title="Edits worth settling into."
+            eyebrow="Special Items"
+            title="Items worth checking out"
           />
           <div className="mt-3">
             <PlatformTag source="Etsy" />
@@ -392,17 +389,17 @@ export default async function Home() {
           <div className="mt-6 grid gap-5 lg:grid-cols-2">
             <CollectionCard
               description="Warm ceramics, woven textiles, and low lamps for slower evenings at home."
-              eyebrow="Cosy home edit"
+              eyebrow="Items to make your home warmer"
               href="/browse?category=home-living"
               listings={homeEdit}
-              title="A softer corner of the market."
+              title="A gentle corner of the market"
             />
             <CollectionCard
-              description="Small treasures and everyday keepers, all under EGP 1,500."
-              eyebrow="Under EGP 1,500 gems"
+              description="Items worth every pound, all under EGP 1,500."
+              eyebrow="Under EGP 1,500 EGP"
               href="/browse?max=1500"
               listings={budgetEdit}
-              title="Good things, gentle prices."
+              title="Great Items, for the right price."
             />
           </div>
         </div>
