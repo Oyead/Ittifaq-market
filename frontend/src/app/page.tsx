@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { BottomTabBar } from "@/components/bottom-tab-bar";
 import { FilterSidebar } from "@/components/filter-sidebar";
@@ -21,6 +22,7 @@ import {
   getListings,
   type Listing,
 } from "@/lib/marketplace";
+import { resolveImageUrl } from "@/lib/images";
 
 const heroTones = {
   clay: "from-brand via-[#3a4048] to-brand-deep",
@@ -84,7 +86,7 @@ function CollectionCard({
                   <img
                     alt={listing.title}
                     className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                    src={listing.images[0]}
+                    src={resolveImageUrl(listing.images[0])}
                   />
                 ) : (
                   <span className="absolute inset-0 grid place-items-center text-white/85">
@@ -441,7 +443,9 @@ export default async function Home() {
       <HomeCta />
 
       <SiteFooter />
-      <BottomTabBar />
+      <Suspense fallback={null}>
+        <BottomTabBar />
+      </Suspense>
     </main>
   );
 }

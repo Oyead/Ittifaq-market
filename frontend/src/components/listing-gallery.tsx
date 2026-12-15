@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { MarketTone } from "@/lib/marketplace";
+import { resolveImageUrl } from "@/lib/images";
 
 import { MarketGlyph, type MarketGlyphName } from "./ornaments";
 
@@ -33,7 +34,7 @@ export function ListingGallery({
 }: ListingGalleryProps) {
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
-  const photoList = images?.filter(Boolean) ?? [];
+  const photoList = (images?.filter(Boolean) ?? []).map(resolveImageUrl);
   const hasPhotos = photoList.length > 0;
   const activePhoto = hasPhotos ? photoList[Math.min(active, photoList.length - 1)] : null;
 
