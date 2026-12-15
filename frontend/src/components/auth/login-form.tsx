@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -97,6 +98,15 @@ export function LoginForm() {
             {showPassword ? "Hide" : "Show"}
           </button>
         </div>
+      </div>
+
+      <div className="flex justify-end">
+        <Link
+          className="text-sm font-medium text-brand transition hover:underline"
+          href="/forgot-password"
+        >
+          Forgot password?
+        </Link>
       </div>
 
       {error ? (

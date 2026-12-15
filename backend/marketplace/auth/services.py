@@ -1,8 +1,11 @@
+import hashlib
 import json
 import logging
+import re
 import secrets
 import urllib.error
 import urllib.request
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
@@ -11,9 +14,29 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from marketplace.models import PhoneOTP, Role, User, grant_role
+from marketplace.models import (
+    AuditEvent,
+    PasswordResetToken,
+    PhoneOTP,
+    Role,
+    User,
+    grant_role,
+)
+from marketplace.services.email_service import EmailError, send_password_changed_email, send_password_reset_email
 
 logger = logging.getLogger(__name__)
+
+PASSWORD_PATTERN = re.compile(r"^(?=.{8,}$)(?=.*[A-Z])(?=.*\d).*$")
+PASSWORD_RULE_MESSAGE = (
+    "Password must be at least 8 characters and include at least one uppercase "
+    "letter and one number."
+)
+
+
+def validate_password_policy(password, user=None):
+    if not PASSWORD_PATTERN.match(password or ""):
+        raise ValidationError(PASSWORD_RULE_MESSAGE, code="password_policy")
+    validate_password(password, user)
 
 
 class OTPError(Exception):
@@ -151,7 +174,9 @@ def register_user(*, user_name, user_email, password, phone):
     if User.objects.filter(user_email__iexact=email).exists():
         raise OTPError("Email is already in use")
     try:
-        validate_password(password, User(phone=phone, user_name=user_name, user_email=email))
+        validate_password_policy(
+            password, User(phone=phone, user_name=user_name, user_email=email)
+        )
     except ValidationError as exc:
         raise OTPError("; ".join(exc.messages)) from exc
 
@@ -180,9 +205,11 @@ def verify_phone(request, code):
 
 def set_password(user, password, request=None):
     try:
-        validate_password(password, user)
+        validate_password_policy(password, user)
     except ValidationError as exc:
         raise OTPError("; ".join(exc.messages)) from exc
+    if user.check_password(password):
+        raise OTPError("New password must be different from your current password.")
     user.set_password(password)
     user.save(update_fields=["password"])
 
@@ -212,3 +239,122 @@ def seller_tier_limit(user):
     if not profile:
         return 0
     return profile.active_listing_limit
+
+
+def _password_reset_email_hash(email):
+    return hashlib.sha256(email.strip().lower().encode("utf-8")).hexdigest()
+
+
+def request_password_reset(email):
+    normalized = User.objects.normalize_email(email)
+    email_hash = _password_reset_email_hash(normalized)
+    user = User.objects.filter(user_email__iexact=normalized).first()
+
+    AuditEvent.objects.create(
+        actor=user,
+        action="auth.password_reset_requested",
+        target_type="user",
+        target_id=str(user.pk) if user else "",
+        metadata={"email_hash": email_hash, "account_found": bool(user)},
+    )
+
+    rate_key = f"auth:password_reset:{email_hash}"
+    if cache.get(rate_key):
+        return
+    cache.set(rate_key, 1, 300)
+
+    if not user or not user.is_active or not user.user_email:
+        return
+
+    raw_token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    now = timezone.now()
+    with transaction.atomic():
+        PasswordResetToken.objects.filter(
+            user=user, used_at__isnull=True, revoked_at__isnull=True
+        ).update(revoked_at=now)
+        reset = PasswordResetToken.objects.create(
+            user=user,
+            token_hash=token_hash,
+            expires_at=now
+            + timedelta(seconds=int(settings.PASSWORD_RESET_TTL_SECONDS)),
+        )
+
+    try:
+        send_password_reset_email(user.user_email, raw_token)
+    except EmailError:
+        reset.revoked_at = timezone.now()
+        reset.save(update_fields=["revoked_at"])
+        logger.error("Password reset email failed for user %s", user.pk)
+
+
+def confirm_password_reset(raw_token, password):
+    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    now = timezone.now()
+    failure = None
+    failed_user = None
+
+    try:
+        with transaction.atomic():
+            reset = (
+                PasswordResetToken.objects.select_for_update()
+                .filter(token_hash=token_hash)
+                .first()
+            )
+            if (
+                reset is None
+                or reset.used_at is not None
+                or reset.revoked_at is not None
+                or reset.expires_at <= now
+            ):
+                failure = "invalid_or_expired"
+                raise OTPError("Invalid or expired reset link")
+
+            user = User.objects.select_for_update().get(pk=reset.user_id)
+            try:
+                validate_password_policy(password, user)
+            except ValidationError as exc:
+                failure = "weak_password"
+                failed_user = user
+                raise OTPError("; ".join(exc.messages)) from exc
+
+            if user.check_password(password):
+                failure = "same_as_current"
+                failed_user = user
+                raise OTPError("New password must be different from your current password.")
+
+            user.set_password(password)
+            user.save(update_fields=["password"])
+            reset.used_at = now
+            reset.save(update_fields=["used_at"])
+            PasswordResetToken.objects.filter(
+                user=user, used_at__isnull=True, revoked_at__isnull=True
+            ).exclude(pk=reset.pk).update(revoked_at=now)
+
+            from marketplace.auth import tokens
+            from marketplace.models import RefreshTokenFamily
+
+            tokens.revoke_all(user, RefreshTokenFamily.RevokedReason.PASSWORD_CHANGED)
+            AuditEvent.objects.create(
+                actor=user,
+                action="auth.password_reset_completed",
+                target_type="user",
+                target_id=str(user.pk),
+                metadata={"token_id": str(reset.pk)},
+            )
+    except OTPError:
+        AuditEvent.objects.create(
+            actor=failed_user,
+            action="auth.password_reset_failed",
+            target_type="user" if failed_user else "password_reset",
+            target_id=str(failed_user.pk) if failed_user else "",
+            metadata={"reason": failure or "invalid_or_expired"},
+        )
+        raise
+
+    if user.user_email:
+        try:
+            send_password_changed_email(user.user_email)
+        except EmailError:
+            logger.error("Password changed email failed for user %s", user.pk)
+    return user

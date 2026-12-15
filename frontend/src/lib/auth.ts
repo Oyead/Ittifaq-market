@@ -87,6 +87,25 @@ export async function loginWithPassword(
   return acceptAuthResponse(response);
 }
 
+export function requestPasswordReset(email: string): Promise<{ detail: string }> {
+  return apiFetch("/auth/password/reset/request/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function confirmPasswordReset(
+  token: string,
+  password: string,
+): Promise<{ detail: string }> {
+  return apiFetch("/auth/password/reset/confirm/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, password }),
+  });
+}
+
 export function getCurrentUser(): Promise<CurrentUser> {
   return apiFetch<CurrentUser>("/auth/me/");
 }

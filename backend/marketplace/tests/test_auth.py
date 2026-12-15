@@ -220,6 +220,34 @@ class AuthFlowTests(APITestCase):
         self.assertEqual(message.body, "Is this available?")
         self.assertEqual(message.sender.phone, "+971501000101")
 
+    def test_register_rejects_password_without_uppercase_or_number(self):
+        response = self.client.post(
+            reverse("auth-register"),
+            {
+                "user_name": "New User",
+                "user_email": "weak@example.com",
+                "phone": "+971501000202",
+                "password": "lowercaseonly",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("uppercase letter and one number", response.data["detail"])
+        self.assertFalse(User.objects.filter(user_email="weak@example.com").exists())
+
+    def test_set_password_rejects_current_password(self):
+        self.register()
+        response = self.client.post(
+            reverse("auth-password-set"),
+            {"password": self.password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            response.data["detail"],
+            "New password must be different from your current password.",
+        )
+
 
 @override_settings(
     TEXTBEE_API_KEY="test-key",

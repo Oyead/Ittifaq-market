@@ -4,6 +4,8 @@ const API_BASE =
 const AUTH_ENDPOINTS = [
   "/auth/refresh/",
   "/auth/password/login/",
+  "/auth/password/reset/request/",
+  "/auth/password/reset/confirm/",
   "/auth/register/",
   "/auth/logout/",
   "/auth/logout-all/",

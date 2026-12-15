@@ -6,6 +6,10 @@ import { useState, type FormEvent } from "react";
 import { register, type CurrentUser } from "@/lib/auth";
 
 import { useAuth } from "./auth-provider";
+import {
+  isPasswordValid,
+  PasswordRequirements,
+} from "./password-requirements";
 import { VerifyPhone } from "./verify-phone";
 
 export function RegisterForm() {
@@ -23,6 +27,12 @@ export function RegisterForm() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
+    if (!isPasswordValid(password)) {
+      setError(
+        "Password must be at least 8 characters and include at least one uppercase letter and one number.",
+      );
+      return;
+    }
     setLoading(true);
     try {
       const next = await register({
@@ -136,6 +146,7 @@ export function RegisterForm() {
             {showPassword ? "Hide" : "Show"}
           </button>
         </div>
+        <PasswordRequirements password={password} />
       </div>
 
       {error ? (

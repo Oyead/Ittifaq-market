@@ -49,6 +49,15 @@ class SetPasswordSerializer(serializers.Serializer):
     password = serializers.CharField(write_only=True)
 
 
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=255)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    token = serializers.CharField(min_length=20, max_length=128)
+    password = serializers.CharField(write_only=True)
+
+
 class RoleGrantSerializer(serializers.Serializer):
     user_id = serializers.IntegerField()
     role = serializers.ChoiceField(choices=Role.choices)
@@ -167,6 +176,47 @@ class PasswordLoginView(APIView):
             actor=user, action="auth.login", target_type="user", target_id=str(user.pk)
         )
         return _token_response(user, request, session)
+
+
+PASSWORD_RESET_REQUEST_DETAIL = (
+    "If an account exists for that email, a password reset link has been sent."
+)
+
+
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+class PasswordResetRequestView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        forbidden = _origin_forbidden(request)
+        if forbidden:
+            return forbidden
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.request_password_reset(serializer.validated_data["email"])
+        return Response({"detail": PASSWORD_RESET_REQUEST_DETAIL})
+
+
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+class PasswordResetConfirmView(APIView):
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "auth"
+
+    def post(self, request):
+        forbidden = _origin_forbidden(request)
+        if forbidden:
+            return forbidden
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            services.confirm_password_reset(data["token"], data["password"])
+        except OTPError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({"detail": "Password has been reset. You can sign in now."})
 
 
 class RefreshView(APIView):
