@@ -308,10 +308,6 @@
     display: none !important;
   }
 
-  [data-platform-labels="on"] .platform-tag {
-    display: inline-flex !important;
-  }
-
   .rail-scroll {
     scrollbar-width: none;
   }
