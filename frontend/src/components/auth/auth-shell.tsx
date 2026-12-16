@@ -1,8 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { LanternIcon } from "../ornaments";
-
 type AuthShellProps = {
   eyebrow: string;
   title: string;
@@ -24,7 +22,14 @@ export function AuthShell({
         <header className="flex items-center justify-between gap-4">
           <Link className="inline-flex items-center gap-2.5" href="/">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-charcoal text-white">
-              <LanternIcon className="text-[1.25rem]" />
+              <img
+                alt=""
+                aria-hidden="true"
+                className="h-9 w-9 rounded-xl object-contain"
+                height={36}
+                src="/favicon-96x96.png"
+                width={36}
+              />
             </span>
             <span className="font-display text-2xl font-semibold tracking-tight text-charcoal">
               Ittifaq

@@ -1,6 +1,5 @@
 import Link from "next/link";
 
-import { LanternIcon } from "@/components/ornaments";
 import { MarketShell } from "@/components/market-shell";
 
 export default function NotFound() {
@@ -9,8 +8,15 @@ export default function NotFound() {
       <div className="mx-auto flex min-h-[65vh] max-w-3xl items-center px-4 py-16 sm:px-6 lg:px-10">
         <div className="relative w-full overflow-hidden rounded-[1.5rem] border border-line bg-white p-8 text-center shadow-card sm:p-12">
           <div className="relative">
-            <span className="mx-auto grid h-20 w-20 place-items-center rounded-2xl bg-mist text-teal-deep">
-              <LanternIcon className="h-10 w-10" />
+            <span className="mx-auto grid h-20 w-20 place-items-center rounded-2xl bg-mist">
+              <img
+                alt=""
+                aria-hidden="true"
+                className="h-16 w-16 object-contain"
+                height={64}
+                src="/favicon-96x96.png"
+                width={64}
+              />
             </span>
             <p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-copper-deep">
               A wrong turn
