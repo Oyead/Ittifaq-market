@@ -28,7 +28,7 @@ export default function OfflinePage() {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "No connection" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-start">
           <section className="relative overflow-hidden rounded-[1.6rem] border border-line bg-cream p-6 shadow-card sm:p-8">
             <div

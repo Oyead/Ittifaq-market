@@ -46,7 +46,7 @@ export default async function CartPage({ searchParams }: CartPageProps) {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Cart" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <CartContent addId={params.add} listings={listings} />
       </div>
     </MarketShell>

@@ -78,7 +78,7 @@ export function ListingGallery({
         ) : (
           <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-white transition duration-300 group-hover:scale-105 sm:gap-5 sm:p-10">
             <span className="grid h-32 w-24 place-items-center rounded-2xl border border-white/20 bg-white/10 sm:h-40 sm:w-32">
-              <MarketGlyph className="h-20 w-20" name={glyph} />
+              <MarketGlyph className="text-[5rem]" name={glyph} />
             </span>
             <span className="text-xs font-bold uppercase tracking-[0.22em] text-white/75">
               {category}
@@ -164,7 +164,7 @@ export function ListingGallery({
                 <>
                   <div className="relative flex h-full flex-col items-center justify-center gap-4 p-6 text-white sm:gap-6 sm:p-10">
                     <span className="grid h-32 w-24 place-items-center rounded-2xl border border-white/20 bg-white/10 sm:h-56 sm:w-44">
-                      <MarketGlyph className="h-28 w-28" name={glyph} />
+                      <MarketGlyph className="text-[7rem]" name={glyph} />
                     </span>
                     <span className="text-sm font-bold uppercase tracking-[0.22em] text-white/75">
                       {category}

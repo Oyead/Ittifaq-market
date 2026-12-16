@@ -26,8 +26,10 @@ import {
 } from "./asset-icons";
 import { ChevronDown } from "./icons";
 import { LanguageToggle } from "./language-toggle";
-import { MarketSelect } from "./market-select";
+import { SearchForm } from "./search-form";
 import { PlatformTag } from "./platform-tag";
+
+
 
 const navCategories = [
   { slug: "", label: "All finds" },
@@ -57,70 +59,18 @@ function initialsFor(name: string): string {
 
 function BrandMark({ className = "" }: { className?: string }) {
   return (
-    <span
-      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-charcoal text-white ${className}`}
-    >
-      <svg
-        aria-hidden="true"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth="1.7"
-        viewBox="0 0 24 24"
-      >
-        <path d="M4 9h16M6 9v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9" />
-        <path d="M9 9V6a3 3 0 0 1 6 0v3M12 13v3" />
-      </svg>
-    </span>
+    <img
+      alt=""
+      aria-hidden="true"
+      className={`h-9 w-9 shrink-0 rounded-xl object-contain ${className}`}
+      height={36}
+      src="/favicon-96x96.png"
+      width={36}
+    />
   );
 }
 
-function SearchForm({ className = "" }: { className?: string }) {
-  return (
-    <form
-      action="/browse"
-      className={`flex h-11 items-center gap-2 rounded-lg border border-line bg-mist px-2 transition focus-within:border-teal focus-within:bg-cream ${className}`}
-      method="get"
-      role="search"
-    >
-      <MarketSelect
-        ariaLabel="Category"
-        className="shrink-0"
-        defaultValue=""
-        menuClassName="w-56"
-        name="category"
-        options={[
-          { label: "All categories", value: "" },
-          ...navCategories
-            .filter((category) => category.slug)
-            .map((category) => ({ label: category.label, value: category.slug })),
-        ]}
-        placeholder="All categories"
-        size="compact"
-      />
-      <span aria-hidden="true" className="h-5 w-px bg-line" />
-      <input
-        aria-label="Search the market"
-        className="min-w-0 flex-1 bg-transparent text-sm text-charcoal outline-none placeholder:text-ink-soft/70"
-        name="q"
-        placeholder="Search the market"
-        type="search"
-      />
-      <button
-        aria-label="Search"
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-charcoal text-white transition hover:bg-charcoal-deep"
-        type="submit"
-      >
-        <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
-          <circle cx="11" cy="11" r="6" stroke="currentColor" strokeWidth="1.7" />
-          <path d="m16 16 4 4" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
-        </svg>
-      </button>
-    </form>
-  );
-}
+
 
 const badgeTones = {
   copper: "bg-copper text-white",
@@ -358,15 +308,15 @@ export function SiteHeader() {
             </span>
           </Link>
 
-          <SearchForm className="ml-2 hidden w-full max-w-2xl flex-1 md:flex" />
+          <SearchForm className="hidden w-full max-w-2xl flex-1 md:flex" />
 
           <div className="ml-auto flex items-center gap-1.5">
             <div className="hidden items-center gap-1 xl:flex">
               <IconLink count={favoriteBadge} href="/favorites" label="Saved finds">
-                <Heart className="h-5 w-5" />
+                <Heart className="text-[1.25rem]" />
               </IconLink>
               <IconLink badgeTone="copper" count={cartItems} href="/cart" label="Cart">
-                <ShoppingCart className="h-5 w-5" />
+                <ShoppingCart className="text-[1.25rem]" />
               </IconLink>
               <IconLink
                 badgeTone="teal"
@@ -374,7 +324,7 @@ export function SiteHeader() {
                 href="/messages"
                 label="Messages"
               >
-                <MessagesCircle className="h-5 w-5" />
+                <MessagesCircle className="text-[1.25rem]" />
               </IconLink>
               <IconLink
                 badgeTone="gold"
@@ -382,19 +332,19 @@ export function SiteHeader() {
                 href="/notifications"
                 label="Notifications"
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="text-[1.25rem]" />
               </IconLink>
             </div>
 
-            <Link
-              className="hidden h-10 shrink-0 items-center gap-2 rounded-xl bg-copper px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-copper-deep sm:inline-flex"
-              href="/sell"
-            >
-              <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24">
-                <path d="M12 5v14M5 12h14" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
-              </svg>
-              Sell an item
-            </Link>
+          <Link
+            className="ml-1 hidden h-10 shrink-0 items-center gap-2 rounded-lg bg-copper px-4 text-sm font-bold text-white transition hover:bg-copper-deep sm:inline-flex"
+            href="/sell"
+          >
+            <svg aria-hidden="true" className="shrink-0" fill="none" viewBox="0 0 24 24" style={{ width: "1em", height: "1em" }}>
+              <path d="M12 5v14M5 12h14" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+            </svg>
+            Sell
+          </Link>
 
             <LanguageToggle />
 
@@ -415,18 +365,18 @@ export function SiteHeader() {
             )}
 
             <button
-              aria-controls="mobile-menu"
+              aria-controls="mobile-nav"
               aria-expanded={open}
               aria-label={open ? "Close menu" : "Open menu"}
-              className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line bg-cream text-charcoal transition hover:bg-mist lg:hidden"
+              className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-cream text-[1.25rem] text-charcoal transition hover:bg-mist md:hidden"
               onClick={() => setOpen((value) => !value)}
               type="button"
             >
-              <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24">
+              <svg aria-hidden="true" className="shrink-0" fill="none" viewBox="0 0 24 24" style={{ width: "1em", height: "1em" }}>
                 {open ? (
-                  <path d="m6 6 12 12M18 6 6 18" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+                  <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
                 ) : (
-                  <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
+                  <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7" />
                 )}
               </svg>
             </button>

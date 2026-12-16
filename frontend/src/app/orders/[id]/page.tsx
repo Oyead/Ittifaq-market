@@ -68,7 +68,7 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
         />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <section className="space-y-5">
             <div className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">

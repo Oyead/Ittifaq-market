@@ -68,9 +68,10 @@ export function BrowseSort({
         <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-mist text-charcoal transition group-hover:bg-teal-soft group-hover:text-teal-deep">
           <svg
             aria-hidden="true"
-            className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`}
+            className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
             fill="none"
             viewBox="0 0 16 16"
+            style={{ width: "1em", height: "1em" }}
           >
             <path d="m4 6 4 4 4-4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" />
           </svg>
@@ -99,7 +100,7 @@ export function BrowseSort({
               >
                 <span>{choice.label}</span>
                 {active ? (
-                  <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 16 16">
+                  <svg aria-hidden="true" className="shrink-0" fill="none" viewBox="0 0 16 16" style={{ width: "1em", height: "1em" }}>
                     <path d="m3 8.5 3 3 7-7" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
                   </svg>
                 ) : null}

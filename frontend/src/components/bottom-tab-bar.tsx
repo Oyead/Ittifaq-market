@@ -54,13 +54,14 @@ export function BottomTabBar() {
           <span className="grid h-14 w-14 place-items-center rounded-xl border-4 border-white bg-copper text-white shadow-[0_8px_20px_rgba(164,88,31,0.35)] transition group-hover:bg-copper-deep group-active:scale-95">
             <svg
               aria-hidden="true"
-              className="h-6 w-6"
+              className="shrink-0"
               fill="none"
               stroke="currentColor"
               strokeLinecap="round"
               strokeLinejoin="round"
               strokeWidth="1.9"
               viewBox="0 0 24 24"
+              style={{ width: "1.5em", height: "1.5em" }}
             >
               <path d="M12 5v14M5 12h14" />
             </svg>
@@ -101,7 +102,7 @@ function Tab({
           active ? "bg-teal-soft" : ""
         }`}
       >
-        <tab.icon className="h-5 w-5" />
+        <tab.icon className="text-[1.25rem]" />
       </span>
       {tab.label}
     </Link>

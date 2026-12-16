@@ -47,15 +47,30 @@
   --color-green-soft: #ddf3e8;
   --color-green-deep: #15774f;
 
-  --font-display: var(--font-inter-tight), var(--font-inter), var(--font-tajawal),
-    "Segoe UI", sans-serif;
-  --font-body: var(--font-inter), var(--font-tajawal), "Segoe UI", sans-serif;
+  --font-display: var(--font-voces), var(--font-poppins), "Segoe UI", sans-serif;
+  --font-body: var(--font-poppins), "Segoe UI", sans-serif;
 
   --radius-arch: 1.5rem;
   --radius-arch-sm: 1rem;
 
   --shadow-soft: 0 8px 24px rgba(43, 47, 54, 0.06);
   --shadow-card: 0 14px 34px rgba(43, 47, 54, 0.1);
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --icon-size: 1em;
+  --icon-sm: 0.75em;
+  --icon-md: 1em;
+  --icon-lg: 1.25em;
 }
 
 /*
@@ -84,6 +99,12 @@
 }
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   html {
     scroll-behavior: smooth;
   }
@@ -95,6 +116,20 @@
     color: var(--color-ink);
     font-family: var(--font-body);
     text-rendering: optimizeLegibility;
+  }
+
+  img,
+  svg,
+  video,
+  canvas,
+  picture {
+    display: block;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
   }
 
   a,

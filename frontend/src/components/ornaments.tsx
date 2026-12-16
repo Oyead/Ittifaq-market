@@ -17,10 +17,11 @@ export function LanternIcon({ className }: IconProps) {
   return (
     <svg
       aria-hidden="true"
-      className={className}
+      className={className ? `shrink-0 ${className}` : "shrink-0"}
       fill="none"
       viewBox="0 0 24 24"
       xmlns="http://www.w3.org/2000/svg"
+      style={{ width: "1em", height: "1em" }}
     >
       <path
         d="M4 9h16M6 9v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9"

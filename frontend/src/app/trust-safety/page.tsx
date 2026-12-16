@@ -57,7 +57,7 @@ export default function TrustSafetyPage() {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Trust & safety" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <div className="grid gap-4 md:grid-cols-2">
           {principles.map((principle, index) => (
             <article className="relative overflow-hidden rounded-[1.5rem] border border-border bg-cream/80 p-6 shadow-sm" key={principle.title}>

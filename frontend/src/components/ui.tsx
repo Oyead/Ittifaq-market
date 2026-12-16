@@ -72,7 +72,7 @@ export function Medallion({
         className="pointer-events-none absolute inset-0 opacity-[0.16]"
         id={patternId}
       />
-      <MarketGlyph className="relative h-7 w-7" name={glyph} />
+      <MarketGlyph className="relative text-[1.75rem]" name={glyph} />
     </span>
   );
 }
@@ -93,7 +93,7 @@ export function StarRating({
 
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`}>
-      <svg aria-hidden="true" className="h-4 w-4 text-gold" fill="currentColor" viewBox="0 0 20 20">
+      <svg aria-hidden="true" className="shrink-0 text-gold" fill="currentColor" viewBox="0 0 20 20" style={{ width: "1em", height: "1em" }}>
         <path d="m10 1.5 2.4 5 5.6.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.6-.8 2.4-5Z" />
       </svg>
       <span className={`font-bold ${valueClass}`}>{rating}</span>
@@ -170,7 +170,7 @@ export function TrustStrip({
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${chip}`}
           key={item}
         >
-          <Check className="h-3.5 w-3.5" />
+          <Check />
           {item}
         </span>
       ))}
@@ -196,9 +196,10 @@ export function Breadcrumbs({
             {index > 0 ? (
               <svg
                 aria-hidden="true"
-                className="h-3 w-3 shrink-0 text-ink-soft/60"
+                className="shrink-0 text-ink-soft/60"
                 fill="none"
                 viewBox="0 0 12 12"
+                style={{ width: "0.75em", height: "0.75em" }}
               >
                 <path
                   d="m4.5 2.5 3.5 3.5-3.5 3.5"

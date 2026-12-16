@@ -89,7 +89,7 @@ export function ListingSaveButton({ listingId, className = "" }: ListingSaveButt
         type="button"
       >
         <span className="inline-flex items-center gap-2 whitespace-nowrap">
-          <Heart className={`h-4 w-4 ${isSaved ? "fill-current" : ""}`} />
+          <Heart className={isSaved ? "fill-current" : ""} />
           {isSaved ? "Saved to your finds" : "Save this find"}
         </span>
       </button>

@@ -183,7 +183,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                 className="btn-ghost shrink-0 self-start border border-border !px-4 !py-2 text-sm"
                 href="/account/reviews"
               >
-                View reviews <ArrowRight className="h-4 w-4" />
+                View reviews <ArrowRight />
               </Link>
             </div>
 

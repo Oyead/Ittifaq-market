@@ -1,5 +1,3 @@
-import { LanternIcon } from "@/components/ornaments";
-
 type LoadingScreenProps = {
   message?: string;
   compact?: boolean;
@@ -43,8 +41,15 @@ export function LoadingScreen({
                 maskComposite: "exclude",
               }}
             />
-            <span className="relative grid h-12 w-12 place-items-center rounded-2xl bg-charcoal text-white shadow-sm">
-              <LanternIcon className="market-loading-mark h-6 w-6" />
+            <span className="relative grid h-12 w-12 place-items-center overflow-hidden rounded-2xl bg-cream shadow-sm">
+              <img
+                alt=""
+                aria-hidden="true"
+                className="h-9 w-9 object-contain"
+                height={36}
+                src="/favicon-96x96.png"
+                width={36}
+              />
             </span>
           </div>
         </div>

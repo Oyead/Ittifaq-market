@@ -19,6 +19,7 @@ function AssetIcon({
       strokeWidth={2}
       viewBox="0 0 24 24"
       xmlns="http://www.w3.org/2000/svg"
+      style={{ width: "1em", height: "1em" }}
     >
       {children}
     </svg>

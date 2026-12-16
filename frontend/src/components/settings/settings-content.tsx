@@ -120,7 +120,7 @@ export function SettingsContent() {
                 </p>
               </div>
               <Link className="btn-ghost border border-border !px-4 !py-2 text-sm" href="/account">
-                View account <ArrowRight className="h-4 w-4" />
+                View account <ArrowRight />
               </Link>
             </div>
 

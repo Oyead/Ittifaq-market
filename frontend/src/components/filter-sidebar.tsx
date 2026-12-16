@@ -85,7 +85,7 @@ export function FilterSidebar({
       <div className="rounded-2xl border border-line bg-cream p-5 shadow-soft">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-charcoal">
-            <SlidersHorizontal className="h-4 w-4 text-ink-soft" />
+            <SlidersHorizontal className="text-ink-soft" />
             {title}
           </h2>
           <PlatformTag source="Vinted" />
@@ -239,7 +239,7 @@ export function FilterSidebar({
                   key={item.slug}
                 >
                   <span className="inline-flex min-w-0 items-center gap-2">
-                    <MarketGlyph className="h-4 w-4 shrink-0" name={item.glyph} />
+                    <MarketGlyph className="shrink-0" name={item.glyph} />
                     <span className="truncate">{item.name}</span>
                   </span>
                   <span className="text-xs tabular-nums text-ink-soft/70">{item.count}</span>

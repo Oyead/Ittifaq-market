@@ -47,7 +47,7 @@ export default async function SellPage({ searchParams }: SellPageProps) {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Sell" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <SellForm
           categories={categories}
           defaultCategory={defaultCategory}

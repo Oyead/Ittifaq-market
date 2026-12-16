@@ -54,7 +54,7 @@ export function ListingCard({
       >
         <div className="relative flex h-full flex-col items-center justify-center gap-4 p-8 text-white">
           <span className="grid h-20 w-20 place-items-center rounded-2xl border border-white/20 bg-white/10">
-            <MarketGlyph className="h-10 w-10" name={glyph} />
+            <MarketGlyph className="text-[2.5rem]" name={glyph} />
           </span>
           <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75">
             {category}
@@ -87,13 +87,14 @@ export function ListingCard({
           </p>
         </div>
         <p className="mt-3 text-sm leading-6 text-ink-soft">{note}</p>
-        <div className="mt-auto border-t border-line pt-4">
+        <div className="mt-auto flex flex-col gap-2 border-t border-line pt-4">
           <div className="flex items-center gap-2 text-xs font-medium text-ink-soft">
             <svg
               aria-hidden="true"
-              className="h-4 w-4 text-teal"
+              className="shrink-0 text-teal"
               fill="none"
               viewBox="0 0 24 24"
+              style={{ width: "1em", height: "1em" }}
             >
               <path
                 d="M12 21s7-5.1 7-11a7 7 0 1 0-14 0c0 5.9 7 11 7 11Z"
@@ -104,8 +105,8 @@ export function ListingCard({
             </svg>
             {location}
           </div>
-          <p className="mt-2 flex items-center gap-1.5 text-[0.7rem] font-semibold text-green-deep">
-            <ShieldCheck className="h-4 w-4" />
+          <p className="flex items-center gap-1.5 text-[0.7rem] font-semibold text-green-deep">
+            <ShieldCheck />
             Buyer protection included
           </p>
         </div>

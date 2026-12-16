@@ -331,7 +331,7 @@ export function SellForm({
               ))}
             </ul>
             <Link className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand" href="/help">
-              Read the full guide <ArrowRight className="h-4 w-4" />
+              Read the full guide <ArrowRight />
             </Link>
           </div>
 

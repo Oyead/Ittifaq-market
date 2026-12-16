@@ -24,7 +24,7 @@ export function AuthShell({
         <header className="flex items-center justify-between gap-4">
           <Link className="inline-flex items-center gap-2.5" href="/">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-charcoal text-white">
-              <LanternIcon className="h-5 w-5" />
+              <LanternIcon className="text-[1.25rem]" />
             </span>
             <span className="font-display text-2xl font-semibold tracking-tight text-charcoal">
               Ittifaq

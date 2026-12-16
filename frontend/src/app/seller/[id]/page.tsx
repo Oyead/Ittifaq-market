@@ -84,7 +84,7 @@ export default async function SellerPage({ params }: SellerPageProps) {
         />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
           <div className="arch-card-sm border border-border bg-cream/85 p-6 shadow-soft sm:p-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">

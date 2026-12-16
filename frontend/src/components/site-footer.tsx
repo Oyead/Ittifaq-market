@@ -32,21 +32,14 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-[1.2fr_2fr] lg:px-10">
         <div>
           <Link className="inline-flex items-center gap-2.5 text-charcoal" href="/">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-charcoal text-white">
-              <svg
-                aria-hidden="true"
-                className="h-5 w-5"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.7"
-                viewBox="0 0 24 24"
-              >
-                <path d="M4 9h16M6 9v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9" />
-                <path d="M9 9V6a3 3 0 0 1 6 0v3M12 13v3" />
-              </svg>
-            </span>
+            <img
+              alt=""
+              aria-hidden="true"
+              className="h-9 w-9 shrink-0 rounded-xl object-contain"
+              height={36}
+              src="/favicon-96x96.png"
+              width={36}
+            />
             <span className="font-display text-2xl font-semibold tracking-tight">
               Ittifaq
             </span>

@@ -62,7 +62,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Orders" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16 pt-6">
         <div className="flex flex-wrap gap-2">
           {tabs.map((tab) => {
             const active = activeFilter === tab.value;
@@ -139,12 +139,11 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                  <TrustStrip items={["Buyer protection", "Receipt saved"]} />
                   <div className="flex gap-2">
-                    <Link className="text-sm font-bold text-brand" href={`/listing/${listing.id}`}>
+                    <Link className="text-sm font-bold text-brand rounded-xl border px-4 py-2" href={`/listing/${listing.id}`}>
                       Buy again
                     </Link>
-                    <Link className="text-sm font-bold text-brand" href="/account/reviews">
+                    <Link className="text-sm font-bold text-brand rounded-xl border px-4 py-2" href="/account/reviews">
                       Leave a review
                     </Link>
                   </div>

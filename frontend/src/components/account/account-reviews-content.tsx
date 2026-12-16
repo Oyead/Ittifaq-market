@@ -148,7 +148,6 @@ export function AccountReviewsContent() {
             </button>
           ))}
         </div>
-        <TrustStrip items={["Verified purchases", "Seller replies", "No anonymous reviews"]} />
       </div>
 
       {error ? (
@@ -215,7 +214,6 @@ export function AccountReviewsContent() {
           ) : null}
 
           <div>
-            <h2 className="font-display text-2xl text-ink">Reviews you left</h2>
             <div className="mt-3 grid gap-5 lg:grid-cols-2">
               {left.length > 0 ? (
                 left.map((review) => (
@@ -263,7 +261,7 @@ function ReviewCard({
           className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-brand"
           href={`/listing/${review.listing_slug ?? review.listing_id}`}
         >
-          View find <ArrowRight className="h-4 w-4" />
+          View find <ArrowRight />
         </Link>
       </div>
       <p className="mt-4 text-sm leading-7 text-ink-soft">“{review.body}”</p>

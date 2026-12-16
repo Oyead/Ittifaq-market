@@ -34,7 +34,7 @@ export default function HelpPage() {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Help" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {topics.map((topic) => (
             <Link

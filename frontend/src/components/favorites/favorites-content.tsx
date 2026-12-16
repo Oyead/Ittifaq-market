@@ -98,7 +98,7 @@ export function FavoritesContent() {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Saved finds" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
 
 
         {error ? (

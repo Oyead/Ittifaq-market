@@ -203,7 +203,7 @@ export function CartContent({ listings, addId }: CartContentProps) {
                     onClick={() => handleRemove(listing.id)}
                     type="button"
                   >
-                    <svg aria-hidden="true" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" className="shrink-0" fill="none" viewBox="0 0 24 24" style={{ width: "0.875em", height: "0.875em" }}>
                       <path
                         d="M6 6l12 12M18 6 6 18"
                         stroke="currentColor"
