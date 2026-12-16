@@ -1,6 +1,6 @@
 # Ittifaq
 
-Ittifaq is a classifieds marketplace inspired by Dubizzle/OLX. It is a full-stack application with a Django REST API, a Next.js web frontend, PostgreSQL, Redis/Valkey, and S3-compatible image storage on Cloudflare R2.
+Ittifaq is an Egypt-focused classifieds marketplace. It is a full-stack application with a Django REST API, a Next.js web frontend, PostgreSQL, Redis/Valkey, and S3-compatible image storage on Cloudflare R2.
 
 The product covers browsing and searching listings, seller profiles, chat, orders, payments, reviews, favorites, inquiries, notifications, phone/OTP and password authentication, and role-based seller verification.
 

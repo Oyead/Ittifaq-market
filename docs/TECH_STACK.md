@@ -1,6 +1,6 @@
 # Ittifaq — Full Technology Stack
 
-Django-based classifieds platform (Dubizzle-style).
+Django-based classifieds platform for Egypt.
 
 ## Frontend
 
@@ -27,9 +27,9 @@ Django-based classifieds platform (Dubizzle-style).
 
 - **Kafka** — listing-created, user-interaction, and moderation events across services (used at Avito and OLX).
 
-## Auth & payments (MENA-specific)
+## Auth & payments (Egypt-specific)
 
-- **Auth:** Phone-number/OTP-first (Firebase Auth, or Django auth + regional SMS gateway). Phone-first dominates MENA, not email-first.
+- **Auth:** Phone-number/OTP-first (Firebase Auth, or Django auth + an Egyptian SMS gateway). Phone-first dominates Egypt, not email-first.
 - **Payments:** PayTabs, Telr, or HyperPay — support regional card networks such as Mada, unlike Stripe.
 
 ## Infrastructure

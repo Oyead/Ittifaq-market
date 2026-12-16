@@ -365,7 +365,11 @@ function mapListing(record: ApiListing, now: number): Listing | null {
     delivery: record.delivery || "",
     views: record.views ?? 0,
     saved: record.saved ?? 0,
-    images: record.images ?? [],
+    images: record.images?.length
+      ? record.images
+      : record.picture_url
+        ? [record.picture_url]
+        : [],
     specs: record.specs ?? [],
     includes: record.includes ?? [],
   };

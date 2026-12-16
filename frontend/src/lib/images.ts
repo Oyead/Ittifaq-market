@@ -26,6 +26,40 @@ const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1").replace(
   "",
 );
 
+const PLACEHOLDER_PALETTES = [
+  ["#f4e4c8", "#0f766e", "#134e4a"],
+  ["#d9f0ea", "#b45309", "#78350f"],
+  ["#fde2d8", "#9f1239", "#4c0519"],
+  ["#e0e7ff", "#1d4ed8", "#172554"],
+] as const;
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function placeholderImageUrl(value: string): string {
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) | 0;
+  }
+  const palette = PLACEHOLDER_PALETTES[Math.abs(hash) % PLACEHOLDER_PALETTES.length];
+  const label =
+    value
+      .split("/")
+      .pop()
+      ?.replace(/\.[a-z0-9]+$/i, "")
+      .replace(/[-_]+/g, " ")
+      .trim()
+      .slice(0, 18) || "Ittifaq";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="18" fill="${palette[0]}"/><circle cx="48" cy="34" r="16" fill="${palette[1]}" opacity="0.18"/><path d="M18 74c10-14 20-21 30-21s20 7 30 21" fill="none" stroke="${palette[1]}" stroke-width="4" stroke-linecap="round" opacity="0.35"/><text x="48" y="54" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" font-weight="700" fill="${palette[2]}">${escapeXml(label)}</text></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 export function imageIdFromUrl(value: string): string | null {
   const match = IMAGE_ID_PATTERN.exec(value);
   return match?.[1] ?? null;
@@ -36,6 +70,7 @@ export function resolveImageUrl(value: string): string {
   if (/^(https?:)?\/\//i.test(value) || value.startsWith("data:") || value.startsWith("blob:")) {
     return value;
   }
+  if (value.startsWith("/media/")) return placeholderImageUrl(value);
   if (value.startsWith("/")) return `${API_ORIGIN}${value}`;
   return value;
 }

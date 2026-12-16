@@ -223,6 +223,7 @@ class ListingSerializer(serializers.ModelSerializer):
             "description",
             "note",
             "picture_url",
+            "images",
             "glyph",
             "tone",
             "badge",
