@@ -46,3 +46,4 @@ Thumbs.db
 backend/keys/
 keys/
 docker-compose.override.yml
+.neon
