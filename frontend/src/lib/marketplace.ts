@@ -186,14 +186,14 @@ export const sellers: Seller[] = [
 ];
 
 function backendUrl(path: string): string {
-  const binding = process.env.BACKEND_URL;
-  if (binding) {
-    const base = binding.endsWith("/") ? binding : `${binding}/`;
-    return new URL(path.replace(/^\//, ""), base).toString();
-  }
-  const fallback =
-    process.env.API_BASE ?? process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
-  return `${fallback.replace(/\/+$/, "")}${path}`;
+  const configured =
+    process.env.BACKEND_URL ??
+    process.env.API_BASE ??
+    process.env.NEXT_PUBLIC_API_BASE ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
+  const base = configured.replace(/\/+$/, "");
+  const withApi = base.endsWith("/api/v1") ? base : `${base}/api/v1`;
+  return `${withApi}${path}`;
 }
 
 const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY;
