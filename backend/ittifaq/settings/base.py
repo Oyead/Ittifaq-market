@@ -247,10 +247,14 @@ FRONTEND_BASE_URL = os.environ.get("FRONTEND_BASE_URL", "http://localhost:3000")
 PASSWORD_RESET_TTL_SECONDS = int(os.environ.get("PASSWORD_RESET_TTL_SECONDS", "1800"))
 PASSWORD_RESET_MAX_REQUESTS = int(os.environ.get("PASSWORD_RESET_MAX_REQUESTS", "5"))
 
-R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID", "")
-R2_ENDPOINT = os.environ.get("R2_ENDPOINT", "")
-R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID", "")
-R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY", "")
+R2_ACCOUNT_ID = os.environ.get("R2_ACCOUNT_ID") or os.environ.get("Account_ID", "")
+R2_ENDPOINT = os.environ.get("R2_ENDPOINT") or os.environ.get("S3_Endpoint", "")
+R2_ACCESS_KEY_ID = os.environ.get("R2_ACCESS_KEY_ID") or os.environ.get(
+    "Access_Key_ID", ""
+)
+R2_SECRET_ACCESS_KEY = os.environ.get("R2_SECRET_ACCESS_KEY") or os.environ.get(
+    "Secret_Access_Key", ""
+)
 R2_BUCKET = os.environ.get("R2_BUCKET", "images-storage")
 R2_PUBLIC_URL = os.environ.get("R2_PUBLIC_URL", "").rstrip("/")
 R2_MAX_UPLOAD_BYTES = int(
