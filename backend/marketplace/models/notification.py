@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 class Notification(models.Model):
@@ -40,7 +41,8 @@ class Notification(models.Model):
                 name="idx_notif_recipient_created",
             ),
             models.Index(
-                fields=["recipient", "read_at"],
+                fields=["recipient"],
+                condition=Q(read_at__isnull=True),
                 name="idx_notif_recipient_read",
             ),
         ]

@@ -23,6 +23,9 @@ class AuditEvent(models.Model):
         indexes = [
             models.Index(fields=["actor", "-created_at"], name="idx_audit_events_actor_created"),
             models.Index(fields=["action", "-created_at"], name="idx_audit_action_created"),
+            models.Index(
+                fields=["target_type", "target_id"], name="idx_audit_target"
+            ),
         ]
 
     def __str__(self):

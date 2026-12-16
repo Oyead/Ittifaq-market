@@ -441,10 +441,15 @@ def _serialize_thread(conversation: Conversation, user, *, messages=None):
     )
     unread = conversation_unread_count(conversation, user)
     last = msgs[-1] if msgs else None
+    blocked_by_me = bool(other and Block.objects.filter(blocker=user, blocked=other).exists())
+    blocked_me = bool(other and Block.objects.filter(blocker=other, blocked=user).exists())
     return {
         "key": str(conversation.conversation_id),
         "conversation_id": conversation.conversation_id,
         "legacy_key": f"{listing.listing_id}-{other.pk}" if other else None,
+        "is_blocked": blocked_by_me or blocked_me,
+        "blocked_by_me": blocked_by_me,
+        "blocked_me": blocked_me,
         "listing": {
             "listing_id": listing.listing_id,
             "title": listing.title,

@@ -239,7 +239,11 @@ class Report(models.Model):
             ),
         ]
         indexes = [
-            models.Index(fields=["status", "-created_at"], name="idx_report_status_created"),
+            models.Index(
+                fields=["status", "-created_at"],
+                condition=Q(status="open"),
+                name="idx_report_status_created",
+            ),
             models.Index(fields=["conversation", "-created_at"], name="idx_report_conv_created"),
             models.Index(fields=["reporter", "-created_at"], name="idx_report_reporter_created"),
         ]

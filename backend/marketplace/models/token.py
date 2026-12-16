@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 class RefreshTokenFamily(models.Model):
@@ -81,6 +82,11 @@ class RefreshToken(models.Model):
                 fields=["family", "revoked_at"], name="idx_rt_family_revoked"
             ),
             models.Index(fields=["expires_at"], name="idx_refresh_tokens_expires"),
+            models.Index(
+                fields=["replaced_by"],
+                condition=Q(replaced_by__isnull=False),
+                name="idx_rt_replaced_by",
+            ),
         ]
 
     def __str__(self):

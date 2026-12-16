@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 class SellerProfile(models.Model):
@@ -63,7 +64,11 @@ class SellerProfile(models.Model):
     class Meta:
         db_table = "seller_profiles"
         indexes = [
-            models.Index(fields=["status"], name="idx_seller_profiles_status"),
+            models.Index(
+                fields=["status"],
+                condition=Q(status="pending"),
+                name="idx_seller_profiles_status",
+            ),
             models.Index(fields=["tier"], name="idx_seller_profiles_tier"),
         ]
 

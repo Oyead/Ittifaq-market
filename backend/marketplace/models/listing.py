@@ -95,14 +95,22 @@ class Listing(models.Model):
             ),
         ]
         indexes = [
-            models.Index(fields=["category"], name="idx_listings_category_id"),
+            models.Index(
+                fields=["category", "status", "-created_at"],
+                name="idx_listings_category_id",
+            ),
             models.Index(fields=["seller"], name="idx_listings_seller_id"),
             models.Index(
                 fields=["status", "-created_at"], name="idx_listings_status_created_at"
             ),
-            models.Index(fields=["expires_at"], name="idx_listings_expires_at"),
+            models.Index(
+                fields=["expires_at"],
+                condition=Q(status="active", expires_at__isnull=False),
+                name="idx_listings_expires_at",
+            ),
             models.Index(
                 fields=["moderation_status", "-created_at"],
+                condition=Q(moderation_status__in=["pending_review", "held"]),
                 name="idx_listings_moderation_date",
             ),
         ]

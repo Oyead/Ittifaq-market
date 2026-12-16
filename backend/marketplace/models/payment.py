@@ -74,4 +74,9 @@ class Payment(models.Model):
                 name="payments_status_valid",
             ),
         ]
-        indexes = [models.Index(fields=["order"], name="idx_payments_order_id")]
+        indexes = [
+            models.Index(fields=["order"], name="idx_payments_order_id"),
+            models.Index(
+                fields=["provider", "provider_ref"], name="idx_payments_provider_ref"
+            ),
+        ]
