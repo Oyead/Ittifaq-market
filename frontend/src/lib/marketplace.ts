@@ -1,4 +1,5 @@
 import type { MarketGlyphName } from "@/components/ornaments";
+import { headers } from "next/headers";
 import { connection } from "next/server";
 
 export type MarketTone = "clay" | "teal" | "gold" | "ruby";
@@ -185,14 +186,27 @@ export const sellers: Seller[] = [
   },
 ];
 
-function backendUrl(path: string): string {
-  const configured =
-    process.env.BACKEND_URL ||
-    process.env.API_BASE ||
-    process.env.NEXT_PUBLIC_API_BASE ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
-  const base = configured.replace(/\/+$/, "");
-  const withApi = base.endsWith("/api/v1") ? base : `${base}/api/v1`;
+async function backendUrl(path: string): Promise<string> {
+  let base = "";
+  if (process.env.VERCEL || process.env.VERCEL_URL) {
+    const requestHeaders = await headers();
+    const host =
+      requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
+    const proto = requestHeaders.get("x-forwarded-proto") || "https";
+    if (host) base = `${proto}://${host}`;
+    else if (process.env.VERCEL_URL) base = `https://${process.env.VERCEL_URL}`;
+  }
+  if (!base) {
+    base =
+      process.env.API_BASE ||
+      process.env.BACKEND_URL ||
+      process.env.NEXT_PUBLIC_API_BASE ||
+      "";
+  }
+  const normalized = base.replace(/\/+$/, "");
+  const withApi = normalized.endsWith("/api/v1")
+    ? normalized
+    : `${normalized}/api/v1`;
   return `${withApi}${path}`;
 }
 
@@ -359,10 +373,10 @@ function mapListing(record: ApiListing, now: number): Listing | null {
 
 async function fetchListings(query = ""): Promise<ApiListing[]> {
   try {
-    const response = await serverFetch(backendUrl(`/listings/${query}`));
+    const response = await serverFetch(await backendUrl(`/listings/${query}`));
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(backendUrl(`/listings/${query}`));
+      const retry = await serverFetch(await backendUrl(`/listings/${query}`));
       if (!retry.ok) return [];
       const body = (await retry.json()) as ListingPage;
       return body.results ?? [];
@@ -401,10 +415,10 @@ export async function getListings(): Promise<Listing[]> {
 
 async function fetchCategories(): Promise<ApiCategory[]> {
   try {
-    const response = await serverFetch(backendUrl("/categories/?page_size=100"));
+    const response = await serverFetch(await backendUrl("/categories/?page_size=100"));
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(backendUrl("/categories/?page_size=100"));
+      const retry = await serverFetch(await backendUrl("/categories/?page_size=100"));
       if (!retry.ok) return [];
       const body = (await retry.json()) as CategoryPage;
       return body.results ?? [];
@@ -438,7 +452,7 @@ export async function getListing(id: string): Promise<Listing | undefined> {
   await connection();
 
   const response = await serverFetch(
-    backendUrl(`/listings/?slug=${encodeURIComponent(id)}`),
+    await backendUrl(`/listings/?slug=${encodeURIComponent(id)}`),
     { cache: "no-store" },
   );
   if (!response.ok) return undefined;
@@ -540,7 +554,7 @@ export async function getSellerProfile(
   id: string,
 ): Promise<Seller | undefined> {
   const response = await serverFetch(
-    backendUrl(`/sellers/${encodeURIComponent(id)}/`),
+    await backendUrl(`/sellers/${encodeURIComponent(id)}/`),
     { cache: "no-store" },
   );
   if (!response.ok) return undefined;

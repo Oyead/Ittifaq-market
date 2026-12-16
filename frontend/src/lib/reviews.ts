@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+
 import { apiFetch } from "./api";
 
 export type ApiReview = {
@@ -28,14 +30,27 @@ type ReviewPage = {
   results?: ApiReview[];
 };
 
-function backendUrl(path: string): string {
-  const configured =
-    process.env.BACKEND_URL ||
-    process.env.API_BASE ||
-    process.env.NEXT_PUBLIC_API_BASE ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
-  const base = configured.replace(/\/+$/, "");
-  const withApi = base.endsWith("/api/v1") ? base : `${base}/api/v1`;
+async function backendUrl(path: string): Promise<string> {
+  let base = "";
+  if (process.env.VERCEL || process.env.VERCEL_URL) {
+    const requestHeaders = await headers();
+    const host =
+      requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
+    const proto = requestHeaders.get("x-forwarded-proto") || "https";
+    if (host) base = `${proto}://${host}`;
+    else if (process.env.VERCEL_URL) base = `https://${process.env.VERCEL_URL}`;
+  }
+  if (!base) {
+    base =
+      process.env.API_BASE ||
+      process.env.BACKEND_URL ||
+      process.env.NEXT_PUBLIC_API_BASE ||
+      "";
+  }
+  const normalized = base.replace(/\/+$/, "");
+  const withApi = normalized.endsWith("/api/v1")
+    ? normalized
+    : `${normalized}/api/v1`;
   return `${withApi}${path}`;
 }
 
@@ -47,7 +62,7 @@ async function publicGet<T>(
   if (typeof window === "undefined" && process.env.INTERNAL_API_KEY) {
     headers["X-Ittifaq-Internal-Key"] = process.env.INTERNAL_API_KEY;
   }
-  const response = await fetch(backendUrl(path), {
+  const response = await fetch(await backendUrl(path), {
     headers,
     credentials: "include",
     ...(options.cache
