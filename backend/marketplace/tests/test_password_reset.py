@@ -26,7 +26,7 @@ class PasswordResetTests(APITestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            phone="+971501000777",
+            phone="+201001000777",
             user_email="reset-user@example.com",
             user_name="Reset User",
             password=self.password,

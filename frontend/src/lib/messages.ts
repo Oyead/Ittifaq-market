@@ -205,7 +205,7 @@ export function formatMessageTime(value: string | null): string {
   if (diffMinutes < 1) return "Just now";
   if (diffMinutes < 60) return `${diffMinutes}m ago`;
   if (diffMinutes < 24 * 60) return `${Math.floor(diffMinutes / 60)}h ago`;
-  return new Intl.DateTimeFormat("en-AE", {
+  return new Intl.DateTimeFormat("en-EG", {
     day: "numeric",
     month: "short",
   }).format(date);

@@ -15,9 +15,9 @@ def make_user(phone, name):
 class ReviewApiTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Home & Living")
-        self.seller = make_user("+971501000010", "Seller One")
-        self.buyer = make_user("+971501000011", "Buyer One")
-        self.other = make_user("+971501000012", "Other Buyer")
+        self.seller = make_user("+201001000010", "Seller One")
+        self.buyer = make_user("+201001000011", "Buyer One")
+        self.other = make_user("+201001000012", "Other Buyer")
         self.listing = Listing.objects.create(
             seller=self.seller,
             category=self.category,

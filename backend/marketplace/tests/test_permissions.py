@@ -16,11 +16,11 @@ def make_user(phone, name, verified=True):
 
 class RoleManagementTests(APITestCase):
     def setUp(self):
-        self.admin = make_user("+971501000201", "Admin")
+        self.admin = make_user("+201001000201", "Admin")
         grant_role(self.admin, Role.ADMIN)
-        self.superadmin = make_user("+971501000202", "Superadmin")
+        self.superadmin = make_user("+201001000202", "Superadmin")
         grant_role(self.superadmin, Role.SUPERADMIN)
-        self.target = make_user("+971501000203", "Target")
+        self.target = make_user("+201001000203", "Target")
 
     def test_admin_can_grant_and_revoke_role(self):
         self.client.force_authenticate(user=self.admin)
@@ -60,9 +60,9 @@ class RoleManagementTests(APITestCase):
 
 class SellerVerificationTests(APITestCase):
     def setUp(self):
-        self.admin = make_user("+971501000204", "Admin")
+        self.admin = make_user("+201001000204", "Admin")
         grant_role(self.admin, Role.ADMIN)
-        self.seller = make_user("+971501000205", "Seller")
+        self.seller = make_user("+201001000205", "Seller")
         grant_role(self.seller, Role.SELLER)
 
     def test_verification_sets_tier_and_limit(self):

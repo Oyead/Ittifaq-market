@@ -200,7 +200,7 @@ REFRESH_COOKIE_SECURE = (
     os.environ.get("REFRESH_COOKIE_SECURE", "0" if DEBUG else "1") == "1"
 )
 
-DEFAULT_PHONE_REGION = os.environ.get("DEFAULT_PHONE_REGION", "AE")
+DEFAULT_PHONE_REGION = os.environ.get("DEFAULT_PHONE_REGION", "EG")
 TEXTBEE_API_KEY = os.environ.get("TEXTBEE_API_KEY", "")
 TEXTBEE_DEVICE_ID = os.environ.get("TEXTBEE_DEVICE_ID", "")
 TEXTBEE_BASE_URL = os.environ.get(
@@ -230,7 +230,7 @@ R2_MAX_UPLOAD_BYTES = int(
 R2_ALLOWED_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
 R2_PRESIGN_TTL_SECONDS = int(os.environ.get("R2_PRESIGN_TTL_SECONDS", "300"))
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "en-eg"
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True

@@ -45,13 +45,12 @@ const categoryNameBySlug = new Map(
   navCategories.filter((c) => c.slug).map((c) => [c.slug, c.label.toLowerCase()]),
 );
 
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
 
 function formatPrice(value: string) {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-US", {
+  return `EGP ${amount.toLocaleString("en-EG", {
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   })}`;
 }

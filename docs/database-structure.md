@@ -191,7 +191,7 @@ Constraints/indexes:
 | `status` | text | no | `pending` | `pending|authorized|captured|failed|refunded` |
 | `provider` | text | yes | | |
 | `provider_ref` | text | yes | | |
-| `currency` | varchar(3) | no | `USD` | |
+| `currency` | varchar(3) | no | `EGP` | |
 | `idempotency_key` | varchar(128) | yes | | **unique** |
 | `refund_of_id` | bigint FK -> `payments.id` | yes | | SET NULL (self) |
 | `created_at` | timestamptz | no | auto | |

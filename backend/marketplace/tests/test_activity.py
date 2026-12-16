@@ -16,8 +16,8 @@ def make_user(phone, name):
 class ActivityTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Home")
-        self.buyer = make_user("+971501000301", "Buyer")
-        self.seller = make_user("+971501000302", "Seller")
+        self.buyer = make_user("+201001000301", "Buyer")
+        self.seller = make_user("+201001000302", "Seller")
         self.listing = Listing.objects.create(
             title="Brass lantern",
             slug="brass-lantern",

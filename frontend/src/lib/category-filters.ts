@@ -232,12 +232,9 @@ export const categoryFilterDefinitions: CategoryFilterDefinition[] = [
         label: "Origin",
         options: [
           { value: "Egypt", keywords: ["egypt", "cairo"] },
-          { value: "Saudi Arabia", keywords: ["saudi", "riyadh", "jeddah"] },
-          {
-            value: "UAE",
-            keywords: ["uae", "dubai", "abu dhabi", "sharjah"],
-          },
-          { value: "Levant", keywords: ["lebanon", "syria", "jordan", "palestine"] },
+          { value: "Alexandria", keywords: ["alexandria", "smouha"] },
+          { value: "Giza", keywords: ["giza", "dokki"] },
+          { value: "Upper Egypt", keywords: ["luxor", "aswan", "upper egypt"] },
         ],
       },
     ],

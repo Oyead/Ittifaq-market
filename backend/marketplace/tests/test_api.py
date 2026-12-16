@@ -26,7 +26,7 @@ def make_user(phone, name, verified=True):
 
 class ApiSmokeTests(APITestCase):
     def setUp(self):
-        self.user = make_user("+971501000001", "Test User")
+        self.user = make_user("+201001000001", "Test User")
 
     def test_categories_endpoint_is_public(self):
         Category.objects.create(name="Electronics")
@@ -56,14 +56,14 @@ class ApiSmokeTests(APITestCase):
 class ListingCrudTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Electronics")
-        self.seller = make_user("+971501000002", "Seller")
+        self.seller = make_user("+201001000002", "Seller")
         grant_role(self.seller, Role.SELLER)
         profile = self.seller.seller_profile
         profile.status = SellerProfile.Status.ACTIVE
         profile.tier = SellerProfile.Tier.VERIFIED
         profile.active_listing_limit = 10
         profile.save()
-        self.other = make_user("+971501000003", "Other")
+        self.other = make_user("+201001000003", "Other")
         self.payload = {
             "price": "25.50",
             "category": self.category.id,
@@ -152,8 +152,8 @@ class ListingCrudTests(APITestCase):
 class ListingFavoriteTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Furniture")
-        self.seller = make_user("+971501000020", "Seller")
-        self.buyer = make_user("+971501000021", "Buyer")
+        self.seller = make_user("+201001000020", "Seller")
+        self.buyer = make_user("+201001000021", "Buyer")
         self.listing = Listing.objects.create(
             price="100.00",
             category=self.category,
@@ -209,7 +209,7 @@ class ListingFavoriteTests(APITestCase):
         )
 
     def test_saved_count_reflects_actual_favorites(self):
-        other = make_user("+971501000022", "Other Buyer")
+        other = make_user("+201001000022", "Other Buyer")
         ListingFavorite.objects.create(listing=self.listing, user=self.buyer)
         ListingFavorite.objects.create(listing=self.listing, user=other)
 
@@ -229,7 +229,7 @@ class ListingFavoriteTests(APITestCase):
         self.assertTrue(response.data["results"][0]["is_saved"])
 
     def test_favorites_filter_returns_only_users_saved_listings(self):
-        other = make_user("+971501000023", "Other Buyer")
+        other = make_user("+201001000023", "Other Buyer")
         ListingFavorite.objects.create(listing=self.listing, user=self.buyer)
         ListingFavorite.objects.create(listing=self.listing, user=other)
         other_listing = Listing.objects.create(
@@ -250,7 +250,7 @@ class ListingFavoriteTests(APITestCase):
         self.assertEqual(results[0]["saved"], 2)
 
     def test_favorites_count_matches_users_saved_listings(self):
-        other = make_user("+971501000024", "Another Buyer")
+        other = make_user("+201001000024", "Another Buyer")
         ListingFavorite.objects.create(listing=self.listing, user=self.buyer)
         other_listing = Listing.objects.create(
             price="80.00",
@@ -278,14 +278,14 @@ class ListingFavoriteTests(APITestCase):
 class SellerPublicProfileTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Furniture")
-        self.seller = make_user("+971501000030", "Layla Al Nuaimi")
-        self.seller.location = "Al Barsha, Dubai"
+        self.seller = make_user("+201001000030", "Layla Al Nuaimi")
+        self.seller.location = "Maadi, Cairo"
         self.seller.save(update_fields=["location"])
         profile = self.seller.seller_profile
         profile.status = SellerProfile.Status.ACTIVE
         profile.tier = SellerProfile.Tier.NEW
         profile.save()
-        self.buyer = make_user("+971501000031", "Buyer")
+        self.buyer = make_user("+201001000031", "Buyer")
         self.listing = Listing.objects.create(
             price="100.00",
             category=self.category,
@@ -293,7 +293,7 @@ class SellerPublicProfileTests(APITestCase):
             title="Brass lantern",
             slug="brass-lantern",
             status=Listing.Status.ACTIVE,
-            location="Al Barsha, Dubai",
+            location="Maadi, Cairo",
         )
 
     def test_public_detail_by_numeric_id_reports_real_counts(self):
@@ -309,7 +309,7 @@ class SellerPublicProfileTests(APITestCase):
         self.assertEqual(response.data["user_id"], self.seller.pk)
         self.assertEqual(response.data["name"], "Layla Al Nuaimi")
         self.assertEqual(response.data["slug"], "layla-al-nuaimi")
-        self.assertEqual(response.data["location"], "Al Barsha, Dubai")
+        self.assertEqual(response.data["location"], "Maadi, Cairo")
         self.assertEqual(response.data["active_listings"], 1)
         self.assertEqual(response.data["sales"], 1)
         self.assertEqual(response.data["review_count"], 0)
@@ -334,9 +334,9 @@ class SellerPublicProfileTests(APITestCase):
 class OrderTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Furniture")
-        self.seller = make_user("+971501000004", "Seller")
-        self.buyer = make_user("+971501000005", "Buyer")
-        self.other = make_user("+971501000006", "Other")
+        self.seller = make_user("+201001000004", "Seller")
+        self.buyer = make_user("+201001000005", "Buyer")
+        self.other = make_user("+201001000006", "Other")
         self.listing = Listing.objects.create(
             price="100.00",
             category=self.category,
@@ -399,9 +399,9 @@ class OrderTests(APITestCase):
 class PaymentTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Services")
-        self.seller = make_user("+971501000007", "Seller")
-        self.buyer = make_user("+971501000008", "Buyer")
-        self.finance = make_user("+971501000009", "Finance")
+        self.seller = make_user("+201001000007", "Seller")
+        self.buyer = make_user("+201001000008", "Buyer")
+        self.finance = make_user("+201001000009", "Finance")
         grant_role(self.finance, Role.FINANCE)
         listing = Listing.objects.create(
             price="50.00", category=self.category, seller=self.seller
@@ -431,7 +431,7 @@ class PaymentTests(APITestCase):
         self.assertEqual(response.data["provider_ref"], "PT-123456")
 
     def test_unrelated_user_cannot_read_payment(self):
-        other = make_user("+971501000010", "Other")
+        other = make_user("+201001000010", "Other")
         self.client.force_authenticate(user=other)
         response = self.client.get(reverse("payment-detail", args=[self.payment.id]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)

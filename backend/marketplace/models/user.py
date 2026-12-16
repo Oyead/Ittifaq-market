@@ -28,7 +28,7 @@ class UserManager(BaseUserManager):
                 break
 
         if parsed is None:
-            region = getattr(settings, "DEFAULT_PHONE_REGION", "AE")
+            region = getattr(settings, "DEFAULT_PHONE_REGION", "EG")
             try:
                 candidate_parsed = phonenumbers.parse(raw, region)
             except phonenumbers.NumberParseException as exc:

@@ -45,7 +45,7 @@ export function formatNotificationTime(value: string): string {
   if (diffMinutes < 60) return `${diffMinutes}m ago`;
   if (diffMinutes < 24 * 60) return `${Math.floor(diffMinutes / 60)}h ago`;
   if (diffMinutes < 7 * 24 * 60) return `${Math.floor(diffMinutes / (24 * 60))}d ago`;
-  return new Intl.DateTimeFormat("en-AE", {
+  return new Intl.DateTimeFormat("en-EG", {
     day: "numeric",
     month: "short",
     year: "numeric",

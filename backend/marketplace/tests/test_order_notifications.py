@@ -26,11 +26,11 @@ def make_user(phone, name):
 class OrderNotificationTests(APITestCase):
     def setUp(self):
         self.category = Category.objects.create(name="Home")
-        self.seller = make_user("+971501000401", "Seller")
-        self.buyer = make_user("+971501000402", "Buyer")
-        self.finance = make_user("+971501000403", "Finance")
+        self.seller = make_user("+201001000401", "Seller")
+        self.buyer = make_user("+201001000402", "Buyer")
+        self.finance = make_user("+201001000403", "Finance")
         grant_role(self.finance, Role.FINANCE)
-        self.other = make_user("+971501000404", "Other")
+        self.other = make_user("+201001000404", "Other")
         self.listing = Listing.objects.create(
             title="Brass lantern",
             slug="brass-lantern",

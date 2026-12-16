@@ -28,10 +28,16 @@ type ReviewPage = {
   results?: ApiReview[];
 };
 
-const PUBLIC_API_BASE =
-  process.env.API_BASE ??
-  process.env.NEXT_PUBLIC_API_BASE ??
-  "http://localhost:8000/api/v1";
+function backendUrl(path: string): string {
+  const binding = process.env.BACKEND_URL;
+  if (binding) {
+    const base = binding.endsWith("/") ? binding : `${binding}/`;
+    return new URL(path.replace(/^\//, ""), base).toString();
+  }
+  const fallback =
+    process.env.API_BASE ?? process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
+  return `${fallback.replace(/\/+$/, "")}${path}`;
+}
 
 async function publicGet<T>(
   path: string,
@@ -41,7 +47,7 @@ async function publicGet<T>(
   if (typeof window === "undefined" && process.env.INTERNAL_API_KEY) {
     headers["X-Ittifaq-Internal-Key"] = process.env.INTERNAL_API_KEY;
   }
-  const response = await fetch(`${PUBLIC_API_BASE}${path}`, {
+  const response = await fetch(backendUrl(path), {
     headers,
     credentials: "include",
     ...(options.cache
@@ -137,7 +143,7 @@ export function replyToReview(
 export function formatReviewDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Recently";
-  return new Intl.DateTimeFormat("en-AE", {
+  return new Intl.DateTimeFormat("en-EG", {
     day: "numeric",
     month: "short",
     year: "numeric",

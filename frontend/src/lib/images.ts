@@ -21,9 +21,10 @@ type PresignResponse = {
 const IMAGE_ID_PATTERN =
   /\/api\/v1\/images\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
 
-const API_ORIGIN = (
-  process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1"
-).replace(/\/api\/v1\/?$/, "");
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1").replace(
+  /\/api\/v1\/?$/,
+  "",
+);
 
 export function imageIdFromUrl(value: string): string | null {
   const match = IMAGE_ID_PATTERN.exec(value);

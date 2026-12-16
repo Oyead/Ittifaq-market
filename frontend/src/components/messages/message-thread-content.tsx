@@ -114,9 +114,14 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
         return;
       }
 
-      const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api/v1";
-      const wsBase = apiBase.replace(/^http/, "ws").replace(/\/api\/v1\/?$/, "");
-      const ws = new WebSocket(`${wsBase}/ws/chat/?token=${encodeURIComponent(token)}`);
+      const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
+      const origin = /^https?:\/\//.test(apiBase)
+        ? apiBase.replace(/\/api\/v1\/?$/, "")
+        : window.location.origin;
+      const wsUrl = new URL("/ws/chat/", origin);
+      wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
+      wsUrl.searchParams.set("token", token);
+      const ws = new WebSocket(wsUrl);
       socket = ws;
       wsRef.current = ws;
 
@@ -536,7 +541,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                   </h3>
                   <p className="mt-1 text-xs text-ink-soft">{listing.location}</p>
                   <PriceTag className="mt-2">
-                    {Number(listing.price).toLocaleString("en-US", {
+                    {Number(listing.price).toLocaleString("en-EG", {
                       style: "currency",
                       currency: "EGP",
                       maximumFractionDigits: 0,

@@ -104,7 +104,7 @@ export default async function OrderDetailPage({ params }: OrderDetailProps) {
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Delivery</p>
                 <p className="mt-3 text-sm leading-7 text-ink-soft">
                   Villa 12, Street 8<br />
-                  Al Barsha 2<br />
+                  Nasr City<br />
                   Cairo, Egypt
                 </p>
                 <p className="mt-3 text-xs text-ink-soft">Courier to your door</p>

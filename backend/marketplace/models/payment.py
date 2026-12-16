@@ -35,7 +35,7 @@ class Payment(models.Model):
     status = models.TextField(choices=Status.choices, default=Status.PENDING)
     provider = models.TextField(null=True, blank=True)
     provider_ref = models.TextField(null=True, blank=True)
-    currency = models.CharField(max_length=3, default="USD")
+    currency = models.CharField(max_length=3, default="EGP")
     idempotency_key = models.CharField(max_length=128, unique=True, null=True, blank=True)
     refund_of = models.ForeignKey(
         "self",

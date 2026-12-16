@@ -133,7 +133,7 @@ class Migration(migrations.Migration):
                 ('status', models.TextField(choices=[('pending', 'Pending'), ('authorized', 'Authorized'), ('captured', 'Captured'), ('failed', 'Failed'), ('refunded', 'Refunded')], default='pending')),
                 ('provider', models.TextField(blank=True, null=True)),
                 ('provider_ref', models.TextField(blank=True, null=True)),
-                ('currency', models.CharField(default='USD', max_length=3)),
+                ('currency', models.CharField(default='EGP', max_length=3)),
                 ('idempotency_key', models.CharField(blank=True, max_length=128, null=True, unique=True)),
                 ('created_at', models.DateTimeField(auto_now_add=True)),
                 ('updated_at', models.DateTimeField(auto_now=True)),

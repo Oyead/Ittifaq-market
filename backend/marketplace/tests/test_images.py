@@ -15,7 +15,7 @@ from marketplace.services.image_service import store_image
 class ImageStorageTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
-            phone="+971501000123", user_name="Image Seller"
+            phone="+201001000123", user_name="Image Seller"
         )
         self.user.phone_verified_at = timezone.now()
         self.user.save(update_fields=["phone_verified_at"])

@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: ListingPageProps): Promise<Me
 function formatPostedDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Recently";
-  return new Intl.DateTimeFormat("en-AE", {
+  return new Intl.DateTimeFormat("en-EG", {
     day: "numeric",
     month: "short",
     year: "numeric",

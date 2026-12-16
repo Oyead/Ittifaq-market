@@ -113,7 +113,7 @@ export function RegisterForm() {
           id="register-phone"
           inputMode="tel"
           onChange={(event) => setPhone(event.target.value)}
-          placeholder="+971501234567"
+          placeholder="+201001234567"
           required
           type="tel"
           value={phone}

@@ -42,7 +42,7 @@ function asTone(value: string): MarketTone {
 function formatPrice(value: string): string {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-US", {
+  return `EGP ${amount.toLocaleString("en-EG", {
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   })}`;
 }

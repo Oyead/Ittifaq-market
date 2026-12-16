@@ -22,7 +22,7 @@ class JWTAuthTests(APITestCase):
         self._counter += 1
         n = self._counter
         user = User.objects.create_user(
-            phone=f"+97150{n:07d}",
+            phone=f"+20100{n:07d}",
             user_name=f"{prefix}-{n}",
             user_email=f"{prefix}{n}@example.com",
         )

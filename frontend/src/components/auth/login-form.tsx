@@ -69,7 +69,7 @@ export function LoginForm() {
           className="input-market"
           id="identifier"
           onChange={(event) => setIdentifier(event.target.value)}
-          placeholder="you@example.com or +971..."
+          placeholder="you@example.com or +20..."
           required
           value={identifier}
         />

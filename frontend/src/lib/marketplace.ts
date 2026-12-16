@@ -185,10 +185,16 @@ export const sellers: Seller[] = [
   },
 ];
 
-const API_BASE =
-  process.env.API_BASE ??
-  process.env.NEXT_PUBLIC_API_BASE ??
-  "http://localhost:8000/api/v1";
+function backendUrl(path: string): string {
+  const binding = process.env.BACKEND_URL;
+  if (binding) {
+    const base = binding.endsWith("/") ? binding : `${binding}/`;
+    return new URL(path.replace(/^\//, ""), base).toString();
+  }
+  const fallback =
+    process.env.API_BASE ?? process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
+  return `${fallback.replace(/\/+$/, "")}${path}`;
+}
 
 const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY;
 
@@ -291,7 +297,7 @@ function slugify(value: string): string {
 function formatPrice(value: string): string {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-US", {
+  return `EGP ${amount.toLocaleString("en-EG", {
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   })}`;
 }
@@ -309,7 +315,7 @@ function formatPosted(value: string, now: number): string {
   const days = Math.round(hours / 24);
   if (days < 7) return days === 1 ? "1 day ago" : `${days} days ago`;
 
-  return new Intl.DateTimeFormat("en-AE", {
+  return new Intl.DateTimeFormat("en-EG", {
     day: "numeric",
     month: "short",
   }).format(posted);
@@ -353,10 +359,10 @@ function mapListing(record: ApiListing, now: number): Listing | null {
 
 async function fetchListings(query = ""): Promise<ApiListing[]> {
   try {
-    const response = await serverFetch(`${API_BASE}/listings/${query}`);
+    const response = await serverFetch(backendUrl(`/listings/${query}`));
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(`${API_BASE}/listings/${query}`);
+      const retry = await serverFetch(backendUrl(`/listings/${query}`));
       if (!retry.ok) return [];
       const body = (await retry.json()) as ListingPage;
       return body.results ?? [];
@@ -395,10 +401,10 @@ export async function getListings(): Promise<Listing[]> {
 
 async function fetchCategories(): Promise<ApiCategory[]> {
   try {
-    const response = await serverFetch(`${API_BASE}/categories/?page_size=100`);
+    const response = await serverFetch(backendUrl("/categories/?page_size=100"));
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(`${API_BASE}/categories/?page_size=100`);
+      const retry = await serverFetch(backendUrl("/categories/?page_size=100"));
       if (!retry.ok) return [];
       const body = (await retry.json()) as CategoryPage;
       return body.results ?? [];
@@ -432,7 +438,7 @@ export async function getListing(id: string): Promise<Listing | undefined> {
   await connection();
 
   const response = await serverFetch(
-    `${API_BASE}/listings/?slug=${encodeURIComponent(id)}`,
+    backendUrl(`/listings/?slug=${encodeURIComponent(id)}`),
     { cache: "no-store" },
   );
   if (!response.ok) return undefined;
@@ -534,7 +540,7 @@ export async function getSellerProfile(
   id: string,
 ): Promise<Seller | undefined> {
   const response = await serverFetch(
-    `${API_BASE}/sellers/${encodeURIComponent(id)}/`,
+    backendUrl(`/sellers/${encodeURIComponent(id)}/`),
     { cache: "no-store" },
   );
   if (!response.ok) return undefined;

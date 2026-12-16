@@ -10,12 +10,12 @@ from marketplace.services.review_service import recompute_seller_rating
 
 
 BUYERS = [
-    ("+971502000001", "Noor Ahmed", "noors@example.com"),
-    ("+971502000002", "Hind Mansour", "hind@example.com"),
-    ("+971502000003", "Yousef Karim", "yousef@example.com"),
-    ("+971502000004", "Mariam Saleh", "mariam@example.com"),
-    ("+971502000005", "Faisal Rahman", "faisal@example.com"),
-    ("+971502000006", "Reem Haddad", "reem@example.com"),
+    ("+201002000001", "Noor Ahmed", "noors@example.com"),
+    ("+201002000002", "Hind Mansour", "hind@example.com"),
+    ("+201002000003", "Yousef Karim", "yousef@example.com"),
+    ("+201002000004", "Mariam Saleh", "mariam@example.com"),
+    ("+201002000005", "Faisal Rahman", "faisal@example.com"),
+    ("+201002000006", "Reem Haddad", "reem@example.com"),
 ]
 
 REVIEWS = [
@@ -171,7 +171,7 @@ class Command(BaseCommand):
                 phone=phone,
                 user_name=name,
                 user_email=email,
-                location="Dubai, UAE",
+                location="Cairo, Egypt",
             )
         user.is_verified = True
         user.phone_verified_at = user.phone_verified_at or timezone.now()

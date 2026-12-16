@@ -57,7 +57,7 @@ services:
       TEXTBEE_API_KEY: ${TEXTBEE_API_KEY:-}
       TEXTBEE_DEVICE_ID: ${TEXTBEE_DEVICE_ID:-}
       TEXTBEE_BASE_URL: ${TEXTBEE_BASE_URL:-https://api.textbee.dev/api/v1}
-      DEFAULT_PHONE_REGION: ${DEFAULT_PHONE_REGION:-AE}
+      DEFAULT_PHONE_REGION: ${DEFAULT_PHONE_REGION:-EG}
       OTP_TTL_SECONDS: ${OTP_TTL_SECONDS:-300}
       OTP_MAX_ATTEMPTS: ${OTP_MAX_ATTEMPTS:-5}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
@@ -97,6 +97,7 @@ services:
     restart: unless-stopped
     environment:
       API_BASE: ${API_BASE:-http://backend:8000/api/v1}
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8000/api/v1}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}
     ports:
       - "${FRONTEND_PORT:-3000}:3000"

@@ -67,8 +67,8 @@ export function ListingStats({
 
   return (
     <dl className="mt-5 grid grid-cols-3 divide-x divide-border overflow-hidden rounded-xl border border-border bg-sand/35">
-      <StatCell label="views" value={views.toLocaleString("en-US")} />
-      <StatCell label="saved" value={saved.toLocaleString("en-US")} />
+      <StatCell label="views" value={views.toLocaleString("en-EG")} />
+      <StatCell label="saved" value={saved.toLocaleString("en-EG")} />
       <StatCell label="posted" value={posted} />
     </dl>
   );

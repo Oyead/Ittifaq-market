@@ -29,7 +29,7 @@ function titleCase(value: string): string {
 function formatOrderPrice(value: string): string {
   const amount = Number(value);
   if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-US", {
+  return `EGP ${amount.toLocaleString("en-EG", {
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
   })}`;
 }
@@ -37,7 +37,7 @@ function formatOrderPrice(value: string): string {
 function formatOrderDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Recently";
-  return new Intl.DateTimeFormat("en-AE", {
+  return new Intl.DateTimeFormat("en-EG", {
     day: "numeric",
     month: "short",
   }).format(date);

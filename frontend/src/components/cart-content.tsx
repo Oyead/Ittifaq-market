@@ -27,7 +27,7 @@ const getClient = () => true;
 const getServer = () => false;
 
 function formatEgp(value: number): string {
-  return `EGP ${value.toLocaleString("en-US", {
+  return `EGP ${value.toLocaleString("en-EG", {
     maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
   })}`;
 }

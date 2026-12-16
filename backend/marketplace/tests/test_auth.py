@@ -18,7 +18,7 @@ class AuthFlowTests(APITestCase):
     def setUp(self):
         cache.clear()
 
-    def register(self, email="user@example.com", phone="+971501000101"):
+    def register(self, email="user@example.com", phone="+201001000101"):
         response = self.client.post(
             reverse("auth-register"),
             {
@@ -38,7 +38,7 @@ class AuthFlowTests(APITestCase):
         return response.data["dev_code"]
 
     def make_listing(self):
-        seller = User.objects.create_user(phone="+971501000199", user_name="Seller")
+        seller = User.objects.create_user(phone="+201001000199", user_name="Seller")
         seller.phone_verified_at = timezone.now()
         seller.save(update_fields=["phone_verified_at"])
         category = Category.objects.create(name="Electronics")
@@ -51,7 +51,7 @@ class AuthFlowTests(APITestCase):
 
     def test_register_creates_user_and_session(self):
         self.register()
-        user = User.objects.get(phone="+971501000101")
+        user = User.objects.get(phone="+201001000101")
         self.assertEqual(user.user_email, "user@example.com")
         self.assertTrue(user.check_password(self.password))
         self.assertIsNone(user.phone_verified_at)
@@ -82,7 +82,7 @@ class AuthFlowTests(APITestCase):
             reverse("auth-otp-verify"), {"code": code}, format="json"
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        user = User.objects.get(phone="+971501000101")
+        user = User.objects.get(phone="+201001000101")
         self.assertIsNotNone(user.phone_verified_at)
         self.assertIsNotNone(response.data["phone_verified_at"])
 
@@ -214,11 +214,11 @@ class AuthFlowTests(APITestCase):
         self.assertEqual(contact.status_code, status.HTTP_201_CREATED)
         from marketplace.models import Conversation, Message
         conversation = Conversation.objects.get()
-        self.assertEqual(conversation.buyer.phone, "+971501000101")
-        self.assertEqual(conversation.seller.phone, "+971501000199")
+        self.assertEqual(conversation.buyer.phone, "+201001000101")
+        self.assertEqual(conversation.seller.phone, "+201001000199")
         message = Message.objects.get(conversation=conversation)
         self.assertEqual(message.body, "Is this available?")
-        self.assertEqual(message.sender.phone, "+971501000101")
+        self.assertEqual(message.sender.phone, "+201001000101")
 
     def test_register_rejects_password_without_uppercase_or_number(self):
         response = self.client.post(
@@ -226,7 +226,7 @@ class AuthFlowTests(APITestCase):
             {
                 "user_name": "New User",
                 "user_email": "weak@example.com",
-                "phone": "+971501000202",
+                "phone": "+201001000202",
                 "password": "lowercaseonly",
             },
             format="json",
@@ -259,7 +259,7 @@ class TextBeeSmsTests(APITestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create_user(
-            phone="+971501234567", user_name="Sms User", user_email="sms@example.com"
+            phone="+201001234567", user_name="Sms User", user_email="sms@example.com"
         )
         self.client.force_authenticate(user=self.user)
 
@@ -278,6 +278,6 @@ class TextBeeSmsTests(APITestCase):
         )
         self.assertEqual(request.get_header("X-api-key"), "test-key")
         body = json.loads(request.data)
-        self.assertEqual(body["recipients"], ["+971501234567"])
+        self.assertEqual(body["recipients"], ["+201001234567"])
         self.assertEqual(body["deviceId"], "device-1")
         self.assertIn("verification code", body["message"])

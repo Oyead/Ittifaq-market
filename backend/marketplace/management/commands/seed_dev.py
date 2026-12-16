@@ -69,12 +69,12 @@ class Command(BaseCommand):
 
     def _create_users(self):
         specs = [
-            ("layla@example.com", "+971501000001", "Layla Hassan", date(1992, 4, 12), "Dubai, UAE", True),
-            ("omar@example.com", "+971501000002", "Omar Al-Farsi", date(1988, 9, 3), "Abu Dhabi, UAE", True),
-            ("sara@example.com", "+966501000003", "Sara Mahmoud", date(1995, 1, 22), "Riyadh, Saudi Arabia", True),
-            ("khalid@example.com", "+97433123456", "Khalid Nasser", date(1990, 11, 5), "Doha, Qatar", False),
+            ("layla@example.com", "+201001000001", "Layla Hassan", date(1992, 4, 12), "Cairo, Egypt", True),
+            ("omar@example.com", "+201001000002", "Omar Al-Farsi", date(1988, 9, 3), "Giza, Egypt", True),
+            ("sara@example.com", "+201001000003", "Sara Mahmoud", date(1995, 1, 22), "Alexandria, Egypt", True),
+            ("khalid@example.com", "+201033123456", "Khalid Nasser", date(1990, 11, 5), "Port Said, Egypt", False),
             ("nour@example.com", "+201001234567", "Nour Ibrahim", date(1997, 6, 18), "Cairo, Egypt", True),
-            ("youssef@example.com", "+962791234567", "Youssef Saleh", date(1985, 3, 30), "Amman, Jordan", False),
+            ("youssef@example.com", "+201027912345", "Youssef Saleh", date(1985, 3, 30), "Luxor, Egypt", False),
         ]
         users = []
         for email, phone, name, dob, location, verified in specs:
@@ -150,18 +150,18 @@ class Command(BaseCommand):
         by_name = {category.name: category for category in categories}
         now = timezone.now()
         specs = [
-            (0, "Cars", "42500.00", "active", "used", "Dubai, UAE", "Well maintained sedan with full service history.", "cars-1.jpg", 21),
-            (1, "Apartments", "8500.00", "active", None, "Abu Dhabi, UAE", "Furnished two bedroom apartment near the corniche.", "apartments-1.jpg", 30),
-            (2, "Mobile Phones", "1800.00", "active", "new", "Riyadh, Saudi Arabia", "Unlocked flagship phone, sealed box.", "phones-1.jpg", 14),
-            (3, "Laptops", "3200.00", "sold", "used", "Doha, Qatar", "Developer laptop with upgraded memory.", "laptops-1.jpg", 10),
+            (0, "Cars", "42500.00", "active", "used", "Cairo, Egypt", "Well maintained sedan with full service history.", "cars-1.jpg", 21),
+            (1, "Apartments", "8500.00", "active", None, "Giza, Egypt", "Furnished two bedroom apartment near the corniche.", "apartments-1.jpg", 30),
+            (2, "Mobile Phones", "1800.00", "active", "new", "Alexandria, Egypt", "Unlocked flagship phone, sealed box.", "phones-1.jpg", 14),
+            (3, "Laptops", "3200.00", "sold", "used", "Port Said, Egypt", "Developer laptop with upgraded memory.", "laptops-1.jpg", 10),
             (4, "Living Room", "950.00", "active", "used", "Cairo, Egypt", "Three piece sofa in good condition.", "furniture-1.jpg", 18),
-            (5, "Watches", "2400.00", "draft", "new", "Amman, Jordan", "Automatic watch with box and papers.", "watches-1.jpg", 40),
-            (0, "Motorcycles", "12000.00", "active", "used", "Dubai, UAE", "Sport bike, low mileage, recent tyres.", "motorcycles-1.jpg", 25),
-            (1, "Villas", "15000.00", "expired", None, "Abu Dhabi, UAE", "Four bedroom villa with private pool.", "villas-1.jpg", -3),
-            (2, "Dogs", "700.00", "active", None, "Riyadh, Saudi Arabia", "Puppies looking for a loving home.", "pets-1.jpg", 12),
-            (3, "Full Time", "0.00", "active", None, "Doha, Qatar", "Hiring backend engineers for a product team.", "jobs-1.jpg", 35),
+            (5, "Watches", "2400.00", "draft", "new", "Luxor, Egypt", "Automatic watch with box and papers.", "watches-1.jpg", 40),
+            (0, "Motorcycles", "12000.00", "active", "used", "Cairo, Egypt", "Sport bike, low mileage, recent tyres.", "motorcycles-1.jpg", 25),
+            (1, "Villas", "15000.00", "expired", None, "Giza, Egypt", "Four bedroom villa with private pool.", "villas-1.jpg", -3),
+            (2, "Dogs", "700.00", "active", None, "Alexandria, Egypt", "Puppies looking for a loving home.", "pets-1.jpg", 12),
+            (3, "Full Time", "0.00", "active", None, "Port Said, Egypt", "Hiring backend engineers for a product team.", "jobs-1.jpg", 35),
             (4, "Home Repair", "150.00", "active", None, "Cairo, Egypt", "Experienced handyman for repairs and fitting.", "services-1.jpg", 16),
-            (5, "Cars", "18900.00", "removed", "used", "Amman, Jordan", "Compact hatchback, single owner.", "cars-2.jpg", 8),
+            (5, "Cars", "18900.00", "removed", "used", "Luxor, Egypt", "Compact hatchback, single owner.", "cars-2.jpg", 8),
         ]
         return Listing.objects.bulk_create(
             [
