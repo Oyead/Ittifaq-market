@@ -38,12 +38,11 @@ CSRF_TRUSTED_ORIGINS = list(
     )
 )
 
-redis_url = os.environ.get("REDIS_URL")
-if redis_url:
+if REDIS_URL:
     CACHES = {
         "default": {
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
-            "LOCATION": redis_url,
+            "LOCATION": REDIS_URL,
             "OPTIONS": {"socket_timeout": 5, "socket_connect_timeout": 5},
         }
     }
@@ -63,3 +62,7 @@ SECURE_HSTS_PRELOAD = True
 
 if os.environ.get("VERCEL") or os.environ.get("TRUST_X_FORWARDED_PROTO", "0") == "1":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+if os.environ.get("VERCEL"):
+    JWT_KEYS_DIR = "/tmp/ittifaq-jwt-keys"
+    JWT_ALLOW_EPHEMERAL_KEYS = True

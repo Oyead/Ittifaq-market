@@ -88,6 +88,22 @@ def _load_private_key(path):
 
 
 def _get_active_private_key():
+    env_pem = os.environ.get("JWT_PRIVATE_KEY")
+    if env_pem:
+        cached = _PRIVATE_CACHE.get("env")
+        if cached:
+            return cached[1]
+        try:
+            key = serialization.load_pem_private_key(
+                env_pem.replace("\\n", "\n").encode(), password=None
+            )
+        except (ValueError, UnsupportedAlgorithm) as exc:
+            raise ImproperlyConfigured(
+                "Could not load JWT private key from JWT_PRIVATE_KEY"
+            ) from exc
+        _PRIVATE_CACHE["env"] = (None, key)
+        return key
+
     private_path = _private_path()
     public_path = _public_path()
     try:

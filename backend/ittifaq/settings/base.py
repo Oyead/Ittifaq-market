@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from urllib.parse import parse_qsl, urlparse
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -73,16 +74,37 @@ TEMPLATES = [
 WSGI_APPLICATION = "ittifaq.wsgi.application"
 ASGI_APPLICATION = "ittifaq.asgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("POSTGRES_DB", "ittifaq"),
-        "USER": os.environ.get("POSTGRES_USER", "ittifaq"),
-        "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
-        "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
-        "PORT": os.environ.get("POSTGRES_PORT", "5433"),
+database_url = os.environ.get("DATABASE_URL")
+if database_url:
+    parsed_db = urlparse(database_url)
+    db_options = dict(parse_qsl(parsed_db.query))
+    db_sslmode = db_options.pop("sslmode", None)
+    if db_sslmode is None and parsed_db.hostname not in {"localhost", "127.0.0.1"}:
+        db_sslmode = "require"
+    if db_sslmode:
+        db_options["sslmode"] = db_sslmode
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": parsed_db.path.lstrip("/"),
+            "USER": parsed_db.username or "",
+            "PASSWORD": parsed_db.password or "",
+            "HOST": parsed_db.hostname or "",
+            "PORT": str(parsed_db.port or "5432"),
+            "OPTIONS": db_options,
+        }
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ.get("POSTGRES_DB", "ittifaq"),
+            "USER": os.environ.get("POSTGRES_USER", "ittifaq"),
+            "PASSWORD": os.environ.get("POSTGRES_PASSWORD", ""),
+            "HOST": os.environ.get("POSTGRES_HOST", "127.0.0.1"),
+            "PORT": os.environ.get("POSTGRES_PORT", "5433"),
+        }
+    }
 
 AUTH_USER_MODEL = "marketplace.User"
 AUTHENTICATION_BACKENDS = ["marketplace.auth.backends.EmailOrPhoneBackend"]
@@ -140,6 +162,12 @@ INTERNAL_API_KEY_HEADER = os.environ.get(
 )
 
 REDIS_URL = os.environ.get("REDIS_URL", "")
+if os.environ.get("VERCEL") and urlparse(REDIS_URL).hostname in {
+    "redis",
+    "localhost",
+    "127.0.0.1",
+}:
+    REDIS_URL = ""
 if REDIS_URL:
     CACHES = {
         "default": {
