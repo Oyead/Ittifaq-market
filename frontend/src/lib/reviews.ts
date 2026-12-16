@@ -30,9 +30,9 @@ type ReviewPage = {
 
 function backendUrl(path: string): string {
   const configured =
-    process.env.BACKEND_URL ??
-    process.env.API_BASE ??
-    process.env.NEXT_PUBLIC_API_BASE ??
+    process.env.BACKEND_URL ||
+    process.env.API_BASE ||
+    process.env.NEXT_PUBLIC_API_BASE ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "");
   const base = configured.replace(/\/+$/, "");
   const withApi = base.endsWith("/api/v1") ? base : `${base}/api/v1`;
