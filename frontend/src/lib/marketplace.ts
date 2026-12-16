@@ -1,6 +1,8 @@
 import type { MarketGlyphName } from "@/components/ornaments";
-import { headers } from "next/headers";
 import { connection } from "next/server";
+import { cache } from "react";
+
+import { serverApiUrl } from "./server-api";
 
 export type MarketTone = "clay" | "teal" | "gold" | "ruby";
 
@@ -186,30 +188,6 @@ export const sellers: Seller[] = [
   },
 ];
 
-async function backendUrl(path: string): Promise<string> {
-  let base = "";
-  if (process.env.VERCEL || process.env.VERCEL_URL) {
-    const requestHeaders = await headers();
-    const host =
-      requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
-    const proto = requestHeaders.get("x-forwarded-proto") || "https";
-    if (host) base = `${proto}://${host}`;
-    else if (process.env.VERCEL_URL) base = `https://${process.env.VERCEL_URL}`;
-  }
-  if (!base) {
-    base =
-      process.env.API_BASE ||
-      process.env.BACKEND_URL ||
-      process.env.NEXT_PUBLIC_API_BASE ||
-      "";
-  }
-  const normalized = base.replace(/\/+$/, "");
-  const withApi = normalized.endsWith("/api/v1")
-    ? normalized
-    : `${normalized}/api/v1`;
-  return `${withApi}${path}`;
-}
-
 const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY;
 
 function serverFetch(
@@ -377,10 +355,10 @@ function mapListing(record: ApiListing, now: number): Listing | null {
 
 async function fetchListings(query = ""): Promise<ApiListing[]> {
   try {
-    const response = await serverFetch(await backendUrl(`/listings/${query}`));
+    const response = await serverFetch(await serverApiUrl(`/listings/${query}`));
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(await backendUrl(`/listings/${query}`));
+      const retry = await serverFetch(await serverApiUrl(`/listings/${query}`));
       if (!retry.ok) return [];
       const body = (await retry.json()) as ListingPage;
       return body.results ?? [];
@@ -419,10 +397,10 @@ export async function getListings(): Promise<Listing[]> {
 
 async function fetchCategories(): Promise<ApiCategory[]> {
   try {
-    const response = await serverFetch(await backendUrl("/categories/?page_size=100"));
+    const response = await serverFetch(await serverApiUrl("/categories/?page_size=100"));
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(await backendUrl("/categories/?page_size=100"));
+      const retry = await serverFetch(await serverApiUrl("/categories/?page_size=100"));
       if (!retry.ok) return [];
       const body = (await retry.json()) as CategoryPage;
       return body.results ?? [];
@@ -452,19 +430,26 @@ export async function getCategories(): Promise<Category[]> {
   });
 }
 
-export async function getListing(id: string): Promise<Listing | undefined> {
-  await connection();
+export const getListing = cache(
+  async (id: string): Promise<Listing | undefined> => {
+    await connection();
 
-  const response = await serverFetch(
-    await backendUrl(`/listings/?slug=${encodeURIComponent(id)}`),
-    { cache: "no-store" },
-  );
-  if (!response.ok) return undefined;
-  const body = (await response.json()) as ListingPage;
-  const record = body.results?.[0];
-  if (!record) return undefined;
-  return mapListing(record, Date.now()) ?? undefined;
-}
+    try {
+      const response = await serverFetch(
+        await serverApiUrl(`/listings/?slug=${encodeURIComponent(id)}`),
+        { cache: "no-store" },
+      );
+      if (!response.ok) return undefined;
+      const body = (await response.json()) as ListingPage;
+      const record = body.results?.[0];
+      if (!record) return undefined;
+      return mapListing(record, Date.now()) ?? undefined;
+    } catch (error) {
+      console.error(`[marketplace] listing ${id} failed`, error);
+      return undefined;
+    }
+  },
+);
 
 export const orders = [
   {
@@ -554,36 +539,43 @@ export function getSeller(id: string) {
   return sellers.find((seller) => seller.id === id);
 }
 
-export async function getSellerProfile(
-  id: string,
-): Promise<Seller | undefined> {
-  const response = await serverFetch(
-    await backendUrl(`/sellers/${encodeURIComponent(id)}/`),
-    { cache: "no-store" },
-  );
-  if (!response.ok) return undefined;
+export const getSellerProfile = cache(
+  async (id: string): Promise<Seller | undefined> => {
+    await connection();
 
-  const record = (await response.json()) as ApiSeller;
-  return {
-    id: record.slug,
-    userId: record.user_id,
-    name: record.name,
-    shop: record.shop,
-    location: record.location ?? "Location not set",
-    joined: record.joined,
-    joinedAt: record.joined_at,
-    rating: record.rating,
-    reviewCount: record.review_count,
-    sales: record.sales,
-    activeListings: record.active_listings,
-    responseTime: "",
-    bio: record.bio,
-    glyph: (record.glyph as Seller["glyph"]) || "home",
-    tone: asTone(record.tone),
-    verified: record.verified,
-    badges: record.badges,
-  };
-}
+    try {
+      const response = await serverFetch(
+        await serverApiUrl(`/sellers/${encodeURIComponent(id)}/`),
+        { cache: "no-store" },
+      );
+      if (!response.ok) return undefined;
+
+      const record = (await response.json()) as ApiSeller;
+      return {
+        id: record.slug,
+        userId: record.user_id,
+        name: record.name,
+        shop: record.shop,
+        location: record.location ?? "Location not set",
+        joined: record.joined,
+        joinedAt: record.joined_at,
+        rating: record.rating,
+        reviewCount: record.review_count,
+        sales: record.sales,
+        activeListings: record.active_listings,
+        responseTime: "",
+        bio: record.bio,
+        glyph: (record.glyph as Seller["glyph"]) || "home",
+        tone: asTone(record.tone),
+        verified: record.verified,
+        badges: record.badges,
+      };
+    } catch (error) {
+      console.error(`[marketplace] seller ${id} failed`, error);
+      return undefined;
+    }
+  },
+);
 
 export async function getSellerListings(sellerId: string) {
   const allListings = await getListings();

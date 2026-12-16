@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { ListingCard } from "@/components/listing-card";
 import { PageIntro, MarketShell } from "@/components/market-shell";
@@ -15,7 +16,8 @@ import {
   TrustStrip,
 } from "@/components/ui";
 import { getSellerListings, getSellerProfile } from "@/lib/marketplace";
-import { formatReviewDate, getReviewSummary, getSellerReviews } from "@/lib/reviews";
+import { formatReviewDate } from "@/lib/reviews";
+import { getReviewSummary, getSellerReviews } from "@/lib/reviews-server";
 
 type SellerPageProps = {
   params: Promise<{ id: string }>;
@@ -23,9 +25,12 @@ type SellerPageProps = {
 
 export async function generateMetadata({ params }: SellerPageProps): Promise<Metadata> {
   const { id } = await params;
-  const seller = await getSellerProfile(id);
-  if (!seller) return { title: "Seller not found" };
-  return { title: seller.shop, description: seller.bio };
+  const name = id
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+
+  return { title: `${name} — Ittifaq` };
 }
 
 function formatStallAge(joinedAt?: string): string {
@@ -41,7 +46,28 @@ function formatStallAge(joinedAt?: string): string {
   return `${Math.floor(months / 12)} yr`;
 }
 
-export default async function SellerPage({ params }: SellerPageProps) {
+export default function SellerPage({ params }: SellerPageProps) {
+  return (
+    <Suspense fallback={<SellerFallback />}>
+      <SellerContent params={params} />
+    </Suspense>
+  );
+}
+
+function SellerFallback() {
+  return (
+    <div className="page-measure py-16">
+      <div className="h-4 w-32 animate-pulse rounded-xl bg-brand/15" />
+      <div className="mt-4 h-12 w-2/3 animate-pulse rounded-2xl bg-brand/10" />
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+        <div className="h-56 animate-pulse rounded-2xl bg-brand/10" />
+        <div className="h-56 animate-pulse rounded-2xl bg-brand/10" />
+      </div>
+    </div>
+  );
+}
+
+async function SellerContent({ params }: SellerPageProps) {
   const { id } = await params;
   const seller = await getSellerProfile(id);
 

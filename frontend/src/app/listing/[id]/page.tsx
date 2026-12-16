@@ -19,7 +19,8 @@ import {
   TrustStrip,
 } from "@/components/ui";
 import { getAllListings, getListing, getSellerProfile } from "@/lib/marketplace";
-import { formatReviewDate, getListingReviews } from "@/lib/reviews";
+import { formatReviewDate } from "@/lib/reviews";
+import { getListingReviews } from "@/lib/reviews-server";
 
 type ListingPageProps = {
   params: Promise<{ id: string }>;
@@ -27,13 +28,12 @@ type ListingPageProps = {
 
 export async function generateMetadata({ params }: ListingPageProps): Promise<Metadata> {
   const { id } = await params;
-  const listing = await getListing(id);
+  const title = id
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 
-  if (!listing) return { title: "Listing not found" };
-  return {
-    title: listing.title,
-    description: listing.note,
-  };
+  return { title: `${title} — Ittifaq` };
 }
 
 function formatPostedDate(value: string): string {
