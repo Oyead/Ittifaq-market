@@ -4,17 +4,39 @@ from .base import *
 
 DEBUG = False
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
-    if host.strip()
-]
+
+
+def _env_list(name):
+    return [value.strip() for value in os.environ.get(name, "").split(",") if value.strip()]
+
+
+vercel_hosts = []
+if os.environ.get("VERCEL"):
+    vercel_hosts = [
+        host.strip().removeprefix("https://").removeprefix("http://").rstrip("/")
+        for host in (
+            os.environ.get("VERCEL_URL"),
+            os.environ.get("VERCEL_BRANCH_URL"),
+            os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"),
+        )
+        if host and host.strip()
+    ]
+    vercel_hosts.append(".vercel.app")
+
+ALLOWED_HOSTS = list(dict.fromkeys(_env_list("DJANGO_ALLOWED_HOSTS") + vercel_hosts))
 CORS_ALLOW_ALL_ORIGINS = False
-CORS_ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",")
-    if origin.strip()
-]
+CORS_ALLOWED_ORIGINS = list(
+    dict.fromkeys(
+        _env_list("CORS_ALLOWED_ORIGINS")
+        + [f"https://{host}" for host in vercel_hosts if not host.startswith(".")]
+    )
+)
+CSRF_TRUSTED_ORIGINS = list(
+    dict.fromkeys(
+        _env_list("CSRF_TRUSTED_ORIGINS")
+        + [f"https://{host}" for host in vercel_hosts if not host.startswith(".")]
+    )
+)
 
 redis_url = os.environ.get("REDIS_URL")
 if redis_url:
@@ -29,6 +51,8 @@ if redis_url:
 SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "1") == "1"
 CSRF_COOKIE_SECURE = os.environ.get("CSRF_COOKIE_SECURE", "1") == "1"
 SECURE_SSL_REDIRECT = os.environ.get("SECURE_SSL_REDIRECT", "1") == "1"
+if os.environ.get("VERCEL"):
+    SECURE_SSL_REDIRECT = False
 SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
@@ -37,5 +61,5 @@ SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "31536000"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 
-if os.environ.get("TRUST_X_FORWARDED_PROTO", "0") == "1":
+if os.environ.get("VERCEL") or os.environ.get("TRUST_X_FORWARDED_PROTO", "0") == "1":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
