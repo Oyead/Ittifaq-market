@@ -75,7 +75,7 @@ export function MessagesContent() {
         <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Messages" }]} />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <div className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
           <section>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -195,7 +195,7 @@ export function MessagesContent() {
                 className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand"
                 href="/trust-safety"
               >
-                Safety guide <ArrowRight className="h-4 w-4" />
+                Safety guide <ArrowRight />
               </Link>
             </div>
           </aside>

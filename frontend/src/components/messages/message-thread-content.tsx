@@ -28,10 +28,17 @@ import {
   replyToThread,
   reportConversation,
   sendConversationMessage,
+  unblockUser,
   type MessageThread,
 } from "@/lib/messages";
 import { getAccessToken } from "@/lib/api";
 import { playNewMessageSound } from "@/lib/sounds";
+
+type DialogState =
+  | { kind: "report"; reason: string; details: string }
+  | { kind: "block" }
+  | { kind: "unblock" }
+  | null;
 
 export function MessageThreadContent({ threadKey }: { threadKey: string }) {
   const router = useRouter();
@@ -43,6 +50,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
   const [sending, setSending] = useState(false);
   const [actionNote, setActionNote] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState<"report" | "block" | null>(null);
+  const [dialog, setDialog] = useState<DialogState>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const threadRef = useRef<MessageThread | null>(null);
@@ -226,21 +234,49 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
     await submitReply();
   }
 
-  async function handleReport() {
+  function openReportDialog() {
     if (!thread) return;
     const conversationId = thread.conversation_id ?? (/^\d+$/.test(thread.key) ? Number(thread.key) : null);
     if (!conversationId) {
       setError("This conversation cannot be reported yet.");
       return;
     }
-    const reason = window.prompt("Report reason (spam, scam, abuse, other):", "spam");
+    setError(null);
+    setDialog({ kind: "report", reason: "spam", details: "" });
+  }
+
+  function openBlockDialog() {
+    if (!thread) return;
+    if (!thread.other_user.user_id) {
+      setError("Could not identify this user.");
+      return;
+    }
+    setError(null);
+    setDialog({ kind: "block" });
+  }
+
+  function openUnblockDialog() {
+    if (!thread) return;
+    if (!thread.other_user.user_id) {
+      setError("Could not identify this user.");
+      return;
+    }
+    setError(null);
+    setDialog({ kind: "unblock" });
+  }
+
+  async function submitReport() {
+    if (!thread || !dialog || dialog.kind !== "report") return;
+    const conversationId = thread.conversation_id ?? (/^\d+$/.test(thread.key) ? Number(thread.key) : null);
+    if (!conversationId) return;
+    const reason = dialog.reason.trim();
     if (!reason) return;
-    const details = window.prompt("Details (optional):", "") ?? "";
     setActionBusy("report");
     setError(null);
     setActionNote(null);
     try {
-      await reportConversation(conversationId, reason.trim().toLowerCase(), details.trim());
+      await reportConversation(conversationId, reason.toLowerCase(), dialog.details.trim());
+      setDialog(null);
       setActionNote("Report submitted. Our team can review this conversation.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not submit report.");
@@ -249,22 +285,43 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
     }
   }
 
-  async function handleBlock() {
-    if (!thread) return;
+  async function confirmBlock() {
+    if (!thread || !dialog || dialog.kind !== "block") return;
     const otherUserId = thread.other_user.user_id;
-    if (!otherUserId) {
-      setError("Could not identify this user.");
-      return;
-    }
-    if (!window.confirm(`Block ${thread.other_user.shop}? You will not be able to message each other.`)) return;
+    if (!otherUserId) return;
     setActionBusy("block");
     setError(null);
     setActionNote(null);
     try {
       await blockUser(otherUserId);
-      setActionNote("User blocked. Messaging is disabled for this conversation.");
+      announceActivityChanged();
+      setDialog(null);
+      router.push("/messages");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not block user.");
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function confirmUnblock() {
+    if (!thread || !dialog || dialog.kind !== "unblock") return;
+    const otherUserId = thread.other_user.user_id;
+    if (!otherUserId) return;
+    setActionBusy("block");
+    setError(null);
+    setActionNote(null);
+    try {
+      await unblockUser(otherUserId);
+      setThread((current) =>
+        current ? { ...current, is_blocked: false, blocked_by_me: false, blocked_me: false } : current,
+      );
+      announceActivityChanged();
+      setDialog(null);
+      setActionNote("User unblocked. You can message each other again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not unblock user.");
     } finally {
       setActionBusy(null);
     }
@@ -300,6 +357,9 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
   const listing = thread.listing;
   const glyph = (listing.glyph || "home") as MarketGlyphName;
   const tone = (listing.tone || "clay") as MarketTone;
+  const blockedByMe = Boolean(thread.blocked_by_me);
+  const blockedByOther = Boolean(thread.blocked_me);
+  const isBlocked = Boolean(thread.is_blocked || blockedByMe || blockedByOther);
 
   return (
     <MarketShell>
@@ -323,7 +383,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
         />
       </PageIntro>
 
-      <div className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-10">
+      <div className="page-measure pb-16">
         <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
           <section className="overflow-hidden rounded-2xl border border-border bg-cream/85 shadow-soft">
             <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border bg-sand/35 p-4 sm:p-5">
@@ -351,18 +411,18 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                 <button
                   className="btn-ghost border border-border !px-3 !py-2 text-xs"
                   disabled={actionBusy !== null}
-                  onClick={handleReport}
+                  onClick={openReportDialog}
                   type="button"
                 >
-                  {actionBusy === "report" ? "Reporting..." : "Report"}
+                  Report
                 </button>
                 <button
-                  className="btn-ghost border border-border !px-3 !py-2 text-xs text-ruby"
-                  disabled={actionBusy !== null}
-                  onClick={handleBlock}
+                  className={`btn-ghost border border-border !px-3 !py-2 text-xs ${blockedByMe ? "text-teal-deep" : "text-ruby"}`}
+                  disabled={actionBusy !== null || (isBlocked && !blockedByMe)}
+                  onClick={blockedByMe ? openUnblockDialog : openBlockDialog}
                   type="button"
                 >
-                  {actionBusy === "block" ? "Blocking..." : "Block"}
+                  {blockedByMe ? "Unblock" : "Block"}
                 </button>
                 <Link
                   className="btn-ghost border border-border !px-4 !py-2 text-sm"
@@ -413,9 +473,10 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
               <label className="sr-only" htmlFor="message">
                 Write a message
               </label>
-              <div className="flex items-end gap-2 rounded-2xl border border-border bg-cream/90 p-2 shadow-sm focus-within:border-gold/60">
+              <div className={`flex items-end gap-2 rounded-2xl border border-border bg-cream/90 p-2 shadow-sm ${isBlocked ? "opacity-70" : "focus-within:border-gold/60"}`}>
                 <textarea
-                  className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 text-ink outline-none placeholder:text-ink-soft/70"
+                  className="max-h-40 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-6 text-ink outline-none placeholder:text-ink-soft/70 disabled:cursor-not-allowed"
+                  disabled={isBlocked}
                   id="message"
                   onChange={(event) => setReply(event.target.value)}
                   onKeyDown={(event) => {
@@ -424,22 +485,30 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                       void submitReply();
                     }
                   }}
-                  placeholder="Type a message"
+                  placeholder={isBlocked ? "Messaging is unavailable for this conversation" : "Type a message"}
                   rows={1}
                   value={reply}
                 />
                 <button
                   aria-label="Send message"
                   className="btn-primary !h-10 !shrink-0 !px-4 !py-0 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={sending || !reply.trim()}
+                  disabled={sending || !reply.trim() || isBlocked}
                   type="submit"
                 >
                   {sending ? "Sending..." : "Send"}
                 </button>
               </div>
-              <p className="mt-2 px-1 text-[0.7rem] text-ink-soft">
-                Enter to send · Shift+Enter for a new line
-              </p>
+              {isBlocked ? (
+                <p className="mt-2 px-1 text-xs font-semibold text-ruby">
+                  {blockedByMe
+                    ? `You blocked ${seller.shop}. Unblock them to send messages again.`
+                    : "You can’t reply to this conversation."}
+                </p>
+              ) : (
+                <p className="mt-2 px-1 text-[0.7rem] text-ink-soft">
+                  Enter to send · Shift+Enter for a new line
+                </p>
+              )}
               {actionNote ? (
                 <p className="mt-2 px-1 text-xs font-semibold text-teal">{actionNote}</p>
               ) : null}
@@ -490,7 +559,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                 className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand"
                 href="/trust-safety"
               >
-                Safety guide <ArrowRight className="h-4 w-4" />
+                Safety guide <ArrowRight />
               </Link>
             </div>
 
@@ -500,6 +569,146 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
           </aside>
         </div>
       </div>
+
+      {dialog ? (
+        <div
+          aria-labelledby="message-dialog-title"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/35 px-4 py-6"
+          onClick={() => {
+            if (actionBusy === null) setDialog(null);
+          }}
+          role="dialog"
+        >
+          <div
+            className="w-full max-w-md rounded-[1.5rem] border border-line bg-cream p-6 shadow-card"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {dialog.kind === "report" ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">Report conversation</p>
+                  <h2 className="font-display text-2xl font-semibold text-charcoal" id="message-dialog-title">
+                    Tell us what’s wrong
+                  </h2>
+                  <p className="text-sm leading-6 text-ink-soft">
+                    Your report goes to the Ittifaq team for review. The other person won’t be notified.
+                  </p>
+                </div>
+                <label className="flex flex-col gap-2">
+                  <span className="text-sm font-semibold text-charcoal">Reason</span>
+                  <select
+                    className="input-market"
+                    onChange={(event) =>
+                      setDialog((current) =>
+                        current?.kind === "report" ? { ...current, reason: event.target.value } : current,
+                      )
+                    }
+                    value={dialog.reason}
+                  >
+                    <option value="spam">Spam</option>
+                    <option value="scam">Scam or fraud</option>
+                    <option value="abuse">Abusive behavior</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-2">
+                  <span className="text-sm font-semibold text-charcoal">Details <span className="font-normal text-ink-soft">(optional)</span></span>
+                  <textarea
+                    className="input-market min-h-28 resize-y"
+                    maxLength={500}
+                    onChange={(event) =>
+                      setDialog((current) =>
+                        current?.kind === "report" ? { ...current, details: event.target.value } : current,
+                      )
+                    }
+                    placeholder="Add any details that will help us review this."
+                    value={dialog.details}
+                  />
+                </label>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <button
+                    className="btn-ghost"
+                    disabled={actionBusy !== null}
+                    onClick={() => setDialog(null)}
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="btn-primary"
+                    disabled={actionBusy !== null}
+                    onClick={submitReport}
+                    type="button"
+                  >
+                    {actionBusy === "report" ? "Submitting..." : "Submit report"}
+                  </button>
+                </div>
+              </div>
+            ) : dialog.kind === "block" ? (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">Block user</p>
+                  <h2 className="font-display text-2xl font-semibold text-charcoal" id="message-dialog-title">
+                    Block {thread?.other_user.shop}?
+                  </h2>
+                  <p className="text-sm leading-6 text-ink-soft">
+                    You won’t be able to message each other. You can unblock them later from this conversation.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <button
+                    className="btn-ghost"
+                    disabled={actionBusy !== null}
+                    onClick={() => setDialog(null)}
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="btn-danger"
+                    disabled={actionBusy !== null}
+                    onClick={confirmBlock}
+                    type="button"
+                  >
+                    {actionBusy === "block" ? "Blocking..." : "Block user"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">Unblock user</p>
+                  <h2 className="font-display text-2xl font-semibold text-charcoal" id="message-dialog-title">
+                    Unblock {thread?.other_user.shop}?
+                  </h2>
+                  <p className="text-sm leading-6 text-ink-soft">
+                    You’ll be able to message each other again.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <button
+                    className="btn-ghost"
+                    disabled={actionBusy !== null}
+                    onClick={() => setDialog(null)}
+                    type="button"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    className="btn-primary"
+                    disabled={actionBusy !== null}
+                    onClick={confirmUnblock}
+                    type="button"
+                  >
+                    {actionBusy === "block" ? "Unblocking..." : "Unblock user"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
     </MarketShell>
   );
 }

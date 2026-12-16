@@ -218,12 +218,8 @@ export function NotificationsContent() {
             className="mt-2 inline-flex items-center gap-1.5 font-bold text-brand"
             href="/settings"
           >
-            Manage notifications <ArrowRight className="h-4 w-4" />
+            Manage notifications <ArrowRight />
           </Link>
-        </div>
-
-        <div className="mt-5">
-          <TrustStrip items={["Order updates", "Seller replies", "Price drops"]} />
         </div>
       </div>
     </MarketShell>

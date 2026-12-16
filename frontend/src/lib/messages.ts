@@ -21,6 +21,9 @@ export type MessageThread = {
   key: string;
   conversation_id?: number;
   legacy_key?: string | null;
+  is_blocked?: boolean;
+  blocked_by_me?: boolean;
+  blocked_me?: boolean;
   listing: {
     listing_id: number;
     title: string;
@@ -125,6 +128,10 @@ export async function blockUser(userId: number): Promise<void> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ user_id: userId }),
   });
+}
+
+export async function unblockUser(userId: number): Promise<void> {
+  await apiFetch(`/blocks/${userId}/`, { method: "DELETE" });
 }
 
 type ApiMessage = {
