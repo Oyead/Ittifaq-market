@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "skipTrailingSlashRedirect": true,
+  "trailingSlash": true,
   "services": {
     "backend": {
       "root": "backend",
