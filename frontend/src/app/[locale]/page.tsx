@@ -33,6 +33,19 @@ const heroTones = {
   ruby: "from-[#c1544a] via-ruby to-[#7d1a12]",
 };
 
+const placeholderColors = {
+  clay: "3a4048",
+  teal: "2f6f82",
+  gold: "a4581f",
+  ruby: "7d1a12",
+} as const;
+
+function collectionImage(listing: Listing) {
+  const src = listing.images?.[0];
+  if (src) return resolveImageUrl(src);
+  return `https://placehold.co/800x600/${placeholderColors[listing.tone]}/f4f7fa.png`;
+}
+
 const trustItems = [
   { icon: ShieldCheck, titleKey: "trustBuyerTitle", bodyKey: "trustBuyerBody" },
   { icon: BadgeCheck, titleKey: "trustVerifiedTitle", bodyKey: "trustVerifiedBody" },
@@ -73,32 +86,34 @@ function CollectionCard({
                 className={`relative aspect-square overflow-hidden rounded-xl bg-linear-to-br rtl:bg-linear-to-bl ${heroTones[listing.tone]}`}
                 key={listing.id}
               >
-                {listing.images?.[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    alt={listing.title}
-                    className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                    src={resolveImageUrl(listing.images[0])}
-                  />
-                ) : (
-                  <span className="absolute inset-0 grid place-items-center text-white/85">
-                    <MarketGlyph className="h-8 w-8" name={listing.glyph} />
-                  </span>
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  alt={listing.title}
+                  className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                  loading="lazy"
+                  src={collectionImage(listing)}
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/55 to-transparent px-2 pb-2 pt-8">
+                  <p className="line-clamp-2 text-[0.62rem] font-semibold leading-4 text-white">
+                    {listing.title}
+                  </p>
+                </div>
               </div>
             ))
           : Array.from({ length: 3 }).map((_, index) => (
               <div
-                className={`grid aspect-square place-items-center rounded-xl bg-linear-to-br rtl:bg-linear-to-bl ${
+                className={`relative aspect-square overflow-hidden rounded-xl bg-linear-to-br rtl:bg-linear-to-bl ${
                   index === 0
                     ? "from-copper to-copper-deep"
                     : index === 1
                       ? "from-teal to-teal-deep"
                       : "from-brand to-brand-deep"
-                } text-white/85`}
+                }`}
                 key={index}
               >
-                <MarketGlyph className="h-8 w-8" name={index === 1 ? "fashion" : "home"} />
+                <span className="absolute inset-0 grid place-items-center text-white/85">
+                  <MarketGlyph className="h-8 w-8" name={index === 1 ? "fashion" : "home"} />
+                </span>
               </div>
             ))}
       </div>
@@ -296,6 +311,7 @@ export default async function Home({params}: {params: Promise<{locale: string}>}
                     category={listing.category}
                     glyph={listing.glyph}
                     href={`/listing/${listing.id}`}
+                    image={listing.images?.[0]}
                     key={listing.id}
                     location={listing.location}
                     note={listing.note}

@@ -387,6 +387,7 @@ export default async function BrowsePage({ searchParams }: BrowseProps) {
                     category={listing.category}
                     glyph={listing.glyph}
                     href={`/listing/${listing.id}`}
+                    image={listing.images?.[0]}
                     key={listing.id}
                     location={listing.location}
                     note={listing.note}

@@ -19,6 +19,7 @@ type ListingCardProps = {
   patternId: string;
   href?: string;
   handmade?: boolean;
+  image?: string;
 };
 
 const tones = {
@@ -50,6 +51,7 @@ export function ListingCard({
   badge,
   href,
   handmade = ["Home & Living", "Fashion", "Collectibles"].includes(category),
+  image,
 }: ListingCardProps) {
   const t = useTranslations("Ui.ListingCard");
   const card = (
@@ -68,7 +70,7 @@ export function ListingCard({
         <LazyListingImage
           alt={title}
           className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
-          src={placeholderImage(title, tone)}
+          src={image || placeholderImage(title, tone)}
         />
         {handmade ? (
           <span className="absolute start-4 top-4 z-20 whitespace-nowrap rounded-xl bg-[#F8DE7E] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-charcoal shadow-sm">

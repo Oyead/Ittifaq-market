@@ -275,6 +275,7 @@ async function ListingContent({ params }: ListingPageProps) {
                   category={item.category}
                   glyph={item.glyph}
                   href={`/listing/${item.id}`}
+                  image={item.images?.[0]}
                   key={item.id}
                   location={item.location}
                   note={item.note}

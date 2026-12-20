@@ -15,6 +15,7 @@ export type FavoriteListing = {
   glyph: MarketGlyphName;
   tone: MarketTone;
   badge?: string;
+  images: string[];
 };
 
 type ApiFavoriteListing = {
@@ -28,6 +29,8 @@ type ApiFavoriteListing = {
   glyph: string;
   tone: string;
   badge: string;
+  picture_url?: string | null;
+  images?: string[];
 };
 
 type ListingPage = { results?: ApiFavoriteListing[] };
@@ -52,6 +55,11 @@ function mapFavorite(record: ApiFavoriteListing, locale: string): FavoriteListin
     glyph: (record.glyph as MarketGlyphName) || "collectible",
     tone: asTone(record.tone),
     badge: record.badge || undefined,
+    images: record.images?.length
+      ? record.images
+      : record.picture_url
+        ? [record.picture_url]
+        : [],
   };
 }
 
