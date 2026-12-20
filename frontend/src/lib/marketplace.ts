@@ -225,6 +225,7 @@ type ApiListing = {
   title: string;
   slug: string | null;
   price: string;
+  category?: number;
   category_name: string;
   category_slug: string;
   seller: {
@@ -337,19 +338,32 @@ function formatPosted(value: string, now: number, locale = "en"): string {
   }).format(posted);
 }
 
+const CATEGORY_ID_TO_SLUG: Record<number, string> = {
+  1: "home-living",
+  2: "fashion",
+  3: "collectibles",
+  4: "devices",
+  5: "vehicles",
+  6: "services",
+};
+
 function mapListing(record: ApiListing, now: number, locale = "en"): Listing | null {
   const priceValue = Number(record.price);
   if (!Number.isFinite(priceValue)) return null;
 
   const sellerId = record.seller_slug || slugify(record.seller?.user_name ?? "");
   const id = record.slug || String(record.listing_id);
+  const categorySlug =
+    record.category_slug ||
+    (typeof record.category === "number" ? CATEGORY_ID_TO_SLUG[record.category] : "") ||
+    slugify(record.category_name);
 
   return {
     id,
     listingId: record.listing_id,
     title: record.title || record.category_name,
     category: record.category_name,
-    categorySlug: record.category_slug || slugify(record.category_name),
+    categorySlug,
     price: formatPrice(record.price, locale),
     priceValue,
     location: record.location ?? record.seller?.location ?? "Egypt",
@@ -436,8 +450,8 @@ export async function getCategories(locale = "en"): Promise<Category[]> {
   const countsFromListings = new Map<string, number>();
   for (const listing of listings) {
     countsFromListings.set(
-      listing.category,
-      (countsFromListings.get(listing.category) ?? 0) + 1,
+      listing.categorySlug,
+      (countsFromListings.get(listing.categorySlug) ?? 0) + 1,
     );
   }
   return categoryDefinitions.map((category) => {
