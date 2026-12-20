@@ -407,17 +407,14 @@ export async function getListings(locale = "en"): Promise<Listing[]> {
 
 async function fetchCategories(): Promise<ApiCategory[]> {
   try {
-    const response = await serverFetch(await serverApiUrl("/categories/?page_size=100"), {
-      acceptLanguage: "en",
-    });
+    const url = await serverApiUrl("/categories/?page_size=100");
+    let response = await serverFetch(url, { acceptLanguage: "en" });
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(await serverApiUrl("/categories/?page_size=100"), {
-        acceptLanguage: "en",
-      });
-      if (!retry.ok) return [];
-      const body = (await retry.json()) as CategoryPage;
-      return body.results ?? [];
+      response = await serverFetch(url, { acceptLanguage: "en" });
+    }
+    if (!response.ok) {
+      response = await serverFetch(url);
     }
     if (!response.ok) return [];
     const body = (await response.json()) as CategoryPage;
