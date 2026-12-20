@@ -196,13 +196,7 @@ async function serverFetch(
   const headers = await serverApiHeaders(
     options.acceptLanguage ? { "Accept-Language": options.acceptLanguage } : undefined,
   );
-  if (options.cache === "no-store") {
-    return fetch(url, { headers, cache: "no-store" });
-  }
-  return fetch(url, {
-    headers,
-    next: { revalidate: 60 },
-  });
+  return fetch(url, { headers, cache: "no-store" });
 }
 
 async function serverFetchApi(
