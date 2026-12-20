@@ -11,6 +11,7 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "@/components/icons";
+import { LazyListingImage } from "@/components/lazy-listing-image";
 import { ListingCard } from "@/components/listing-card";
 import { MarketSelect } from "@/components/market-select";
 import { MarketGlyph } from "@/components/ornaments";
@@ -86,11 +87,9 @@ function CollectionCard({
                 className={`relative aspect-square overflow-hidden rounded-xl bg-linear-to-br rtl:bg-linear-to-bl ${heroTones[listing.tone]}`}
                 key={listing.id}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <LazyListingImage
                   alt={listing.title}
                   className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                  loading="lazy"
                   src={collectionImage(listing)}
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/55 to-transparent px-2 pb-2 pt-8">
