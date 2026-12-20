@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { formatDate } from "./format";
 
 export type ApiReview = {
   review_id: number;
@@ -140,14 +141,8 @@ export function replyToReview(
   });
 }
 
-export function formatReviewDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Recently";
-  return new Intl.DateTimeFormat("en-EG", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
+export function formatReviewDate(value: string, locale = "en"): string {
+  return formatDate(value, locale);
 }
 
 export function reviewerInitial(name: string): string {

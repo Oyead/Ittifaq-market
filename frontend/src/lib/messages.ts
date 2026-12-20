@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { formatRelativeTime } from "./format";
 
 export type ApiInquiry = {
   inquiry_id: number;
@@ -196,17 +197,9 @@ export function onActivityChanged(handler: () => void): () => void {
   return () => window.removeEventListener(ACTIVITY_EVENT, handler);
 }
 
-export function formatMessageTime(value: string | null): string {
+export function formatMessageTime(value: string | null, locale = "en"): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  const now = Date.now();
-  const diffMinutes = Math.round((now - date.getTime()) / 60000);
-  if (diffMinutes < 1) return "Just now";
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  if (diffMinutes < 24 * 60) return `${Math.floor(diffMinutes / 60)}h ago`;
-  return new Intl.DateTimeFormat("en-EG", {
-    day: "numeric",
-    month: "short",
-  }).format(date);
+  return formatRelativeTime(value, locale);
 }
