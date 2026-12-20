@@ -29,7 +29,7 @@ function iconClassName(className?: string) {
 }
 
 export function ArrowRight({ className }: IconProps) {
-  return <LucideArrowRight aria-hidden="true" className={iconClassName(className)} strokeWidth={1.5} style={iconStyle} />;
+  return <LucideArrowRight aria-hidden="true" className={iconClassName(`rtl:-scale-x-100 ${className ?? ""}`)} strokeWidth={1.5} style={iconStyle} />;
 }
 
 export function BadgeCheck({ className }: IconProps) {

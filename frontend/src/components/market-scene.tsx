@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import "./market-scene.css";
 import { initLanterns } from "./market-interaction";
 
 export default function MarketScene({ framed = true }: { framed?: boolean }) {
+  const t = useTranslations("Ui.Common");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -15,7 +17,7 @@ export default function MarketScene({ framed = true }: { framed?: boolean }) {
 
   return (
     <div className="ms-wrap" ref={ref} data-framed={framed}>
-      <svg className="ms-svg" viewBox="0 0 400 520" role="img" aria-label="Handmade goods hanging in the light of a rising sun over the pyramids and palms">
+      <svg className="ms-svg" viewBox="0 0 400 520" role="img" aria-label={t("marketSceneAlt")}>
       <defs>
       <linearGradient id="ms-sky" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stopColor="#7A1F2B"/>
@@ -146,7 +148,7 @@ export default function MarketScene({ framed = true }: { framed?: boolean }) {
       <g className="ms-body">
       <path d="M-15 14L-8 6H15V54H-15Z" fill="#E6B34A" stroke="#B5853A" strokeWidth="1.2"/>
       <circle cx="0" cy="16" r="3" fill="#6A1824"/>
-      <text x="0" y="40" textAnchor="middle" fontSize="10" fontWeight="700" fill="#5A1420">EGP</text>
+      <text x="0" y="40" textAnchor="middle" fontSize="10" fontWeight="700" fill="#5A1420">{t("egpShort")}</text>
       <path d="M-9 46H9" stroke="#5A1420" strokeWidth="1.4" strokeOpacity=".6"/>
       </g>
       <ellipse className="ms-flame f4" cx="-9" cy="30" rx="2.4" ry="9" fill="#fff" opacity=".5"/>

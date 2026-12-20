@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {Link, useRouter} from "@/i18n/navigation";
+import {useTranslations} from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
@@ -31,21 +31,12 @@ import { PlatformTag } from "./platform-tag";
 
 
 
-const navCategories = [
-  { slug: "", label: "All finds" },
-  { slug: "home-living", label: "Home & Living" },
-  { slug: "devices", label: "Devices" },
-  { slug: "fashion", label: "Fashion" },
-  { slug: "vehicles", label: "Vehicles" },
-  { slug: "services", label: "Services" },
-  { slug: "collectibles", label: "Collectibles" },
-];
-
-const links = [
-  { href: "/browse", label: "Browse" },
-  { href: "/orders", label: "Orders" },
-  { href: "/help", label: "Help" },
-];
+const navCategorySlugs = ["", "home-living", "devices", "fashion", "vehicles", "services", "collectibles"] as const;
+const navLinks = [
+  { href: "/browse", key: "browse" },
+  { href: "/orders", key: "orders" },
+  { href: "/help", key: "help" },
+] as const;
 
 function initialsFor(name: string): string {
   const initials = name
@@ -104,7 +95,7 @@ function IconLink({
       {children}
       {showBadge ? (
         <span
-          className={`absolute -right-0.5 -top-0.5 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md px-1 text-[0.6rem] font-bold leading-none ring-2 ring-cream ${badgeTones[badgeTone]}`}
+          className={`absolute -end-0.5 -top-0.5 grid h-[1.15rem] min-w-[1.15rem] place-items-center rounded-md px-1 text-[0.6rem] font-bold leading-none ring-2 ring-cream ${badgeTones[badgeTone]}`}
         >
           {displayCount}
         </span>
@@ -115,6 +106,7 @@ function IconLink({
 
 function ProfileMenu() {
   const router = useRouter();
+  const t = useTranslations("Common");
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -153,8 +145,8 @@ function ProfileMenu() {
       <button
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Open account menu"
-        className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-cream py-1 pl-1 pr-2.5 text-sm font-medium text-charcoal transition hover:border-charcoal/30 hover:bg-mist"
+        aria-label={t("openAccountMenu")}
+        className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line bg-cream py-1 ps-1 pe-2.5 text-sm font-medium text-charcoal transition hover:border-charcoal/30 hover:bg-mist"
         onClick={() => setOpen((value) => !value)}
         type="button"
       >
@@ -169,7 +161,7 @@ function ProfileMenu() {
 
       {open ? (
         <div
-          className="absolute right-0 top-[calc(100%+0.6rem)] z-50 w-60 overflow-hidden rounded-2xl border border-line bg-cream text-charcoal shadow-card"
+          className="absolute end-0 top-[calc(100%+0.6rem)] z-50 w-60 overflow-hidden rounded-2xl border border-line bg-cream text-charcoal shadow-card"
           role="menu"
         >
           <div className="border-b border-line px-4 py-3">
@@ -180,10 +172,10 @@ function ProfileMenu() {
           </div>
           <div className="p-1.5">
             {[
-              { href: "/account", label: "Account" },
-              { href: "/orders", label: "Your orders" },
-              { href: "/account/reviews", label: "Your reviews" },
-              { href: "/settings", label: "Settings" },
+              { href: "/account", label: t("account") },
+              { href: "/orders", label: t("yourOrders") },
+              { href: "/account/reviews", label: t("yourReviews") },
+              { href: "/settings", label: t("settings") },
             ].map((item) => (
               <Link
                 className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink-soft transition hover:bg-mist hover:text-charcoal"
@@ -196,12 +188,12 @@ function ProfileMenu() {
               </Link>
             ))}
             <button
-              className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-error transition hover:bg-error/10"
+              className="mt-1 flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-start text-sm font-semibold text-error transition hover:bg-error/10"
               onClick={handleSignOut}
               role="menuitem"
               type="button"
             >
-              Sign out
+              {t("signOut")}
             </button>
           </div>
         </div>
@@ -213,6 +205,8 @@ function ProfileMenu() {
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const { user, ready, signOut } = useAuth();
+  const t = useTranslations("Common");
+  const tu = useTranslations("Ui.Header");
   const [unreadMessages, setUnreadMessages] = useState(0);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [favoriteCount, setFavoriteCount] = useState(0);
@@ -310,19 +304,19 @@ export function SiteHeader() {
 
           <SearchForm className="hidden w-full max-w-2xl flex-1 md:flex" />
 
-          <div className="ml-auto flex items-center gap-1.5">
+          <div className="ms-auto flex items-center gap-1.5">
             <div className="hidden items-center gap-1 xl:flex">
-              <IconLink count={favoriteBadge} href="/favorites" label="Saved finds">
+              <IconLink count={favoriteBadge} href="/favorites" label={tu("savedFinds")}>
                 <Heart className="text-[1.25rem]" />
               </IconLink>
-              <IconLink badgeTone="copper" count={cartItems} href="/cart" label="Cart">
+              <IconLink badgeTone="copper" count={cartItems} href="/cart" label={t("cart")}>
                 <ShoppingCart className="text-[1.25rem]" />
               </IconLink>
               <IconLink
                 badgeTone="teal"
                 count={messageBadge}
                 href="/messages"
-                label="Messages"
+                label={t("messages")}
               >
                 <MessagesCircle className="text-[1.25rem]" />
               </IconLink>
@@ -330,20 +324,20 @@ export function SiteHeader() {
                 badgeTone="gold"
                 count={notificationBadge}
                 href="/notifications"
-                label="Notifications"
+                label={t("notifications")}
               >
                 <Bell className="text-[1.25rem]" />
               </IconLink>
             </div>
 
           <Link
-            className="ml-1 hidden h-10 shrink-0 items-center gap-2 rounded-lg bg-copper px-4 text-sm font-bold text-white transition hover:bg-copper-deep sm:inline-flex"
+            className="ms-1 hidden h-10 shrink-0 items-center gap-2 rounded-lg bg-copper px-4 text-sm font-bold text-white transition hover:bg-copper-deep sm:inline-flex"
             href="/sell"
           >
             <svg aria-hidden="true" className="shrink-0" fill="none" viewBox="0 0 24 24" style={{ width: "1em", height: "1em" }}>
               <path d="M12 5v14M5 12h14" stroke="currentColor" strokeLinecap="round" strokeWidth="1.8" />
             </svg>
-            Sell
+            {tu("sell")}
           </Link>
 
             <LanguageToggle />
@@ -360,14 +354,14 @@ export function SiteHeader() {
                 className="hidden shrink-0 rounded-xl px-3 py-2 text-sm font-medium text-ink-soft transition hover:bg-mist hover:text-charcoal sm:inline-flex"
                 href="/login"
               >
-                Sign in
+                {tu("signIn")}
               </Link>
             )}
 
             <button
               aria-controls="mobile-nav"
               aria-expanded={open}
-              aria-label={open ? "Close menu" : "Open menu"}
+              aria-label={open ? tu("closeMenu") : tu("openMenu")}
               className="grid h-10 w-10 place-items-center rounded-lg border border-line bg-cream text-[1.25rem] text-charcoal transition hover:bg-mist md:hidden"
               onClick={() => setOpen((value) => !value)}
               type="button"
@@ -390,24 +384,24 @@ export function SiteHeader() {
 
       <div className="relative z-10 hidden border-b border-line bg-cream/95 backdrop-blur-md md:block">
         <div className="rail-scroll mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-10">
-          <PlatformTag className="mr-2" source="Etsy" />
-          {navCategories.map((category) => (
+          <PlatformTag className="me-2" source="Etsy" />
+          {navCategorySlugs.map((slug) => (
             <Link
               className="whitespace-nowrap rounded-xl px-3 py-2.5 text-[0.8rem] font-semibold text-ink-soft transition hover:bg-mist hover:text-charcoal"
-              href={category.slug ? `/browse?category=${category.slug}` : "/browse"}
-              key={category.slug || "all"}
+              href={slug ? `/browse?category=${slug}` : "/browse"}
+              key={slug || "all"}
             >
-              {category.label}
+              {tu(`categories.${slug || "all"}`)}
             </Link>
           ))}
-          <div className="ml-auto flex items-center gap-1 border-l border-line pl-2">
-            {links.slice(1).map((link) => (
+          <div className="ms-auto flex items-center gap-1 border-s border-line ps-2">
+            {navLinks.slice(1).map((link) => (
               <Link
                 className="whitespace-nowrap rounded-xl px-3 py-2 text-[0.78rem] font-medium text-ink-soft transition hover:bg-mist hover:text-charcoal"
                 href={link.href}
                 key={link.href}
               >
-                {link.label}
+                {t(link.key)}
               </Link>
             ))}
           </div>
@@ -421,16 +415,16 @@ export function SiteHeader() {
         >
           <div className="space-y-4 px-4 py-5 sm:px-6">
             <div>
-              <p className="field-label">Shop by category</p>
+              <p className="field-label">{tu("shopByCategory")}</p>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                {navCategories.map((category) => (
+                {navCategorySlugs.map((slug) => (
                   <Link
                     className="rounded-xl border border-line bg-white px-3 py-2.5 text-sm font-semibold text-charcoal transition hover:border-charcoal/25 hover:bg-mist"
-                    href={category.slug ? `/browse?category=${category.slug}` : "/browse"}
-                    key={category.slug || "all"}
+                    href={slug ? `/browse?category=${slug}` : "/browse"}
+                    key={slug || "all"}
                     onClick={() => setOpen(false)}
                   >
-                    {category.label}
+                    {tu(`categories.${slug || "all"}`)}
                   </Link>
                 ))}
               </div>
@@ -440,25 +434,25 @@ export function SiteHeader() {
               {[
                 {
                   href: "/favorites",
-                  label: "Saved",
+                  label: tu("saved"),
                   count: favoriteBadge,
                   tone: "bg-teal text-white",
                 },
                 {
                   href: "/cart",
-                  label: "Cart",
+                  label: tu("cartShort"),
                   count: cartItems,
                   tone: "bg-copper text-white",
                 },
                 {
                   href: "/messages",
-                  label: "Messages",
+                  label: tu("messagesShort"),
                   count: messageBadge,
                   tone: "bg-teal text-white",
                 },
                 {
                   href: "/notifications",
-                  label: "Alerts",
+                  label: tu("alerts"),
                   count: notificationBadge,
                   tone: "bg-gold text-charcoal",
                 },
@@ -498,12 +492,12 @@ export function SiteHeader() {
                     }}
                     type="button"
                   >
-                    Sign out
+                    {t("signOut")}
                   </button>
                 </>
               ) : (
                 <Link className="btn-secondary" href="/login" onClick={() => setOpen(false)}>
-                  Sign in
+                  {tu("signIn")}
                 </Link>
               )}
             </div>

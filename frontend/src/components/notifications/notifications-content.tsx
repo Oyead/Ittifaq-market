@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { ArrowRight } from "@/components/icons";
 import { MarketShell, PageIntro } from "@/components/market-shell";
-import { Badge, Breadcrumbs, EmptyState, TrustStrip } from "@/components/ui";
+import { Badge, Breadcrumbs, EmptyState } from "@/components/ui";
 import { announceActivityChanged } from "@/lib/messages";
 import {
   formatNotificationTime,
@@ -25,16 +25,11 @@ const toneMap = {
   system: "gold",
 } as const;
 
-const labelMap = {
-  message: "Message",
-  order: "Order",
-  review: "Review",
-  listing: "Listing",
-  system: "Notice",
-} as const;
-
 export function NotificationsContent() {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Ui.Notifications");
+  const tCommon = useTranslations("Common");
   const { user, ready } = useAuth();
   const [notifications, setNotifications] = useState<ApiNotification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +50,7 @@ export function NotificationsContent() {
       .catch((err) => {
         if (active) {
           setError(
-            err instanceof Error ? err.message : "Could not load your notifications.",
+            err instanceof Error ? err.message : t("loadError"),
           );
         }
       })
@@ -66,7 +61,7 @@ export function NotificationsContent() {
     return () => {
       active = false;
     };
-  }, [ready, user]);
+  }, [ready, user, t]);
 
   const unread = notifications.filter((notification) => !notification.read_at).length;
 
@@ -110,6 +105,14 @@ export function NotificationsContent() {
     );
   }
 
+  const labelMap = {
+    message: t("labelMessage"),
+    order: t("labelOrder"),
+    review: t("labelReview"),
+    listing: t("labelListing"),
+    system: t("labelNotice"),
+  } as const;
+
   return (
     <MarketShell>
       <PageIntro
@@ -120,20 +123,20 @@ export function NotificationsContent() {
             onClick={handleMarkAll}
             type="button"
           >
-            Mark all as read
+            {t("markAll")}
           </button>
         }
-        description="The small signals that keep a deal moving: a reply, a price drop, a parcel on the way."
-        eyebrow="The latest"
-        title="Notifications."
+        description={t("description")}
+        eyebrow={t("eyebrow")}
+        title={t("title")}
       >
-        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Notifications" }]} />
+        <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: t("breadcrumb") }]} />
       </PageIntro>
 
       <div className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
-            {["All", "Unread", "Orders", "Messages", "Saved finds"].map((filter, index) => (
+            {[t("filterAll"), t("unread"), t("labelOrder"), t("labelMessage"), tCommon("savedFinds")].map((filter, index) => (
               <span
                 className={`rounded-xl border px-4 py-2 text-sm font-semibold ${
                   index === 0
@@ -146,7 +149,7 @@ export function NotificationsContent() {
               </span>
             ))}
           </div>
-          {unread > 0 ? <Badge tone="ruby">{unread} unread</Badge> : null}
+          {unread > 0 ? <Badge tone="ruby">{t("unreadCount", { count: unread })}</Badge> : null}
         </div>
 
         {error ? (
@@ -186,7 +189,7 @@ export function NotificationsContent() {
                       {notification.title}
                     </h2>
                     <span className="text-xs text-ink-soft">
-                      {formatNotificationTime(notification.created_at)}
+                      {formatNotificationTime(notification.created_at, locale)}
                     </span>
                   </div>
                   {notification.body ? (
@@ -203,22 +206,20 @@ export function NotificationsContent() {
           </div>
         ) : (
           <EmptyState
-            body="Replies, order updates, and saved-find alerts will appear here as they happen."
+            body={t("emptyBody")}
             className="mt-6"
-            title="Nothing new right now."
+            title={t("emptyTitle")}
           />
         )}
 
         <div className="mt-8 rounded-2xl border border-border bg-cream/70 p-5 text-sm leading-6 text-ink-soft">
-          <p className="font-bold text-ink">Too many alerts?</p>
-          <p className="mt-1">
-            You can pause price-drop alerts and saved-find reminders from Settings.
-          </p>
+          <p className="font-bold text-ink">{t("manage")}</p>
+          <p className="mt-1">{t("description")}</p>
           <Link
             className="mt-2 inline-flex items-center gap-1.5 font-bold text-brand"
             href="/settings"
           >
-            Manage notifications <ArrowRight />
+            {t("manage")} <ArrowRight />
           </Link>
         </div>
       </div>

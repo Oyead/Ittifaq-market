@@ -1,7 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import {useTranslations} from "next-intl";
+import {Link} from "@/i18n/navigation";
+import {useSearchParams} from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { confirmPasswordReset } from "@/lib/auth";
@@ -12,6 +13,7 @@ import {
 } from "./password-requirements";
 
 export function ResetPasswordForm() {
+  const t = useTranslations("Ui.Auth.ResetPassword");
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
   const [password, setPassword] = useState("");
@@ -25,17 +27,15 @@ export function ResetPasswordForm() {
     event.preventDefault();
     setError("");
     if (!token) {
-      setError("This reset link is missing its token.");
+      setError(t("missingToken"));
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(t("mismatch"));
       return;
     }
     if (!isPasswordValid(password)) {
-      setError(
-        "Password must be at least 8 characters and include at least one uppercase letter and one number.",
-      );
+      setError(t("passwordError"));
       return;
     }
     setLoading(true);
@@ -45,7 +45,7 @@ export function ResetPasswordForm() {
       setPassword("");
       setConfirmPassword("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not reset password");
+      setError(err instanceof Error ? err.message : t("errorFallback"));
     } finally {
       setLoading(false);
     }
@@ -55,13 +55,13 @@ export function ResetPasswordForm() {
     return (
       <div className="space-y-5">
         <div className="rounded-2xl border border-success/25 bg-success/10 p-4">
-          <p className="font-semibold text-ink">Password updated.</p>
+          <p className="font-semibold text-ink">{t("updated")}</p>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
-            Your old sessions were signed out. Sign in with your new password.
+            {t("updatedBody")}
           </p>
         </div>
         <Link className="btn-primary w-full text-center" href="/login">
-          Go to sign in
+          {t("goToSignIn")}
         </Link>
       </div>
     );
@@ -71,25 +71,25 @@ export function ResetPasswordForm() {
     <form className="space-y-5" onSubmit={submit}>
       <div>
         <label className="field-label" htmlFor="reset-password">
-          New password
+          {t("newPassword")}
         </label>
         <div className="relative">
           <input
             autoComplete="new-password"
-            className="input-market pr-24"
+            className="input-market pe-24"
             id="reset-password"
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Choose a strong password"
+            placeholder={t("newPasswordPlaceholder")}
             required
             type={showPassword ? "text" : "password"}
             value={password}
           />
           <button
-            className="absolute inset-y-0 right-2 my-auto rounded-xl px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
+            className="absolute inset-y-0 end-2 my-auto rounded-xl px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
             onClick={() => setShowPassword((value) => !value)}
             type="button"
           >
-            {showPassword ? "Hide" : "Show"}
+            {showPassword ? t("hide") : t("show")}
           </button>
         </div>
         <PasswordRequirements password={password} />
@@ -97,14 +97,14 @@ export function ResetPasswordForm() {
 
       <div>
         <label className="field-label" htmlFor="reset-password-confirm">
-          Confirm new password
+          {t("confirmPassword")}
         </label>
         <input
           autoComplete="new-password"
           className="input-market"
           id="reset-password-confirm"
           onChange={(event) => setConfirmPassword(event.target.value)}
-          placeholder="Repeat your new password"
+          placeholder={t("confirmPlaceholder")}
           required
           type={showPassword ? "text" : "password"}
           value={confirmPassword}
@@ -122,11 +122,11 @@ export function ResetPasswordForm() {
       ) : null}
 
       <button className="btn-primary w-full" disabled={loading || !token} type="submit">
-        {loading ? "Updating password..." : "Reset password"}
+        {loading ? t("updating") : t("resetPassword")}
       </button>
 
       <p className="text-center text-xs leading-6 text-ink-soft">
-        Reset links are single-use and expire shortly.
+        {t("expiryNote")}
       </p>
     </form>
   );

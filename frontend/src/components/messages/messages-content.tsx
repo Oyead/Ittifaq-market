@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -19,6 +19,9 @@ import type { MarketTone } from "@/lib/marketplace";
 
 export function MessagesContent() {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Ui.Messages");
+  const tCommon = useTranslations("Common");
   const { user, ready } = useAuth();
   const [threads, setThreads] = useState<MessageThread[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,7 +41,7 @@ export function MessagesContent() {
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : "Could not load your messages.");
+          setError(err instanceof Error ? err.message : t("loadError"));
         }
       })
       .finally(() => {
@@ -48,14 +51,14 @@ export function MessagesContent() {
     return () => {
       active = false;
     };
-  }, [ready, user]);
+  }, [ready, user, t]);
 
   const unread = threads.reduce((total, thread) => total + thread.unread, 0);
 
   if (!ready || !user) {
     return (
       <MarketShell>
-        <LoadingScreen message="Opening your messages..." />
+        <LoadingScreen message={t("opening")} />
       </MarketShell>
     );
   }
@@ -65,14 +68,14 @@ export function MessagesContent() {
       <PageIntro
         actions={
           <Link className="btn-secondary" href="/browse">
-            Find a seller
+            {t("findSeller")}
           </Link>
         }
-        description="Ask about condition, arrange a pickup, or keep the thread of a deal. Conversations stay attached to the listing and order."
-        eyebrow="The conversation"
-        title="Messages."
+        description={t("description")}
+        eyebrow={t("eyebrow")}
+        title={t("title")}
       >
-        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Messages" }]} />
+        <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: tCommon("messages") }]} />
       </PageIntro>
 
       <div className="page-measure pb-16">
@@ -81,23 +84,23 @@ export function MessagesContent() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-2">
                 <span className="rounded-xl border border-gold/70 bg-gold/20 px-4 py-2 text-sm font-semibold text-ink">
-                  All threads
+                  {t("filterAll")}
                 </span>
                 <span className="rounded-xl border border-border bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
-                  Buying
+                  {t("filterBuying")}
                 </span>
                 <span className="rounded-xl border border-border bg-cream/60 px-4 py-2 text-sm font-semibold text-ink-soft">
-                  Selling
+                  {t("filterSelling")}
                 </span>
               </div>
-              {unread > 0 ? <Badge tone="ruby">{unread} unread</Badge> : null}
+              {unread > 0 ? <Badge tone="ruby">{t("unreadCount", { count: unread })}</Badge> : null}
             </div>
 
             <label className="mt-5 block">
-              <span className="sr-only">Search conversations</span>
+              <span className="sr-only">{t("searchAria")}</span>
               <input
                 className="input-market"
-                placeholder="Search conversations..."
+                placeholder={t("searchPlaceholder")}
                 type="search"
               />
             </label>
@@ -109,7 +112,7 @@ export function MessagesContent() {
             ) : null}
 
             {loading ? (
-              <LoadingScreen compact message="Loading conversations..." />
+              <LoadingScreen compact message={t("loading")} />
             ) : threads.length > 0 ? (
               <div className="mt-5 space-y-3">
                 {threads.map((thread) => {
@@ -138,7 +141,7 @@ export function MessagesContent() {
                             </p>
                           </div>
                           <span className="shrink-0 text-xs text-ink-soft">
-                            {formatMessageTime(thread.last_at)}
+                            {formatMessageTime(thread.last_at, locale)}
                           </span>
                         </div>
                         <div className="mt-2 flex items-center justify-between gap-3">
@@ -158,9 +161,9 @@ export function MessagesContent() {
               </div>
             ) : (
               <EmptyState
-                body="When you contact a seller, or a buyer contacts you, the conversation will appear here."
+                body={t("emptyBody")}
                 className="mt-5"
-                title="No conversations yet."
+                title={t("emptyTitle")}
               />
             )}
           </section>
@@ -168,34 +171,30 @@ export function MessagesContent() {
           <aside className="space-y-4 lg:top-24 lg:self-start">
             <div className="arch-card-sm border border-gold/35 bg-brand p-6 text-parchment shadow-card">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">
-                A good thread
+                {t("asideEyebrow")}
               </p>
               <h2 className="mt-2 font-display text-3xl leading-tight text-cream">
-                Ask directly, decide kindly.
+                {t("asideTitle")}
               </h2>
               <p className="mt-3 text-sm leading-7 text-cream/75">
-                Ask about marks, measurements, pickup, or the story behind a piece. A clear
-                question is often the beginning of a good deal.
+                {t("asideBody")}
               </p>
               <div className="mt-5">
                 <TrustStrip
-                  items={["Saved messages", "Order linked", "Report a concern"]}
+                  items={[t("trust1"), t("trust2"), t("trust3")]}
                   tone="dark"
                 />
               </div>
             </div>
 
             <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5 text-sm leading-6 text-ink-soft">
-              <p className="font-bold text-ink">Keep it in the market.</p>
-              <p className="mt-1">
-                Never share card details or pay outside Ittifaq. If someone asks you to,
-                report the conversation.
-              </p>
+              <p className="font-bold text-ink">{t("keepTitle")}</p>
+              <p className="mt-1">{t("keepBody")}</p>
               <Link
                 className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand"
                 href="/trust-safety"
               >
-                Safety guide <ArrowRight />
+                {t("safetyGuide")} <ArrowRight />
               </Link>
             </div>
           </aside>

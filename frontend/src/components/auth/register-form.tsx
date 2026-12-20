@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -14,6 +15,7 @@ import { VerifyPhone } from "./verify-phone";
 
 export function RegisterForm() {
   const router = useRouter();
+  const t = useTranslations("Ui.Auth.Register");
   const { setSessionUser } = useAuth();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,9 +30,7 @@ export function RegisterForm() {
     event.preventDefault();
     setError("");
     if (!isPasswordValid(password)) {
-      setError(
-        "Password must be at least 8 characters and include at least one uppercase letter and one number.",
-      );
+      setError(t("passwordError"));
       return;
     }
     setLoading(true);
@@ -44,7 +44,7 @@ export function RegisterForm() {
       setSessionUser(next);
       setUser(next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create account");
+      setError(err instanceof Error ? err.message : t("errorFallback"));
     } finally {
       setLoading(false);
     }
@@ -54,9 +54,9 @@ export function RegisterForm() {
     return (
       <div className="space-y-5">
         <div className="rounded-2xl border border-success/25 bg-success/10 p-4">
-          <p className="font-semibold text-ink">Your stall is almost open.</p>
+          <p className="font-semibold text-ink">{t("almostOpen")}</p>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
-            Verify {user.phone} to start listing, buying, and messaging.
+            {t("verifyPrompt", {phone: user.phone})}
           </p>
         </div>
         <VerifyPhone
@@ -74,14 +74,14 @@ export function RegisterForm() {
     <form className="space-y-5" onSubmit={submit}>
       <div>
         <label className="field-label" htmlFor="register-name">
-          Your name
+          {t("name")}
         </label>
         <input
           autoComplete="name"
           className="input-market"
           id="register-name"
           onChange={(event) => setName(event.target.value)}
-          placeholder="How buyers should know you"
+          placeholder={t("namePlaceholder")}
           required
           value={name}
         />
@@ -89,14 +89,14 @@ export function RegisterForm() {
 
       <div>
         <label className="field-label" htmlFor="register-email">
-          Email
+          {t("email")}
         </label>
         <input
           autoComplete="email"
           className="input-market"
           id="register-email"
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@example.com"
+          placeholder={t("emailPlaceholder")}
           required
           type="email"
           value={email}
@@ -105,7 +105,7 @@ export function RegisterForm() {
 
       <div>
         <label className="field-label" htmlFor="register-phone">
-          Phone
+          {t("phone")}
         </label>
         <input
           autoComplete="tel"
@@ -113,37 +113,37 @@ export function RegisterForm() {
           id="register-phone"
           inputMode="tel"
           onChange={(event) => setPhone(event.target.value)}
-          placeholder="+201001234567"
+          placeholder={t("phonePlaceholder")}
           required
           type="tel"
           value={phone}
         />
         <p className="mt-2 text-xs leading-5 text-ink-soft">
-          We use your phone to verify sellers and keep the market trustworthy.
+          {t("phoneHint")}
         </p>
       </div>
 
       <div>
         <label className="field-label" htmlFor="register-password">
-          Password
+          {t("password")}
         </label>
         <div className="relative">
           <input
             autoComplete="new-password"
-            className="input-market pr-24"
+            className="input-market pe-24"
             id="register-password"
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Choose a password"
+            placeholder={t("passwordPlaceholder")}
             required
             type={showPassword ? "text" : "password"}
             value={password}
           />
           <button
-            className="absolute inset-y-0 right-2 my-auto rounded-xl px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
+            className="absolute inset-y-0 end-2 my-auto rounded-xl px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
             onClick={() => setShowPassword((value) => !value)}
             type="button"
           >
-            {showPassword ? "Hide" : "Show"}
+            {showPassword ? t("hide") : t("show")}
           </button>
         </div>
         <PasswordRequirements password={password} />
@@ -160,11 +160,11 @@ export function RegisterForm() {
       ) : null}
 
       <button className="btn-primary w-full" disabled={loading} type="submit">
-        {loading ? "Opening your stall..." : "Create account"}
+        {loading ? t("opening") : t("createAccount")}
       </button>
 
       <p className="text-center text-xs leading-6 text-ink-soft">
-        By joining, you agree to keep deals honest and conversations kind.
+        {t("agreeNote")}
       </p>
     </form>
   );

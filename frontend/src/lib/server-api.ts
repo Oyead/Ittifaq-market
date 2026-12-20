@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { getLocale } from "next-intl/server";
 
 export async function serverApiUrl(path: string): Promise<string> {
   let base = "";
@@ -25,4 +26,17 @@ export async function serverApiUrl(path: string): Promise<string> {
     ? normalized
     : `${normalized}/api/v1`;
   return `${withApi}${path}`;
+}
+
+export async function serverApiHeaders(extra?: HeadersInit): Promise<Headers> {
+  const h = new Headers(extra);
+  if (!h.has("Accept-Language")) {
+    try {
+      const locale = await getLocale();
+      if (locale) h.set("Accept-Language", locale);
+    } catch {
+      // no locale context
+    }
+  }
+  return h;
 }

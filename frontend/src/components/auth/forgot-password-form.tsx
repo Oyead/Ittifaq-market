@@ -1,11 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import {useTranslations} from "next-intl";
+import {Link} from "@/i18n/navigation";
 import { useState, type FormEvent } from "react";
 
 import { requestPasswordReset } from "@/lib/auth";
 
 export function ForgotPasswordForm() {
+  const t = useTranslations("Ui.Auth.ForgotPassword");
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -21,7 +23,7 @@ export function ForgotPasswordForm() {
       setEmail("");
       if (result.detail) setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not request a reset link");
+      setError(err instanceof Error ? err.message : t("errorFallback"));
     } finally {
       setLoading(false);
     }
@@ -31,13 +33,13 @@ export function ForgotPasswordForm() {
     return (
       <div className="space-y-5">
         <div className="rounded-2xl border border-success/25 bg-success/10 p-4">
-          <p className="font-semibold text-ink">Check your inbox.</p>
+          <p className="font-semibold text-ink">{t("checkInbox")}</p>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
-            If an account exists for that email, a password reset link has been sent.
+            {t("sentBody")}
           </p>
         </div>
         <Link className="btn-secondary w-full text-center" href="/login">
-          Back to sign in
+          {t("backToSignIn")}
         </Link>
       </div>
     );
@@ -47,20 +49,20 @@ export function ForgotPasswordForm() {
     <form className="space-y-5" onSubmit={submit}>
       <div>
         <label className="field-label" htmlFor="reset-email">
-          Email
+          {t("email")}
         </label>
         <input
           autoComplete="email"
           className="input-market"
           id="reset-email"
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@example.com"
+          placeholder={t("emailPlaceholder")}
           required
           type="email"
           value={email}
         />
         <p className="mt-2 text-xs leading-5 text-ink-soft">
-          We will send a one-time link that expires shortly.
+          {t("hint")}
         </p>
       </div>
 
@@ -75,14 +77,14 @@ export function ForgotPasswordForm() {
       ) : null}
 
       <button className="btn-primary w-full" disabled={loading} type="submit">
-        {loading ? "Sending link..." : "Send reset link"}
+        {loading ? t("sending") : t("sendLink")}
       </button>
 
       <Link
         className="block text-center text-sm font-medium text-brand transition hover:underline"
         href="/login"
       >
-        Back to sign in
+        {t("backToSignIn")}
       </Link>
     </form>
   );

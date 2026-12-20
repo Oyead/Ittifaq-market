@@ -1,8 +1,9 @@
 import type { MarketGlyphName } from "@/components/ornaments";
 import { connection } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 
-import { serverApiUrl } from "./server-api";
+import { serverApiHeaders, serverApiUrl } from "./server-api";
 
 export type MarketTone = "clay" | "teal" | "gold" | "ruby";
 
@@ -190,13 +191,15 @@ export const sellers: Seller[] = [
 
 const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY;
 
-function serverFetch(
+async function serverFetch(
   url: string,
-  options: { cache?: RequestCache } = {},
+  options: { cache?: RequestCache; acceptLanguage?: string } = {},
 ): Promise<Response> {
-  const headers: Record<string, string> = {};
+  const headers = await serverApiHeaders(
+    options.acceptLanguage ? { "Accept-Language": options.acceptLanguage } : undefined,
+  );
   if (INTERNAL_API_KEY) {
-    headers["X-Ittifaq-Internal-Key"] = INTERNAL_API_KEY;
+    headers.set("X-Ittifaq-Internal-Key", INTERNAL_API_KEY);
   }
   if (options.cache === "no-store") {
     return fetch(url, { headers, cache: "no-store" });
@@ -286,34 +289,45 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function formatPrice(value: string): string {
+function formatPrice(value: string, locale = "en"): string {
   const amount = Number(value);
-  if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-EG", {
+  if (!Number.isFinite(amount)) return locale === "ar" ? "ج.م —" : "EGP —";
+  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", {
+    style: "currency",
+    currency: "EGP",
     maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  })}`;
+  }).format(amount);
 }
 
-function formatPosted(value: string, now: number): string {
+function formatPosted(value: string, now: number, locale = "en"): string {
   const posted = new Date(value);
-  if (Number.isNaN(posted.getTime())) return "Recently";
+  if (Number.isNaN(posted.getTime())) return locale === "ar" ? "منذ قليل" : "Recently";
 
   const minutes = Math.max(0, Math.round((now - posted.getTime()) / 60000));
-  if (minutes < 60) return minutes <= 1 ? "Just now" : `${minutes} minutes ago`;
+  if (minutes < 60) {
+    if (locale === "ar") return minutes <= 1 ? "الآن" : `منذ ${minutes} دقيقة`;
+    return minutes <= 1 ? "Just now" : `${minutes} minutes ago`;
+  }
 
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+  if (hours < 24) {
+    if (locale === "ar") return hours === 1 ? "منذ ساعة" : `منذ ${hours} ساعات`;
+    return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+  }
 
   const days = Math.round(hours / 24);
-  if (days < 7) return days === 1 ? "1 day ago" : `${days} days ago`;
+  if (days < 7) {
+    if (locale === "ar") return days === 1 ? "منذ يوم" : `منذ ${days} أيام`;
+    return days === 1 ? "1 day ago" : `${days} days ago`;
+  }
 
-  return new Intl.DateTimeFormat("en-EG", {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-EG", {
     day: "numeric",
     month: "short",
   }).format(posted);
 }
 
-function mapListing(record: ApiListing, now: number): Listing | null {
+function mapListing(record: ApiListing, now: number, locale = "en"): Listing | null {
   const priceValue = Number(record.price);
   if (!Number.isFinite(priceValue)) return null;
 
@@ -326,7 +340,7 @@ function mapListing(record: ApiListing, now: number): Listing | null {
     title: record.title || record.category_name,
     category: record.category_name,
     categorySlug: record.category_slug || slugify(record.category_name),
-    price: formatPrice(record.price),
+    price: formatPrice(record.price, locale),
     priceValue,
     location: record.location ?? record.seller?.location ?? "Egypt",
     note: record.note || "",
@@ -337,7 +351,7 @@ function mapListing(record: ApiListing, now: number): Listing | null {
     sellerId,
     sellerUserId: record.seller?.user_id ?? null,
     condition: record.condition_label || "Used",
-    posted: formatPosted(record.created_at, now),
+    posted: formatPosted(record.created_at, now, locale),
     createdAt: record.created_at,
     negotiable: record.negotiable ?? false,
     delivery: record.delivery || "",
@@ -371,36 +385,36 @@ async function fetchListings(query = ""): Promise<ApiListing[]> {
   }
 }
 
-async function fetchAllListings(): Promise<Listing[]> {
+async function fetchAllListings(locale = "en"): Promise<Listing[]> {
   const records = await fetchListings("?page_size=100");
   const now = Date.now();
   return records
-    .map((record) => mapListing(record, now))
+    .map((record) => mapListing(record, now, locale))
     .filter((listing): listing is Listing => listing !== null);
 }
 
-export async function getAllListings(): Promise<Listing[]> {
+export async function getAllListings(locale = "en"): Promise<Listing[]> {
   await connection();
 
-  return fetchAllListings();
+  return fetchAllListings(locale);
 }
 
-export async function getListings(): Promise<Listing[]> {
+export async function getListings(locale = "en"): Promise<Listing[]> {
   await connection();
 
-  const records = await fetchListings("?page_size=100");
-  const now = Date.now();
-  return records
-    .map((record) => mapListing(record, now))
-    .filter((listing): listing is Listing => listing !== null);
+  return fetchAllListings(locale);
 }
 
 async function fetchCategories(): Promise<ApiCategory[]> {
   try {
-    const response = await serverFetch(await serverApiUrl("/categories/?page_size=100"));
+    const response = await serverFetch(await serverApiUrl("/categories/?page_size=100"), {
+      acceptLanguage: "en",
+    });
     if (response.status === 429) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(await serverApiUrl("/categories/?page_size=100"));
+      const retry = await serverFetch(await serverApiUrl("/categories/?page_size=100"), {
+        acceptLanguage: "en",
+      });
       if (!retry.ok) return [];
       const body = (await retry.json()) as CategoryPage;
       return body.results ?? [];
@@ -413,10 +427,14 @@ async function fetchCategories(): Promise<ApiCategory[]> {
   }
 }
 
-export async function getCategories(): Promise<Category[]> {
+export async function getCategories(locale = "en"): Promise<Category[]> {
   await connection();
 
-  const records = await fetchCategories();
+  const [records, tNames, tBlurbs] = await Promise.all([
+    fetchCategories(),
+    getTranslations({ locale, namespace: "Ui.Header.categories" }),
+    getTranslations({ locale, namespace: "Ui.CategoryBlurbs" }),
+  ]);
   const bySlug = new Map(
     records.map((record) => [slugify(record.name), record]),
   );
@@ -424,6 +442,8 @@ export async function getCategories(): Promise<Category[]> {
     const record = bySlug.get(category.slug);
     return {
       ...category,
+      name: tNames(category.slug),
+      blurb: tBlurbs(category.slug),
       id: record?.id,
       count: record?.listing_count ?? 0,
     };
@@ -431,7 +451,7 @@ export async function getCategories(): Promise<Category[]> {
 }
 
 export const getListing = cache(
-  async (id: string): Promise<Listing | undefined> => {
+  async (id: string, locale = "en"): Promise<Listing | undefined> => {
     await connection();
 
     try {
@@ -443,7 +463,7 @@ export const getListing = cache(
       const body = (await response.json()) as ListingPage;
       const record = body.results?.[0];
       if (!record) return undefined;
-      return mapListing(record, Date.now()) ?? undefined;
+      return mapListing(record, Date.now(), locale) ?? undefined;
     } catch (error) {
       console.error(`[marketplace] listing ${id} failed`, error);
       return undefined;
@@ -535,7 +555,8 @@ export const faqs = [
   },
 ];
 
-export function getSeller(id: string) {
+export function getSeller(id: string, _locale = "en") {
+  void _locale;
   return sellers.find((seller) => seller.id === id);
 }
 
@@ -577,8 +598,8 @@ export const getSellerProfile = cache(
   },
 );
 
-export async function getSellerListings(sellerId: string) {
-  const allListings = await getListings();
+export async function getSellerListings(sellerId: string, locale = "en") {
+  const allListings = await getListings(locale);
   return allListings.filter((listing) => listing.sellerId === sellerId);
 }
 

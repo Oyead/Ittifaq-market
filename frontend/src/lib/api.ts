@@ -83,6 +83,12 @@ async function send(url: string, options: RequestInit): Promise<Response> {
   return fetch(url, options);
 }
 
+function getLocaleHeader(): string | null {
+  if (typeof document === "undefined") return null;
+  const lang = document.documentElement.lang;
+  return lang === "ar" || lang === "en" ? lang : null;
+}
+
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
@@ -96,6 +102,10 @@ export async function apiFetch<T>(
   }
   if (accessToken && !headers.has("Authorization")) {
     headers.set("Authorization", `Bearer ${accessToken}`);
+  }
+  const locale = getLocaleHeader();
+  if (locale && !headers.has("Accept-Language")) {
+    headers.set("Accept-Language", locale);
   }
 
   const request: RequestInit = {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { deleteImage, imageIdFromUrl, resolveImageUrl, uploadImage } from "@/lib/images";
 
@@ -67,6 +68,7 @@ async function toOptimizedDataUrl(file: File): Promise<string> {
 }
 
 export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
+  const t = useTranslations("Ui.PhotoPicker");
   const [error, setError] = useState<string | null>(null);
   const [processing, setProcessing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -83,7 +85,7 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
 
     const remaining = MAX_PHOTOS - photos.length;
     if (remaining <= 0) {
-      setError(`You can add up to ${MAX_PHOTOS} photos.`);
+      setError(t("maxPhotos", { max: MAX_PHOTOS }));
       return;
     }
 
@@ -96,11 +98,11 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
         );
         const isAllowedExt = /\.(jpe?g|png|webp)$/i.test(file.name);
         if (!isAllowedType && !isAllowedExt) {
-          setError("Only JPG, PNG, and WebP photos are accepted.");
+          setError(t("allowedTypesStrict"));
           continue;
         }
         if (file.size > MAX_BYTES) {
-          setError("Each photo must be 8 MB or smaller.");
+          setError(t("maxSizeLimit", { size: MAX_BYTES / (1024 * 1024) }));
           continue;
         }
         try {
@@ -112,15 +114,19 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
         } catch (uploadError) {
           const message =
             uploadError instanceof DOMException && uploadError.name === "TimeoutError"
-              ? "Photo upload timed out. Image storage may be unavailable; please try again."
-              : uploadError instanceof Error
-                ? uploadError.message
-                : "One of those photos could not be uploaded. Please try another.";
+              ? t("timeoutDetailed")
+              : uploadError instanceof Error &&
+                  (uploadError.message === "Could not read file" ||
+                    uploadError.message === "Could not decode image")
+                ? t(uploadError.message === "Could not read file" ? "readError" : "decodeError")
+                : uploadError instanceof Error
+                  ? uploadError.message
+                  : t("uploadOneFailed");
           setError(message);
         }
       }
       if (files.length > remaining) {
-        setError(`You can add up to ${MAX_PHOTOS} photos.`);
+        setError(t("maxPhotos", { max: MAX_PHOTOS }));
       }
       if (accepted.length > 0) onChange([...photos, ...accepted]);
     } finally {
@@ -157,16 +163,16 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                alt={`Listing photo ${index + 1}`}
+                alt={t("alt", { index: index + 1 })}
                 className="h-full w-full object-cover"
                 src={resolveImageUrl(photo)}
               />
               <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-night/70 to-transparent px-2.5 pb-2.5 pt-8">
                 <span className="truncate text-[0.65rem] font-semibold text-cream/90">
-                  Photo {index + 1}
+                  {t("photoLabel", { index: index + 1 })}
                 </span>
                 <button
-                  aria-label={`Remove photo ${index + 1}`}
+                  aria-label={t("removePhoto", { label: t("photoLabel", { index: index + 1 }) })}
                   className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-cream/90 text-ink transition hover:bg-cream"
                   onClick={() => removePhoto(index)}
                   type="button"
@@ -194,17 +200,17 @@ export function SellPhotoPicker({ photos, onChange }: SellPhotoPickerProps) {
                 <span className="mx-auto mb-1 grid h-9 w-9 place-items-center rounded-md bg-brand/10 text-xl leading-none">
                   {processing ? "…" : "+"}
                 </span>
-                <span className="block">Photo {index + 1}</span>
-                <span className="mt-0.5 block font-medium text-ink-soft/70">Add</span>
+                <span className="block">{t("photoLabel", { index: index + 1 })}</span>
+                <span className="mt-0.5 block font-medium text-ink-soft/70">{t("addShort")}</span>
               </span>
             </button>
           ),
         )}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-soft">
-        <p>JPG, PNG, or WebP, up to 8 MB each. Natural light, no filters.</p>
+        <p>{t("hintDetailed")}</p>
         <p className="font-semibold text-brand">
-          {photos.length}/{MAX_PHOTOS} added
+          {t("added", { count: photos.length, max: MAX_PHOTOS })}
         </p>
       </div>
       {error ? <p className="mt-2 text-xs font-medium text-ruby">{error}</p> : null}

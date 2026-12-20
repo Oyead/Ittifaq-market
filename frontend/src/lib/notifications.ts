@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { formatRelativeTime } from "./format";
 
 export type ApiNotification = {
   notification_id: number;
@@ -37,17 +38,6 @@ export async function markAllNotificationsRead(): Promise<void> {
   await apiFetch<{ updated: number }>("/notifications/read_all/", { method: "POST" });
 }
 
-export function formatNotificationTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Recently";
-  const diffMinutes = Math.round((Date.now() - date.getTime()) / 60000);
-  if (diffMinutes < 1) return "Just now";
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  if (diffMinutes < 24 * 60) return `${Math.floor(diffMinutes / 60)}h ago`;
-  if (diffMinutes < 7 * 24 * 60) return `${Math.floor(diffMinutes / (24 * 60))}d ago`;
-  return new Intl.DateTimeFormat("en-EG", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
+export function formatNotificationTime(value: string, locale = "en"): string {
+  return formatRelativeTime(value, locale);
 }

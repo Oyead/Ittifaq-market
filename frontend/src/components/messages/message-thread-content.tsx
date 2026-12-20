@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -18,6 +18,7 @@ import {
   StarRating,
   TrustStrip,
 } from "@/components/ui";
+import { formatPrice } from "@/lib/format";
 import type { MarketTone } from "@/lib/marketplace";
 import {
   announceActivityChanged,
@@ -42,6 +43,10 @@ type DialogState =
 
 export function MessageThreadContent({ threadKey }: { threadKey: string }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Ui.MessageThread");
+  const tCommon = useTranslations("Common");
+  const tUi = useTranslations("Ui.Common");
   const { user, ready } = useAuth();
   const [thread, setThread] = useState<MessageThread | null>(null);
   const [loading, setLoading] = useState(true);
@@ -81,7 +86,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
       })
       .catch((err) => {
         if (active) {
-          setError(err instanceof Error ? err.message : "Could not load this conversation.");
+          setError(err instanceof Error ? err.message : t("loadError"));
         }
       })
       .finally(() => {
@@ -91,7 +96,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
     return () => {
       active = false;
     };
-  }, [ready, user, threadKey]);
+  }, [ready, user, threadKey, t]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
@@ -212,7 +217,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
         : lastMessage
           ? await replyToThread(lastMessage.message_id ?? lastMessage.inquiry_id, message)
           : null;
-      if (!created) throw new Error("Conversation is not ready yet.");
+      if (!created) throw new Error(t("conversationNotReady"));
 
       setThread((current) => {
         if (!current) return current;
@@ -228,7 +233,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
       setReply("");
       announceActivityChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send your message.");
+      setError(err instanceof Error ? err.message : t("sendError"));
     } finally {
       setSending(false);
     }
@@ -243,7 +248,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
     if (!thread) return;
     const conversationId = thread.conversation_id ?? (/^\d+$/.test(thread.key) ? Number(thread.key) : null);
     if (!conversationId) {
-      setError("This conversation cannot be reported yet.");
+      setError(t("conversationNotReady"));
       return;
     }
     setError(null);
@@ -253,7 +258,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
   function openBlockDialog() {
     if (!thread) return;
     if (!thread.other_user.user_id) {
-      setError("Could not identify this user.");
+      setError(t("identifyError"));
       return;
     }
     setError(null);
@@ -263,7 +268,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
   function openUnblockDialog() {
     if (!thread) return;
     if (!thread.other_user.user_id) {
-      setError("Could not identify this user.");
+      setError(t("identifyError"));
       return;
     }
     setError(null);
@@ -282,9 +287,9 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
     try {
       await reportConversation(conversationId, reason.toLowerCase(), dialog.details.trim());
       setDialog(null);
-      setActionNote("Report submitted. Our team can review this conversation.");
+      setActionNote(t("reportSubmitted"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not submit report.");
+      setError(err instanceof Error ? err.message : t("reportError"));
     } finally {
       setActionBusy(null);
     }
@@ -304,7 +309,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
       router.push("/messages");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not block user.");
+      setError(err instanceof Error ? err.message : t("blockError"));
     } finally {
       setActionBusy(null);
     }
@@ -324,9 +329,9 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
       );
       announceActivityChanged();
       setDialog(null);
-      setActionNote("User unblocked. You can message each other again.");
+      setActionNote(t("unblockNote"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not unblock user.");
+      setError(err instanceof Error ? err.message : t("unblockError"));
     } finally {
       setActionBusy(null);
     }
@@ -335,7 +340,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
   if (!ready || !user || loading) {
     return (
       <MarketShell>
-        <LoadingScreen message="Opening the conversation..." />
+        <LoadingScreen message={t("opening")} />
       </MarketShell>
     );
   }
@@ -347,11 +352,11 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
           <EmptyState
             action={
               <Link className="btn-primary" href="/messages">
-                Back to messages
+                {t("back")}
               </Link>
             }
-            body={error ?? "This conversation may have been removed, or the link is no longer valid."}
-            title="Conversation not found."
+            body={error ?? t("notFoundBody")}
+            title={t("notFoundTitle")}
           />
         </div>
       </MarketShell>
@@ -371,18 +376,21 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
       <PageIntro
         actions={
           <Link className="btn-secondary" href="/messages">
-            All messages
+            {t("back")}
           </Link>
         }
         compact
-        description={`About ${listing.title}${listing.condition_label ? ` · ${listing.condition_label}` : ""}`}
-        eyebrow="Saved conversation"
+        description={t("about", {
+          title: listing.title,
+          suffix: listing.condition_label ? ` · ${listing.condition_label}` : "",
+        })}
+        eyebrow={t("eyebrow")}
         title={seller.shop}
       >
         <Breadcrumbs
           items={[
-            { label: "Home", href: "/" },
-            { label: "Messages", href: "/messages" },
+            { label: tCommon("home"), href: "/" },
+            { label: tCommon("messages"), href: "/messages" },
             { label: seller.shop },
           ]}
         />
@@ -404,11 +412,11 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     <h2 className="font-display text-2xl leading-tight text-ink">
                       {seller.shop}
                     </h2>
-                    {seller.is_verified ? <Badge tone="teal">Verified</Badge> : null}
+                    {seller.is_verified ? <Badge tone="teal">{t("verified")}</Badge> : null}
                   </div>
                   <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-ink-soft">
                     <StarRating rating={Number(seller.rating_avg || 0).toFixed(1)} />
-                    <span>· {seller.rating_count} reviews</span>
+                    <span>· {t("reviews", { count: seller.rating_count })}</span>
                   </div>
                 </div>
               </div>
@@ -419,7 +427,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                   onClick={openReportDialog}
                   type="button"
                 >
-                  Report
+                  {t("report")}
                 </button>
                 <button
                   className={`btn-ghost border border-border !px-3 !py-2 text-xs ${blockedByMe ? "text-teal-deep" : "text-ruby"}`}
@@ -427,20 +435,20 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                   onClick={blockedByMe ? openUnblockDialog : openBlockDialog}
                   type="button"
                 >
-                  {blockedByMe ? "Unblock" : "Block"}
+                  {blockedByMe ? t("unblock") : t("block")}
                 </button>
                 <Link
                   className="btn-ghost border border-border !px-4 !py-2 text-sm"
                   href={`/seller/${seller.slug}`}
                 >
-                  Visit stall
+                  {t("visitStall")}
                 </Link>
               </div>
             </header>
 
             <div className="space-y-4 p-4 sm:p-6">
               <div className="mx-auto max-w-md rounded-xl border border-gold/25 bg-gold/10 px-4 py-2 text-center text-xs font-semibold text-ink-soft">
-                Conversation started about {listing.title}
+                {t("startedAbout", { title: listing.title })}
               </div>
               {thread.messages.map((message) => {
                 const mine = message.sender === user.user_id;
@@ -452,8 +460,8 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     <div
                       className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-6 shadow-sm ${
                         mine
-                          ? "rounded-br-md bg-brand text-parchment"
-                          : "rounded-bl-md border border-border bg-sand/45 text-ink"
+                          ? "rounded-ee-md bg-brand text-parchment"
+                          : "rounded-es-md border border-border bg-sand/45 text-ink"
                       }`}
                     >
                       <p className="whitespace-pre-wrap">{message.message}</p>
@@ -462,7 +470,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                           mine ? "text-cream/60" : "text-ink-soft/60"
                         }`}
                       >
-                        {formatMessageTime(message.created_at)}
+                        {formatMessageTime(message.created_at, locale)}
                       </p>
                     </div>
                   </div>
@@ -476,7 +484,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
               onSubmit={handleReply}
             >
               <label className="sr-only" htmlFor="message">
-                Write a message
+                {t("writeMessage")}
               </label>
               <div className={`flex items-end gap-2 rounded-2xl border border-border bg-cream/90 p-2 shadow-sm ${isBlocked ? "opacity-70" : "focus-within:border-gold/60"}`}>
                 <textarea
@@ -490,28 +498,28 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                       void submitReply();
                     }
                   }}
-                  placeholder={isBlocked ? "Messaging is unavailable for this conversation" : "Type a message"}
+                  placeholder={isBlocked ? t("unavailable") : t("messagePlaceholder")}
                   rows={1}
                   value={reply}
                 />
                 <button
-                  aria-label="Send message"
+                  aria-label={t("sendAria")}
                   className="btn-primary !h-10 !shrink-0 !px-4 !py-0 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={sending || !reply.trim() || isBlocked}
                   type="submit"
                 >
-                  {sending ? "Sending..." : "Send"}
+                  {sending ? t("sending") : t("send")}
                 </button>
               </div>
               {isBlocked ? (
                 <p className="mt-2 px-1 text-xs font-semibold text-ruby">
                   {blockedByMe
-                    ? `You blocked ${seller.shop}. Unblock them to send messages again.`
-                    : "You can’t reply to this conversation."}
+                    ? t("blockedByMe", { shop: seller.shop })
+                    : t("blockedByOther", { shop: seller.shop })}
                 </p>
               ) : (
                 <p className="mt-2 px-1 text-[0.7rem] text-ink-soft">
-                  Enter to send · Shift+Enter for a new line
+                  {t("enterHint")}
                 </p>
               )}
               {actionNote ? (
@@ -526,7 +534,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
             <div className="arch-card-sm border border-border bg-cream/85 p-5 shadow-soft">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">
-                About this find
+                {t("aboutFind")}
               </p>
               <Link className="mt-3 flex gap-4" href={`/listing/${listing.slug}`}>
                 <Medallion
@@ -541,35 +549,28 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                   </h3>
                   <p className="mt-1 text-xs text-ink-soft">{listing.location}</p>
                   <PriceTag className="mt-2">
-                    {Number(listing.price).toLocaleString("en-EG", {
-                      style: "currency",
-                      currency: "EGP",
-                      maximumFractionDigits: 0,
-                    })}
+                    {formatPrice(listing.price, locale)}
                   </PriceTag>
                 </div>
               </Link>
               <Link className="btn-secondary mt-4 w-full" href={`/checkout?listing=${listing.slug}`}>
-                Buy this find
+                {t("buyFind")}
               </Link>
             </div>
 
             <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5 text-sm leading-6 text-ink-soft">
-              <p className="font-bold text-ink">Stay protected</p>
-              <p className="mt-1">
-                Pay inside Ittifaq so the order and conversation stay linked. If a seller
-                asks you to move the deal elsewhere, pause and report it.
-              </p>
+              <p className="font-bold text-ink">{t("keepTitle")}</p>
+              <p className="mt-1">{t("keepBody")}</p>
               <Link
                 className="mt-3 inline-flex items-center gap-1.5 font-bold text-brand"
                 href="/trust-safety"
               >
-                Safety guide <ArrowRight />
+                {t("safetyGuide")} <ArrowRight />
               </Link>
             </div>
 
             <div className="rounded-2xl border border-border bg-cream/70 p-5">
-              <TrustStrip items={["Saved thread", "Verified seller", "Report concern"]} />
+              <TrustStrip items={[t("trust1"), t("trust2"), t("trust3")]} />
             </div>
           </aside>
         </div>
@@ -592,16 +593,16 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
             {dialog.kind === "report" ? (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">Report conversation</p>
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">{t("reportDialogTitle")}</p>
                   <h2 className="font-display text-2xl font-semibold text-charcoal" id="message-dialog-title">
-                    Tell us what’s wrong
+                    {t("reportDialogTitle")}
                   </h2>
                   <p className="text-sm leading-6 text-ink-soft">
-                    Your report goes to the Ittifaq team for review. The other person won’t be notified.
+                    {t("reportDialogBody")}
                   </p>
                 </div>
                 <label className="flex flex-col gap-2">
-                  <span className="text-sm font-semibold text-charcoal">Reason</span>
+                  <span className="text-sm font-semibold text-charcoal">{t("reason")}</span>
                   <select
                     className="input-market"
                     onChange={(event) =>
@@ -611,14 +612,14 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     }
                     value={dialog.reason}
                   >
-                    <option value="spam">Spam</option>
-                    <option value="scam">Scam or fraud</option>
-                    <option value="abuse">Abusive behavior</option>
-                    <option value="other">Other</option>
+                    <option value="spam">{t("reasonSpam")}</option>
+                    <option value="scam">{t("reasonScam")}</option>
+                    <option value="abuse">{t("reasonAbuse")}</option>
+                    <option value="other">{t("reasonOther")}</option>
                   </select>
                 </label>
                 <label className="flex flex-col gap-2">
-                  <span className="text-sm font-semibold text-charcoal">Details <span className="font-normal text-ink-soft">(optional)</span></span>
+                  <span className="text-sm font-semibold text-charcoal">{t("details")} <span className="font-normal text-ink-soft">{t("detailsOptional")}</span></span>
                   <textarea
                     className="input-market min-h-28 resize-y"
                     maxLength={500}
@@ -627,7 +628,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                         current?.kind === "report" ? { ...current, details: event.target.value } : current,
                       )
                     }
-                    placeholder="Add any details that will help us review this."
+                    placeholder={t("detailsPlaceholder")}
                     value={dialog.details}
                   />
                 </label>
@@ -638,7 +639,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     onClick={() => setDialog(null)}
                     type="button"
                   >
-                    Cancel
+                    {tUi("cancel")}
                   </button>
                   <button
                     className="btn-primary"
@@ -646,19 +647,19 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     onClick={submitReport}
                     type="button"
                   >
-                    {actionBusy === "report" ? "Submitting..." : "Submit report"}
+                    {actionBusy === "report" ? tUi("submitting") : t("submitReport")}
                   </button>
                 </div>
               </div>
             ) : dialog.kind === "block" ? (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">Block user</p>
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">{t("block")}</p>
                   <h2 className="font-display text-2xl font-semibold text-charcoal" id="message-dialog-title">
-                    Block {thread?.other_user.shop}?
+                    {t("blockTitle")}
                   </h2>
                   <p className="text-sm leading-6 text-ink-soft">
-                    You won’t be able to message each other. You can unblock them later from this conversation.
+                    {t("blockBody")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-3">
@@ -668,7 +669,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     onClick={() => setDialog(null)}
                     type="button"
                   >
-                    Cancel
+                    {tUi("cancel")}
                   </button>
                   <button
                     className="btn-danger"
@@ -676,19 +677,19 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     onClick={confirmBlock}
                     type="button"
                   >
-                    {actionBusy === "block" ? "Blocking..." : "Block user"}
+                    {actionBusy === "block" ? t("blocking") : t("block")}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">Unblock user</p>
+                  <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">{t("unblock")}</p>
                   <h2 className="font-display text-2xl font-semibold text-charcoal" id="message-dialog-title">
-                    Unblock {thread?.other_user.shop}?
+                    {t("unblockTitle")}
                   </h2>
                   <p className="text-sm leading-6 text-ink-soft">
-                    You’ll be able to message each other again.
+                    {t("unblockBody")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-3">
@@ -698,7 +699,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     onClick={() => setDialog(null)}
                     type="button"
                   >
-                    Cancel
+                    {tUi("cancel")}
                   </button>
                   <button
                     className="btn-primary"
@@ -706,7 +707,7 @@ export function MessageThreadContent({ threadKey }: { threadKey: string }) {
                     onClick={confirmUnblock}
                     type="button"
                   >
-                    {actionBusy === "block" ? "Unblocking..." : "Unblock user"}
+                    {actionBusy === "block" ? t("unblocking") : t("unblockConfirm")}
                   </button>
                 </div>
               </div>

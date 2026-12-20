@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import {Link, usePathname} from "@/i18n/navigation";
+import {useTranslations} from "next-intl";
 import type { ComponentType } from "react";
 
 import { House, LayoutGrid, MessagesCircle } from "./asset-icons";
@@ -26,24 +26,26 @@ function AccountIcon({ className }: { className?: string }) {
   );
 }
 
-const tabs: { href: string; label: string; icon: TabIcon }[] = [
-  { href: "/", label: "Home", icon: House },
-  { href: "/browse", label: "Browse", icon: LayoutGrid },
-  { href: "/messages", label: "Inbox", icon: MessagesCircle },
-  { href: "/account", label: "Account", icon: AccountIcon },
+const tabs: { href: string; key: "home"|"browse"|"inbox"|"account"; icon: TabIcon }[] = [
+  { href: "/", key: "home", icon: House },
+  { href: "/browse", key: "browse", icon: LayoutGrid },
+  { href: "/messages", key: "inbox", icon: MessagesCircle },
+  { href: "/account", key: "account", icon: AccountIcon },
 ];
 
 export function BottomTabBar() {
   const pathname = usePathname();
+  const t = useTranslations("Common");
+  const tNav = useTranslations("Ui.BottomNav");
 
   return (
     <nav
-      aria-label="Mobile navigation"
+      aria-label={tNav("mobileNavigation")}
       className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-2 pb-[max(0.35rem,env(safe-area-inset-bottom))] pt-1.5 text-ink-soft shadow-[0_-10px_30px_rgba(43,47,54,0.08)] backdrop-blur-xl md:hidden"
     >
       <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
         {tabs.slice(0, 2).map((tab) => (
-          <Tab key={tab.href} pathname={pathname} tab={tab} />
+          <Tab key={tab.href} pathname={pathname} tab={tab} label={t(tab.key)} />
         ))}
 
         <Link
@@ -67,12 +69,12 @@ export function BottomTabBar() {
             </svg>
           </span>
           <span className="text-[0.62rem] font-bold uppercase tracking-[0.06em] text-copper-deep">
-            Sell
+            {t("sell")}
           </span>
         </Link>
 
         {tabs.slice(2).map((tab) => (
-          <Tab key={tab.href} pathname={pathname} tab={tab} />
+          <Tab key={tab.href} pathname={pathname} tab={tab} label={t(tab.key)} />
         ))}
       </div>
     </nav>
@@ -82,9 +84,11 @@ export function BottomTabBar() {
 function Tab({
   tab,
   pathname,
+  label,
 }: {
-  tab: { href: string; label: string; icon: TabIcon };
+  tab: { href: string; key: string; icon: TabIcon };
   pathname: string;
+  label: string;
 }) {
   const active =
     tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
@@ -104,7 +108,7 @@ function Tab({
       >
         <tab.icon className="text-[1.25rem]" />
       </span>
-      {tab.label}
+      {label}
     </Link>
   );
 }

@@ -1,26 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import {useLocale, useTranslations} from "next-intl";
+import {usePathname, useRouter} from "@/i18n/navigation";
 
 export function LanguageToggle() {
-  const [language, setLanguage] = useState<"en" | "ar">("en");
+  const locale = useLocale();
+  const t = useTranslations("Common");
+  const router = useRouter();
+  const pathname = usePathname();
 
   function toggleLanguage() {
-    const next = language === "en" ? "ar" : "en";
-    document.documentElement.lang = next;
-    document.documentElement.dir = next === "ar" ? "rtl" : "ltr";
-    setLanguage(next);
+    const next = locale === "en" ? "ar" : "en";
+    router.replace(pathname, {locale: next});
   }
 
   return (
     <button
-      aria-label={`Switch to ${language === "en" ? "Arabic" : "English"}`}
+      aria-label={locale === "en" ? t("switchToArabic") : t("switchToEnglish")}
       className="grid h-10 min-w-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-line px-2 text-xs font-bold text-ink-soft transition hover:border-charcoal/30 hover:bg-mist hover:text-charcoal"
       onClick={toggleLanguage}
-      title={language === "en" ? "العربية" : "English"}
+      title={locale === "en" ? "العربية" : "English"}
       type="button"
     >
-      {language === "en" ? "ع" : "EN"}
+      {locale === "en" ? "ع" : "EN"}
     </button>
   );
 }

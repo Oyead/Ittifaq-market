@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {useTranslations} from "next-intl";
+import {Link, useRouter} from "@/i18n/navigation";
 import { useState, type FormEvent } from "react";
 
 import { loginWithPassword, type CurrentUser } from "@/lib/auth";
@@ -11,6 +11,7 @@ import { VerifyPhone } from "./verify-phone";
 
 export function LoginForm() {
   const router = useRouter();
+  const t = useTranslations("Ui.Auth.Login");
   const { setSessionUser } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +33,7 @@ export function LoginForm() {
       }
       setUser(next);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in");
+      setError(err instanceof Error ? err.message : t("errorFallback"));
     } finally {
       setLoading(false);
     }
@@ -42,9 +43,9 @@ export function LoginForm() {
     return (
       <div className="space-y-5">
         <div className="rounded-2xl border border-success/25 bg-success/10 p-4">
-          <p className="font-semibold text-ink">Welcome back, {user.user_name}.</p>
+          <p className="font-semibold text-ink">{t("welcomeBack", {name: user.user_name})}</p>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
-            One quick step before you enter the market.
+            {t("verifyStep")}
           </p>
         </div>
         <VerifyPhone
@@ -62,14 +63,14 @@ export function LoginForm() {
     <form className="space-y-5" onSubmit={submit}>
       <div>
         <label className="field-label" htmlFor="identifier">
-          Email or phone
+          {t("emailOrPhone")}
         </label>
         <input
           autoComplete="username"
           className="input-market"
           id="identifier"
           onChange={(event) => setIdentifier(event.target.value)}
-          placeholder="you@example.com or +20..."
+          placeholder={t("emailOrPhonePlaceholder")}
           required
           value={identifier}
         />
@@ -77,25 +78,25 @@ export function LoginForm() {
 
       <div>
         <label className="field-label" htmlFor="login-password">
-          Password
+          {t("password")}
         </label>
         <div className="relative">
           <input
             autoComplete="current-password"
-            className="input-market pr-24"
+            className="input-market pe-24"
             id="login-password"
             onChange={(event) => setPassword(event.target.value)}
-            placeholder="Enter your password"
+            placeholder={t("passwordPlaceholder")}
             required
             type={showPassword ? "text" : "password"}
             value={password}
           />
           <button
-            className="absolute inset-y-0 right-2 my-auto rounded-xl px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
+            className="absolute inset-y-0 end-2 my-auto rounded-xl px-3 py-1 text-xs font-bold uppercase tracking-[0.08em] text-brand transition hover:bg-brand/10"
             onClick={() => setShowPassword((value) => !value)}
             type="button"
           >
-            {showPassword ? "Hide" : "Show"}
+            {showPassword ? t("hide") : t("show")}
           </button>
         </div>
       </div>
@@ -105,7 +106,7 @@ export function LoginForm() {
           className="text-sm font-medium text-brand transition hover:underline"
           href="/forgot-password"
         >
-          Forgot password?
+          {t("forgotPassword")}
         </Link>
       </div>
 
@@ -120,11 +121,11 @@ export function LoginForm() {
       ) : null}
 
       <button className="btn-primary w-full" disabled={loading} type="submit">
-        {loading ? "Opening the market..." : "Sign in"}
+        {loading ? t("opening") : t("signIn")}
       </button>
 
       <p className="text-center text-xs leading-6 text-ink-soft">
-        By signing in, you agree to keep deals honest and conversations kind.
+        {t("agreeNote")}
       </p>
     </form>
   );

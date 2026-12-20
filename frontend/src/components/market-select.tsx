@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 
 type Option = { label: string; value: string };
 
@@ -10,9 +11,9 @@ const buttonSizes: Record<SelectSize, string> = {
   field:
     "h-12 w-full rounded-xl border border-line bg-white px-4 text-sm font-medium text-charcoal hover:border-charcoal/30 focus-visible:border-teal",
   compact:
-    "h-8 w-auto rounded-lg bg-transparent pl-3 pr-1 text-xs font-semibold text-charcoal hover:bg-cream/70 focus-visible:bg-cream/70",
+    "h-8 w-auto rounded-lg bg-transparent ps-3 pe-1 text-xs font-semibold text-charcoal hover:bg-cream/70 focus-visible:bg-cream/70",
   pill:
-    "h-9 w-auto rounded-lg border border-line bg-white pl-3 pr-1 text-sm font-semibold text-charcoal hover:border-charcoal/30 focus-visible:border-teal",
+    "h-9 w-auto rounded-lg border border-line bg-white ps-3 pe-1 text-sm font-semibold text-charcoal hover:border-charcoal/30 focus-visible:border-teal",
 };
 
 export function MarketSelect({
@@ -20,7 +21,7 @@ export function MarketSelect({
   value,
   defaultValue,
   options,
-  placeholder = "Select",
+  placeholder,
   className = "",
   menuClassName = "",
   onValueChange,
@@ -44,6 +45,7 @@ export function MarketSelect({
   ariaLabel?: string;
   disabled?: boolean;
 }) {
+  const t = useTranslations("Ui.Common");
   const normalized: Option[] = options.map((o) =>
     typeof o === "string" ? { label: o, value: o } : o,
   );
@@ -88,7 +90,7 @@ export function MarketSelect({
         aria-expanded={open}
         aria-haspopup="listbox"
         aria-label={ariaLabel}
-        className={`group flex items-center justify-between gap-2 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal/15 disabled:cursor-not-allowed disabled:opacity-60 ${buttonSizes[size]}`}
+        className={`group flex items-center justify-between gap-2 text-start transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal/15 disabled:cursor-not-allowed disabled:opacity-60 ${buttonSizes[size]}`}
         disabled={disabled}
         id={id}
         onClick={() => setOpen((current) => !current)}
@@ -99,7 +101,7 @@ export function MarketSelect({
             compact ? "text-charcoal" : ""
           }`}
         >
-          {selected?.label ?? placeholder}
+          {selected?.label ?? placeholder ?? t("select")}
         </span>
         {compact ? (
           <svg
@@ -143,7 +145,7 @@ export function MarketSelect({
       {open ? (
         <div
           className={`absolute top-[calc(100%+0.6rem)] z-50 overflow-hidden rounded-2xl border border-line bg-cream p-1.5 text-charcoal shadow-card ${
-            align === "right" ? "right-0" : "left-0"
+            align === "right" ? "end-0" : "start-0"
           } ${menuClassName || "w-full"}`}
           role="listbox"
         >
@@ -152,7 +154,7 @@ export function MarketSelect({
             return (
               <button
                 aria-selected={active}
-                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-start text-sm transition ${
                   active
                     ? "bg-teal-soft font-semibold text-teal-deep"
                     : "font-medium text-ink-soft hover:bg-mist hover:text-charcoal"

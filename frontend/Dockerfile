@@ -38,6 +38,7 @@ RUN groupadd --system nodejs && useradd --system --gid nodejs --home-dir /app no
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/public ./public
+RUN mkdir -p .next/cache && chown -R nodejs:nodejs /app/.next
 
 USER nodejs
 

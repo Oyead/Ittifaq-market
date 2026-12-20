@@ -1,6 +1,7 @@
 import type { MarketGlyphName } from "@/components/ornaments";
 
 import { apiFetch } from "./api";
+import { formatPrice } from "./format";
 import type { MarketTone } from "./marketplace";
 
 export type FavoriteListing = {
@@ -39,21 +40,13 @@ function asTone(value: string): MarketTone {
   return marketTones.has(value as MarketTone) ? (value as MarketTone) : "clay";
 }
 
-function formatPrice(value: string): string {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-EG", {
-    maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  })}`;
-}
-
-function mapFavorite(record: ApiFavoriteListing): FavoriteListing {
+function mapFavorite(record: ApiFavoriteListing, locale: string): FavoriteListing {
   return {
     id: record.slug || String(record.listing_id),
     listingId: record.listing_id,
     title: record.title || record.category_name,
     category: record.category_name,
-    price: formatPrice(record.price),
+    price: formatPrice(record.price, locale),
     location: record.location ?? "Egypt",
     note: record.note || "",
     glyph: (record.glyph as MarketGlyphName) || "collectible",
@@ -62,12 +55,12 @@ function mapFavorite(record: ApiFavoriteListing): FavoriteListing {
   };
 }
 
-export async function getFavoriteListings(): Promise<FavoriteListing[]> {
+export async function getFavoriteListings(locale = "en"): Promise<FavoriteListing[]> {
   const response = await apiFetch<ListingPage | ApiFavoriteListing[]>(
     "/listings/?favorites=1&page_size=100",
   );
   const items = Array.isArray(response) ? response : (response.results ?? []);
-  return items.map(mapFavorite);
+  return items.map((record) => mapFavorite(record, locale));
 }
 
 export async function getFavoriteCount(): Promise<number> {

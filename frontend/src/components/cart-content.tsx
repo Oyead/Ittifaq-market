@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {Link, useRouter} from "@/i18n/navigation";
+import {useLocale, useTranslations} from "next-intl";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 import { Badge, EmptyState, Medallion, PriceTag } from "@/components/ui";
 import { MarketSelect } from "@/components/market-select";
+import { formatPrice } from "@/lib/format";
 import {
   addToCart,
   cartCount,
@@ -26,12 +27,6 @@ const emptySubscribe = () => () => {};
 const getClient = () => true;
 const getServer = () => false;
 
-function formatEgp(value: number): string {
-  return `EGP ${value.toLocaleString("en-EG", {
-    maximumFractionDigits: Number.isInteger(value) ? 0 : 2,
-  })}`;
-}
-
 type CartContentProps = {
   listings: CartListing[];
   addId?: string;
@@ -39,6 +34,9 @@ type CartContentProps = {
 
 export function CartContent({ listings, addId }: CartContentProps) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Ui.Cart");
+  const formatEgp = (value: number) => formatPrice(value, locale);
   const entries = useSyncExternalStore(subscribeToCart, getCartSnapshot, getEmptyCartSnapshot);
   const isClient = useSyncExternalStore(emptySubscribe, getClient, getServer);
   const lastAddId = useRef<string | undefined>(undefined);
@@ -119,11 +117,11 @@ export function CartContent({ listings, addId }: CartContentProps) {
       <EmptyState
         action={
           <Link className="btn-primary" href="/browse">
-            Browse the market
+            {t("browseMarket")}
           </Link>
         }
-        body="Add a find from the market and it will wait for you here while you decide."
-        title="Your basket is empty."
+        body={t("emptyBody")}
+        title={t("emptyTitle")}
       />
     );
   }
@@ -133,10 +131,10 @@ export function CartContent({ listings, addId }: CartContentProps) {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-3xl text-ink">
-            {detailed.length} {detailed.length === 1 ? "find" : "finds"}
+            {t("findsCount", {count: detailed.length})}
           </h2>
           <p className="text-sm text-ink-soft">
-            From {sellerCount} {sellerCount === 1 ? "stall" : "stalls"}
+            {t("stallsCount", {count: sellerCount})}
           </p>
         </div>
 
@@ -161,7 +159,7 @@ export function CartContent({ listings, addId }: CartContentProps) {
                   <p className="text-[0.68rem] font-bold uppercase tracking-[0.14em] text-brand">
                     {listing.category}
                   </p>
-                  {addId === listing.id ? <Badge tone="teal">Just added</Badge> : null}
+                  {addId === listing.id ? <Badge tone="teal">{t("justAdded")}</Badge> : null}
                 </div>
                 <h3 className="mt-1 font-display text-xl leading-tight text-ink sm:text-2xl">
                   <Link className="transition hover:text-brand" href={`/listing/${listing.id}`}>
@@ -174,16 +172,16 @@ export function CartContent({ listings, addId }: CartContentProps) {
 
                 <div className="mt-3 flex items-center gap-2 sm:hidden">
                   <PriceTag className="!px-2.5 !py-0.5 !text-xs">{formatEgp(lineTotal)}</PriceTag>
-                  <span className="text-xs text-ink-soft">+ delivery</span>
+                  <span className="text-xs text-ink-soft">{t("plusDelivery")}</span>
                 </div>
 
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <div className="flex items-center gap-2">
                     <label className="text-xs font-semibold text-ink-soft" htmlFor={quantityId}>
-                      Qty
+                      {t("qty")}
                     </label>
                     <MarketSelect
-                      ariaLabel={`Quantity for ${listing.title}`}
+                      ariaLabel={t("quantityFor", {title: listing.title})}
                       className="shrink-0"
                       id={quantityId}
                       menuClassName="w-24"
@@ -198,7 +196,7 @@ export function CartContent({ listings, addId }: CartContentProps) {
                   </div>
 
                   <button
-                    aria-label={`Remove ${listing.title} from cart`}
+                    aria-label={t("removeFromCart", {title: listing.title})}
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-ruby transition hover:bg-error/10"
                     onClick={() => handleRemove(listing.id)}
                     type="button"
@@ -211,14 +209,14 @@ export function CartContent({ listings, addId }: CartContentProps) {
                         strokeWidth="1.8"
                       />
                     </svg>
-                    Remove
+                    {t("remove")}
                   </button>
                 </div>
               </div>
 
-              <div className="hidden flex-col items-end gap-1 text-right sm:flex">
+              <div className="hidden flex-col items-end gap-1 text-end sm:flex">
                 <PriceTag>{formatEgp(lineTotal)}</PriceTag>
-                <span className="text-xs text-ink-soft">+ delivery</span>
+                <span className="text-xs text-ink-soft">{t("plusDelivery")}</span>
               </div>
             </article>
           );
@@ -226,10 +224,9 @@ export function CartContent({ listings, addId }: CartContentProps) {
 
         {sellerCount > 1 ? (
           <div className="rounded-2xl border border-border bg-sand/35 p-5 text-sm leading-7 text-ink-soft">
-            <p className="font-bold text-ink">Buying from more than one stall?</p>
+            <p className="font-bold text-ink">{t("multiStallTitle")}</p>
             <p className="mt-1">
-              Each seller packs and ships their own finds, so delivery notes and tracking are kept
-              separate in Orders.
+              {t("multiStallBody")}
             </p>
           </div>
         ) : null}
@@ -238,36 +235,35 @@ export function CartContent({ listings, addId }: CartContentProps) {
       <aside className="lg:sticky lg:top-24 lg:self-start">
         <div className="arch-card-sm border border-border bg-cream/85 p-6 shadow-soft">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="font-display text-3xl text-ink">Order summary</h2>
+            <h2 className="font-display text-3xl text-ink">{t("orderSummary")}</h2>
             <span className="text-xs font-semibold text-ink-soft">
-              {count} {count === 1 ? "item" : "items"}
+              {t("itemsCount", {count})}
             </span>
           </div>
           <dl className="mt-5 space-y-3 text-sm">
             <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-ink-soft">Subtotal</dt>
+              <dt className="text-ink-soft">{t("subtotal")}</dt>
               <dd className="font-semibold text-ink">{formatEgp(subtotal)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-ink-soft">Delivery estimate</dt>
+              <dt className="text-ink-soft">{t("deliveryEstimate")}</dt>
               <dd className="font-semibold text-ink">{formatEgp(delivery)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-ink-soft">Buyer protection</dt>
-              <dd className="font-semibold text-success">Included</dd>
+              <dt className="text-ink-soft">{t("buyerProtection")}</dt>
+              <dd className="font-semibold text-success">{t("included")}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-4 border-t border-border pt-3 text-base">
-              <dt className="font-bold text-ink">Total</dt>
+              <dt className="font-bold text-ink">{t("total")}</dt>
               <dd className="font-display text-2xl text-brand">{formatEgp(total)}</dd>
             </div>
           </dl>
           <Link className="btn-primary mt-5 w-full" href="/checkout">
-            Continue to checkout
+            {t("continueCheckout")}
           </Link>
 
           <p className="mt-4 text-xs leading-6 text-ink-soft">
-            By continuing you agree to the marketplace terms and the seller&apos;s pickup or
-            delivery notes.
+            {t("termsNote")}
           </p>
         </div>
       </aside>
