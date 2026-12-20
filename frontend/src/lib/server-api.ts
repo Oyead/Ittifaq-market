@@ -22,11 +22,14 @@ export async function serverApiUrls(path: string): Promise<string[]> {
       requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
     const proto = requestHeaders.get("x-forwarded-proto") || "https";
     if (host) add(`${proto}://${host}`);
-    else if (process.env.VERCEL_URL) add(`https://${process.env.VERCEL_URL}`);
+    if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+      add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+    }
+    if (process.env.VERCEL_URL) add(`https://${process.env.VERCEL_URL}`);
   }
 
-  add(process.env.BACKEND_URL);
   add(process.env.NEXT_PUBLIC_API_BASE);
+  add(process.env.BACKEND_URL);
   return urls;
 }
 
