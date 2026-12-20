@@ -30,18 +30,6 @@ const tones = {
   ruby: "from-[#c1544a] via-ruby to-[#7d1a12]",
 };
 
-const placeholderColors = {
-  clay: "3a4048",
-  teal: "2f6f82",
-  gold: "a4581f",
-  ruby: "7d1a12",
-};
-
-function listingImage(src: string | undefined, tone: ListingCardProps["tone"]) {
-  if (src) return resolveImageUrl(src);
-  return `https://placehold.co/800x600/${placeholderColors[tone]}/f4f7fa.png`;
-}
-
 export function ListingCard({
   title,
   category,
@@ -56,21 +44,27 @@ export function ListingCard({
   image,
 }: ListingCardProps) {
   const t = useTranslations("Ui.ListingCard");
+  const imageSrc = image ? resolveImageUrl(image) : "";
   const card = (
     <article className="group flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-line bg-white shadow-soft transition duration-200 hover:-translate-y-0.5 hover:border-charcoal/25 hover:shadow-card">
       <div
         className={`relative aspect-[4/3] overflow-hidden bg-linear-to-br rtl:bg-linear-to-bl ${tones[tone]}`}
       >
-        <LazyListingImage
-          alt={title}
-          className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-          src={listingImage(image, tone)}
-        />
-        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/45 to-transparent px-4 pb-3 pt-10">
-          <span className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-white/85">
+        <div className="relative flex h-full flex-col items-center justify-center gap-4 p-8 text-white">
+          <span className="grid h-20 w-20 place-items-center rounded-2xl border border-white/20 bg-white/10">
+            <MarketGlyph className="text-[2.5rem]" name={glyph} />
+          </span>
+          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75">
             {category}
           </span>
         </div>
+        {imageSrc ? (
+          <LazyListingImage
+            alt={title}
+            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
+            src={imageSrc}
+          />
+        ) : null}
         {handmade ? (
           <span className="absolute start-4 top-4 z-20 whitespace-nowrap rounded-xl bg-[#F8DE7E] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-charcoal shadow-sm">
             {t("handmade")}

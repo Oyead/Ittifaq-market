@@ -11,7 +11,6 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "@/components/icons";
-import { LazyListingImage } from "@/components/lazy-listing-image";
 import { ListingCard } from "@/components/listing-card";
 import { MarketSelect } from "@/components/market-select";
 import { MarketGlyph } from "@/components/ornaments";
@@ -33,19 +32,6 @@ const heroTones = {
   gold: "from-copper via-gold to-copper-deep",
   ruby: "from-[#c1544a] via-ruby to-[#7d1a12]",
 };
-
-const placeholderColors = {
-  clay: "3a4048",
-  teal: "2f6f82",
-  gold: "a4581f",
-  ruby: "7d1a12",
-} as const;
-
-function collectionImage(listing: Listing) {
-  const src = listing.images?.[0];
-  if (src) return resolveImageUrl(src);
-  return `https://placehold.co/800x600/${placeholderColors[listing.tone]}/f4f7fa.png`;
-}
 
 const trustItems = [
   { icon: ShieldCheck, titleKey: "trustBuyerTitle", bodyKey: "trustBuyerBody" },
@@ -69,7 +55,10 @@ function CollectionCard({
   exploreLabel: string;
 }) {
   return (
-    <div className="flex flex-col overflow-hidden rounded-[1.5rem] border border-line bg-cream p-5 shadow-soft sm:p-7">
+    <Link
+      className="group flex flex-col overflow-hidden rounded-[1.5rem] border border-line bg-cream p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-charcoal/25 hover:shadow-card sm:p-7"
+      href={href}
+    >
       <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">
         {eyebrow}
       </p>
@@ -77,31 +66,39 @@ function CollectionCard({
         {title}
       </h3>
       <p className="mt-2 max-w-md text-sm leading-6 text-ink-soft">{description}</p>
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
-        {listings.length > 0
-          ? listings.slice(0, 3).map((listing) => (
-              <ListingCard
-                badge={listing.badge}
-                category={listing.category}
-                glyph={listing.glyph}
-                href={`/listing/${listing.id}`}
-                image={listing.images?.[0]}
-                key={listing.id}
-                location={listing.location}
-                note={listing.note}
-                patternId={`collection-${listing.id}`}
-                price={listing.price}
-                title={listing.title}
-                tone={listing.tone}
+      <div className="mt-5 grid grid-cols-3 gap-2">
+        {(listings.length > 0 ? listings.slice(0, 3) : [null, null, null]).map((listing, index) => (
+          <div
+            className={`relative aspect-square overflow-hidden rounded-xl bg-linear-to-br rtl:bg-linear-to-bl ${
+              listing ? heroTones[listing.tone] : index === 0 ? "from-copper to-copper-deep" : index === 1 ? "from-teal to-teal-deep" : "from-brand to-brand-deep"
+            }`}
+            key={listing?.id ?? index}
+          >
+            <div className="relative flex h-full flex-col items-center justify-center gap-2 p-3 text-white">
+              <span className="grid h-12 w-12 place-items-center rounded-xl border border-white/20 bg-white/10">
+                <MarketGlyph className="h-6 w-6" name={listing?.glyph ?? (index === 1 ? "fashion" : "home")} />
+              </span>
+              <span className="line-clamp-2 text-center text-[0.58rem] font-semibold uppercase tracking-[0.12em] text-white/80">
+                {listing?.category ?? ""}
+              </span>
+            </div>
+            {listing?.images?.[0] ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                alt={listing.title}
+                className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                loading="lazy"
+                src={resolveImageUrl(listing.images[0])}
               />
-            ))
-          : null}
+            ) : null}
+          </div>
+        ))}
       </div>
-      <Link className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-teal-deep" href={href}>
+      <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-teal-deep">
         {exploreLabel}
         <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-      </Link>
-    </div>
+      </span>
+    </Link>
   );
 }
 
