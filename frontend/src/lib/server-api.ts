@@ -15,7 +15,6 @@ export async function serverApiUrls(path: string): Promise<string[]> {
   };
 
   add(process.env.API_BASE);
-  add(process.env.BACKEND_URL);
 
   if (process.env.VERCEL || process.env.VERCEL_URL) {
     const requestHeaders = await headers();
@@ -26,6 +25,7 @@ export async function serverApiUrls(path: string): Promise<string[]> {
     else if (process.env.VERCEL_URL) add(`https://${process.env.VERCEL_URL}`);
   }
 
+  add(process.env.BACKEND_URL);
   add(process.env.NEXT_PUBLIC_API_BASE);
   return urls;
 }
