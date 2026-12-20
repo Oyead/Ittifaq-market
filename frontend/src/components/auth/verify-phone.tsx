@@ -1,5 +1,6 @@
 "use client";
 
+import {useTranslations} from "next-intl";
 import { useState, type FormEvent } from "react";
 
 import { requestOtp, verifyOtp, type CurrentUser } from "@/lib/auth";
@@ -10,6 +11,7 @@ type VerifyPhoneProps = {
 };
 
 export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
+  const t = useTranslations("Ui.Auth.VerifyPhone");
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [devCode, setDevCode] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
       setDevCode(result.dev_code ?? null);
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not send the code");
+      setError(err instanceof Error ? err.message : t("sendError"));
     } finally {
       setLoading(false);
     }
@@ -38,7 +40,7 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
     try {
       onVerified(await verifyOtp(code));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not verify the code");
+      setError(err instanceof Error ? err.message : t("verifyError"));
     } finally {
       setLoading(false);
     }
@@ -60,11 +62,11 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
             </svg>
           </span>
           <div>
-            <p className="font-semibold text-ink">Verify your phone</p>
+            <p className="font-semibold text-ink">{t("title")}</p>
             <p className="mt-1 text-sm leading-6 text-ink-soft">
               {sent
-                ? `Enter the code sent to ${phone}.`
-                : `We will send a one-time code to ${phone}.`}
+                ? t("sentTo", {phone})
+                : t("willSendTo", {phone})}
             </p>
           </div>
         </div>
@@ -73,14 +75,14 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
       {!sent ? (
         <form onSubmit={sendCode}>
           <button className="btn-primary w-full" disabled={loading} type="submit">
-            {loading ? "Sending..." : "Send verification code"}
+            {loading ? t("sending") : t("sendCode")}
           </button>
         </form>
       ) : (
         <form className="space-y-4" onSubmit={verify}>
           <div>
             <label className="field-label" htmlFor="otp-code">
-              Verification code
+              {t("codeLabel")}
             </label>
             <input
               autoComplete="one-time-code"
@@ -96,11 +98,11 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
           </div>
           {devCode ? (
             <p className="rounded-xl border border-turquoise/30 bg-turquoise/10 px-3 py-2 text-sm text-success">
-              Developer code: <span className="font-bold">{devCode}</span>
+              {t("devCode", {code: devCode})}
             </p>
           ) : null}
           <button className="btn-primary w-full" disabled={loading} type="submit">
-            {loading ? "Verifying..." : "Verify phone"}
+            {loading ? t("verifying") : t("verify")}
           </button>
           <button
             className="btn-ghost w-full text-sm"
@@ -108,7 +110,7 @@ export function VerifyPhone({ phone, onVerified }: VerifyPhoneProps) {
             onClick={() => sendCode()}
             type="button"
           >
-            Send a new code
+            {t("resend")}
           </button>
         </form>
       )}

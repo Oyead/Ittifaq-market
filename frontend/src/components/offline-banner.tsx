@@ -1,11 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import {Link} from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { WifiOff } from "@/components/icons";
 
 export function OfflineBanner() {
+  const t = useTranslations("Ui.Offline");
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
@@ -33,15 +35,15 @@ export function OfflineBanner() {
             <WifiOff className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="font-semibold">You&apos;re offline</p>
-            <p className="truncate text-xs text-ink-soft">Some things may not load right now.</p>
+            <p className="font-semibold">{t("youreOffline")}</p>
+            <p className="truncate text-xs text-ink-soft">{t("someThings")}</p>
           </div>
         </div>
         <Link
           className="shrink-0 rounded-xl bg-charcoal px-3 py-2 text-xs font-semibold text-white transition hover:bg-charcoal-deep"
           href="/offline"
         >
-          See tips
+          {t("seeTips")}
         </Link>
       </div>
     </div>

@@ -1,20 +1,17 @@
 "use client";
 
+import {useLocale, useTranslations} from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { LoadingScreen } from "@/components/loading-screen";
 import { getOrder, getPayment, sendMockWebhook, type Order, type Payment } from "@/lib/checkout";
+import { formatPrice } from "@/lib/format";
 
 type MethodTab = "card" | "wallet" | "instapay" | "fawry";
 
-const tabs: { id: MethodTab; label: string; hint: string }[] = [
-  { id: "card", label: "Card", hint: "Paymob-style card form" },
-  { id: "wallet", label: "Mobile wallet", hint: "Vodafone Cash / wallets" },
-  { id: "instapay", label: "InstaPay", hint: "Bank transfer / QR" },
-  { id: "fawry", label: "Fawry", hint: "Cash reference code" },
-];
+const tabIds: MethodTab[] = ["card", "wallet", "instapay", "fawry"];
 
 function methodToTab(method: Payment["method"] | null | undefined): MethodTab {
   if (method === "card") return "card";
@@ -38,6 +35,9 @@ export function MockCheckoutScreen({
   listingId?: string;
 }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Ui.MockCheckout");
+  const tt = useTranslations("Ui.MockCheckout.tabs");
   const { user, ready } = useAuth();
   const [order, setOrder] = useState<Order | null>(null);
   const [payment, setPayment] = useState<Payment | null>(null);
@@ -62,7 +62,7 @@ export function MockCheckoutScreen({
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Could not load mock checkout.");
+        setError(err instanceof Error ? err.message : t("loadError"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -70,7 +70,7 @@ export function MockCheckoutScreen({
     return () => {
       active = false;
     };
-  }, [orderId, paymentId, ready, router, user]);
+  }, [orderId, paymentId, ready, router, user, t]);
 
   const reference = useMemo(() => {
     const base = `${orderId}${paymentId}`.padStart(10, "7").slice(-10);
@@ -93,14 +93,14 @@ export function MockCheckoutScreen({
         router.push(`/checkout/confirmation?order=${orderId}&payment=${paymentId}${listingId ? `&listing=${listingId}` : ""}`);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not simulate payment.");
+      setError(err instanceof Error ? err.message : t("simulateError"));
     } finally {
       setSubmitting(null);
     }
   }
 
   if (loading) {
-    return <LoadingScreen compact message="Opening secure checkout..." />;
+    return <LoadingScreen compact message={t("opening")} />;
   }
 
   if (error && !order) {
@@ -112,27 +112,27 @@ export function MockCheckoutScreen({
       <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Local mock provider</p>
-            <h2 className="mt-2 font-display text-3xl text-ink">Choose a payment flow</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">{t("localMockProvider")}</p>
+            <h2 className="mt-2 font-display text-3xl text-ink">{t("chooseFlow")}</h2>
           </div>
           <span className="rounded-xl border border-gold/40 bg-gold/10 px-3 py-1 text-xs font-bold text-ink">
-            No real charge
+            {t("noRealCharge")}
           </span>
         </div>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          {tabs.map((item) => (
+          {tabIds.map((id) => (
             <button
-              key={item.id}
+              key={id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => setTab(id)}
               className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${
-                tab === item.id
+                tab === id
                   ? "border-gold/70 bg-gold/20 text-ink"
                   : "border-border bg-cream/60 text-ink-soft hover:border-gold/50 hover:text-ink"
               }`}
             >
-              {item.label}
+              {tt(id)}
             </button>
           ))}
         </div>
@@ -140,18 +140,18 @@ export function MockCheckoutScreen({
         <div className="mt-6 rounded-2xl border border-border bg-white/60 p-5">
           {tab === "card" ? (
             <div className="space-y-4">
-              <p className="text-sm text-ink-soft">Mock Paymob card checkout. Use any fake values.</p>
+              <p className="text-sm text-ink-soft">{t("cardBody")}</p>
               <label className="block">
-                <span className="field-label">Card number</span>
+                <span className="field-label">{t("cardNumber")}</span>
                 <input className="input-market" defaultValue="5123 4567 8901 2346" readOnly />
               </label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">
-                  <span className="field-label">Expiry</span>
+                  <span className="field-label">{t("expiry")}</span>
                   <input className="input-market" defaultValue="12/29" readOnly />
                 </label>
                 <label className="block">
-                  <span className="field-label">CVC</span>
+                  <span className="field-label">{t("cvc")}</span>
                   <input className="input-market" defaultValue="123" readOnly />
                 </label>
               </div>
@@ -160,28 +160,28 @@ export function MockCheckoutScreen({
 
           {tab === "wallet" ? (
             <div className="space-y-4">
-              <p className="text-sm text-ink-soft">Mock mobile wallet flow (Vodafone Cash / Etisalat / Orange / WE Pay).</p>
+              <p className="text-sm text-ink-soft">{t("walletBody")}</p>
               <label className="block">
-                <span className="field-label">Wallet phone number</span>
+                <span className="field-label">{t("walletPhone")}</span>
                 <input className="input-market" defaultValue="+20 10 1234 5678" readOnly />
               </label>
               <p className="rounded-xl border border-border bg-cream/70 p-4 text-sm text-ink-soft">
-                In a real flow the provider would send a wallet prompt. Here you just simulate the result.
+                {t("walletNote")}
               </p>
             </div>
           ) : null}
 
           {tab === "instapay" ? (
             <div className="space-y-4">
-              <p className="text-sm text-ink-soft">Mock InstaPay transfer. Scan the QR in a real app, or simulate here.</p>
+              <p className="text-sm text-ink-soft">{t("instapayBody")}</p>
               <div className="grid gap-4 sm:grid-cols-[180px_1fr] sm:items-center">
                 <div className="grid aspect-square place-items-center rounded-2xl border border-border bg-[linear-gradient(45deg,#2f2a24_25%,transparent_25%,transparent_75%,#2f2a24_75%),linear-gradient(45deg,#2f2a24_25%,transparent_25%,transparent_75%,#2f2a24_75%)] bg-[length:24px_24px] bg-[position:0_0,12px_12px] p-4">
-                  <div className="rounded-xl bg-cream/95 px-3 py-2 text-center text-xs font-bold text-ink">Mock QR</div>
+                  <div className="rounded-xl bg-cream/95 px-3 py-2 text-center text-xs font-bold text-ink">{t("mockQr")}</div>
                 </div>
                 <div className="space-y-2 text-sm text-ink-soft">
-                  <p><span className="font-semibold text-ink">Pay to:</span> Ittifaq Market</p>
-                  <p><span className="font-semibold text-ink">Reference:</span> ITQ-{orderId}</p>
-                  <p><span className="font-semibold text-ink">Amount:</span> EGP {Number(order?.price ?? 0).toLocaleString()}</p>
+                  <p><span className="font-semibold text-ink">{t("payTo")}</span> Ittifaq Market</p>
+                  <p><span className="font-semibold text-ink">{t("reference")}</span> ITQ-{orderId}</p>
+                  <p><span className="font-semibold text-ink">{t("amount")}</span> {formatPrice(Number(order?.price ?? 0), locale)}</p>
                 </div>
               </div>
             </div>
@@ -189,11 +189,11 @@ export function MockCheckoutScreen({
 
           {tab === "fawry" ? (
             <div className="space-y-4">
-              <p className="text-sm text-ink-soft">Mock Fawry cash reference. A real customer would pay this at an outlet.</p>
+              <p className="text-sm text-ink-soft">{t("fawryBody")}</p>
               <div className="rounded-2xl border border-gold/40 bg-gold/10 p-5 text-center">
-                <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">Fawry reference</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">{t("fawryReference")}</p>
                 <p className="mt-2 font-display text-4xl tracking-[0.08em] text-ink">{reference}</p>
-                <p className="mt-2 text-xs text-ink-soft">Expires in 24 hours (mock)</p>
+                <p className="mt-2 text-xs text-ink-soft">{t("expiresMock")}</p>
               </div>
             </div>
           ) : null}
@@ -208,7 +208,7 @@ export function MockCheckoutScreen({
             onClick={() => simulate("success")}
             type="button"
           >
-            {submitting === "success" ? "Simulating success…" : "Simulate success"}
+            {submitting === "success" ? t("simulatingSuccess") : t("simulateSuccess")}
           </button>
           <button
             className="btn-secondary disabled:cursor-not-allowed disabled:opacity-60"
@@ -216,26 +216,26 @@ export function MockCheckoutScreen({
             onClick={() => simulate("failure")}
             type="button"
           >
-            {submitting === "failure" ? "Simulating failure…" : "Simulate failure"}
+            {submitting === "failure" ? t("simulatingFailure") : t("simulateFailure")}
           </button>
         </div>
       </section>
 
       <aside className="space-y-4">
         <div className="rounded-2xl border border-border bg-cream/85 p-6 shadow-soft">
-          <h3 className="font-display text-2xl text-ink">Order state</h3>
+          <h3 className="font-display text-2xl text-ink">{t("orderState")}</h3>
           <dl className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Order</dt><dd className="font-semibold text-ink">#{orderId}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Payment</dt><dd className="font-semibold text-ink">#{paymentId}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Order status</dt><dd className="font-semibold capitalize text-ink">{statusLabel(order?.status ?? "unknown")}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Payment status</dt><dd className="font-semibold capitalize text-ink">{statusLabel(payment?.status ?? "unknown")}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">Provider</dt><dd className="font-semibold text-ink">{payment?.provider ?? "mock"}</dd></div>
-            <div className="flex justify-between gap-4 border-t border-border pt-3"><dt className="text-ink-soft">Amount</dt><dd className="font-display text-2xl text-brand">EGP {Number(payment?.price ?? order?.price ?? 0).toLocaleString()}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("order")}</dt><dd className="font-semibold text-ink">#{orderId}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("payment")}</dt><dd className="font-semibold text-ink">#{paymentId}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("orderStatus")}</dt><dd className="font-semibold capitalize text-ink">{statusLabel(order?.status ?? "unknown")}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("paymentStatus")}</dt><dd className="font-semibold capitalize text-ink">{statusLabel(payment?.status ?? "unknown")}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("provider")}</dt><dd className="font-semibold text-ink">{payment?.provider ?? "mock"}</dd></div>
+            <div className="flex justify-between gap-4 border-t border-border pt-3"><dt className="text-ink-soft">{t("amountLabel")}</dt><dd className="font-display text-2xl text-brand">{formatPrice(Number(payment?.price ?? order?.price ?? 0), locale)}</dd></div>
           </dl>
         </div>
         <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5 text-sm leading-6 text-ink-soft">
-          <p className="font-bold text-ink">What this tests</p>
-          <p className="mt-2">Success posts a mock webhook, marks payment captured, marks the order paid, and redirects to confirmation. Failure marks the payment failed and keeps the order pending.</p>
+          <p className="font-bold text-ink">{t("whatTests")}</p>
+          <p className="mt-2">{t("whatTestsBody")}</p>
         </div>
       </aside>
     </div>

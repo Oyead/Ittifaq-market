@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {Link, useRouter} from "@/i18n/navigation";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { ArrowRight } from "@/components/icons";
@@ -18,19 +18,39 @@ const CONDITION_OPTIONS = [
   { label: "Good", value: "Good", api: "used" as const },
   { label: "For parts", value: "For parts", api: "used" as const },
   { label: "Brand new", value: "Brand new", api: "new" as const },
-];
+] as const;
 
 const DELIVERY_OPTIONS = [
   "Pickup only",
   "Pickup or local delivery",
   "Courier across Egypt",
-];
+] as const;
 
 const OFFER_OPTIONS = [
   { label: "No, fixed price", value: "No, fixed price", negotiable: false },
   { label: "Yes, quietly", value: "Yes, quietly", negotiable: true },
   { label: "Yes, actively", value: "Yes, actively", negotiable: true },
-];
+] as const;
+
+const conditionKeys: Record<string, string> = {
+  "Like new": "likeNew",
+  Excellent: "excellent",
+  Good: "good",
+  "For parts": "forParts",
+  "Brand new": "brandNew",
+};
+
+const deliveryKeys: Record<string, string> = {
+  "Pickup only": "pickupOnly",
+  "Pickup or local delivery": "pickupOrLocal",
+  "Courier across Egypt": "courier",
+};
+
+const offerKeys: Record<string, string> = {
+  "No, fixed price": "fixed",
+  "Yes, quietly": "quietly",
+  "Yes, actively": "actively",
+};
 
 function slugify(value: string): string {
   return value
@@ -53,6 +73,9 @@ export function SellForm({
   defaultCategory?: string;
 }) {
   const router = useRouter();
+  const t = useTranslations("Ui.SellForm");
+  const tHeader = useTranslations("Ui.Header");
+  const tSeller = useTranslations("Ui.Seller");
   const { user, ready } = useAuth();
 
   const [title, setTitle] = useState(defaultTitle);
@@ -76,6 +99,18 @@ export function SellForm({
     () => categories.map((c) => ({ label: c.name, value: c.slug })),
     [categories],
   );
+  const conditionOptions = CONDITION_OPTIONS.map((option) => ({
+    label: t(conditionKeys[option.value]),
+    value: option.value,
+  }));
+  const deliveryOptions = DELIVERY_OPTIONS.map((value) => ({
+    label: t(deliveryKeys[value]),
+    value,
+  }));
+  const offerOptions = OFFER_OPTIONS.map((option) => ({
+    label: t(offerKeys[option.value]),
+    value: option.value,
+  }));
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -87,26 +122,26 @@ export function SellForm({
       return;
     }
     if (!title.trim()) {
-      setError("Please add a listing title.");
+      setError(t("titleRequired"));
       return;
     }
     const priceValue = Number(price);
     if (!Number.isFinite(priceValue) || priceValue < 0 || price === "") {
-      setError("Please enter a valid price.");
+      setError(t("priceInvalid"));
       return;
     }
     if (photos.length === 0) {
-      setError("Please add at least one photo of your item.");
+      setError(t("photoRequired"));
       return;
     }
     if (!agreed) {
-      setError("Please confirm the seller standards before publishing.");
+      setError(t("standardsRequired"));
       return;
     }
 
     const selectedCategory = categories.find((c) => c.slug === categorySlug) ?? categories[0];
     if (!selectedCategory?.id) {
-      setError("Categories are not available right now. Please try again.");
+      setError(t("categoriesUnavailable"));
       return;
     }
 
@@ -133,7 +168,7 @@ export function SellForm({
       });
       const destination = created.slug || slug;
       if (created.status && created.status !== "active") {
-        setError("Your listing was saved, but it needs review before it can go live.");
+        setError(t("needsReview"));
         return;
       }
       setTitle("");
@@ -149,7 +184,7 @@ export function SellForm({
       router.push(`/listing/${encodeURIComponent(destination)}`);
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Could not publish your listing.";
+      const message = err instanceof Error ? err.message : t("publishError");
       setError(message);
     } finally {
       setSubmitting(false);
@@ -161,31 +196,32 @@ export function SellForm({
       <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
         <form className="space-y-5" onSubmit={onSubmit}>
           <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
-            <h2 className="font-display text-3xl text-ink">Show it in daylight</h2>
+            <h2 className="font-display text-3xl text-ink">{t("photoHeading")}</h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
-              Four clear photos are enough: the whole piece, a close-up, any marks, and what is included.
+              {t("photoBody")}
             </p>
             <SellPhotoPicker onChange={setPhotos} photos={photos} />
             <p className="mt-3 text-xs text-ink-soft/80">
-              Add at least one clear photo — buyers see these on your listing.
+              {t("photoHint")}
             </p>
           </section>
 
           <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
-            <h2 className="font-display text-3xl text-ink">Tell the truth, warmly</h2>
+            <h2 className="font-display text-3xl text-ink">{t("listingBasics")}</h2>
+            <p className="mt-2 text-sm leading-6 text-ink-soft">{t("listingBasicsBody")}</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="block sm:col-span-2">
-                <span className="field-label">Listing title</span>
+                <span className="field-label">{t("titleLabel")}</span>
                 <input
                   className="input-market"
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Hand-cut brass lantern"
+                  placeholder={t("titlePlaceholder")}
                   required
                   value={title}
                 />
               </label>
               <div className="block">
-                <span className="field-label">Category</span>
+                <span className="field-label">{t("category")}</span>
                 <MarketSelect
                   defaultValue={categorySlug}
                   name="category"
@@ -194,54 +230,54 @@ export function SellForm({
                 />
               </div>
               <div className="block">
-                <span className="field-label">Condition</span>
+                <span className="field-label">{t("condition")}</span>
                 <MarketSelect
                   defaultValue={condition}
                   name="condition"
                   onValueChange={setCondition}
-                  options={CONDITION_OPTIONS.map((c) => c.value)}
+                  options={conditionOptions}
                 />
               </div>
               <label className="block sm:col-span-2">
-                <span className="field-label">Description</span>
+                <span className="field-label">{t("descriptionLabel")}</span>
                 <textarea
                   className="input-market min-h-32 resize-y"
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="What is it, how does it feel, and what should a buyer know?"
+                  placeholder={t("descriptionPlaceholderDetailed")}
                   value={description}
                 />
               </label>
               <label className="block">
-                <span className="field-label">Location</span>
+                <span className="field-label">{t("location")}</span>
                 <input
                   className="input-market"
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Area, city"
+                  placeholder={t("locationPlaceholder")}
                   value={location}
                 />
               </label>
               <div className="block">
-                <span className="field-label">Delivery</span>
+                <span className="field-label">{t("delivery")}</span>
                 <MarketSelect
                   defaultValue={delivery}
                   name="delivery"
                   onValueChange={setDelivery}
-                  options={DELIVERY_OPTIONS}
+                  options={deliveryOptions}
                 />
               </div>
             </div>
           </section>
 
           <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
-            <h2 className="font-display text-3xl text-ink">Set a fair price</h2>
+            <h2 className="font-display text-3xl text-ink">{t("priceHeading")}</h2>
             <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_1fr]">
               <label className="block">
-                <span className="field-label">Price (EGP)</span>
+                <span className="field-label">{t("priceLabel")}</span>
                 <input
                   className="input-market"
                   min="0"
                   onChange={(e) => setPrice(e.target.value)}
-                  placeholder="240"
+                  placeholder={t("pricePlaceholder")}
                   required
                   step="1"
                   type="number"
@@ -249,29 +285,24 @@ export function SellForm({
                 />
               </label>
               <div className="block">
-                <span className="field-label">Open to offers?</span>
+                <span className="field-label">{t("offersLabel")}</span>
                 <MarketSelect
                   defaultValue={offers}
                   name="offers"
                   onValueChange={setOffers}
-                  options={OFFER_OPTIONS.map((o) => o.value)}
+                  options={offerOptions}
                 />
               </div>
             </div>
             <div className="mt-4 rounded-2xl border border-gold/25 bg-gold/10 p-4 text-sm leading-6 text-ink-soft">
-              <p className="font-bold text-ink">A small pricing note</p>
-              <p className="mt-1">
-                Look at three similar finds, then price for the story and condition — not just the category. Buyers trust a
-                seller who explains the number.
-              </p>
+              <p className="font-bold text-ink">{t("pricingNoteTitle")}</p>
+              <p className="mt-1">{t("pricingNoteBody")}</p>
             </div>
           </section>
 
           <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
-            <h2 className="font-display text-3xl text-ink">Open the stall</h2>
-            <p className="mt-2 text-sm leading-6 text-ink-soft">
-              Your phone number must be verified before the listing goes live. You can pause the listing at any time.
-            </p>
+            <h2 className="font-display text-3xl text-ink">{t("publishHeading")}</h2>
+            <p className="mt-2 text-sm leading-6 text-ink-soft">{t("publishBody")}</p>
             <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-ink-soft">
               <input
                 checked={agreed}
@@ -279,7 +310,7 @@ export function SellForm({
                 onChange={(e) => setAgreed(e.target.checked)}
                 type="checkbox"
               />
-              <span>I have described the item honestly and agree to the seller standards.</span>
+              <span>{t("standardsText")}</span>
             </label>
 
             {error ? (
@@ -291,9 +322,9 @@ export function SellForm({
             {!ready ? null : !user ? (
               <p className="mt-4 text-sm text-ink-soft">
                 <Link className="font-bold text-brand underline decoration-brand/30" href="/login?next=/sell">
-                  Sign in
+                  {t("signIn")}
                 </Link>{" "}
-                to publish your listing.
+                {t("signInSuffix")}
               </p>
             ) : null}
 
@@ -302,28 +333,30 @@ export function SellForm({
               disabled={submitting}
               type="submit"
             >
-              {submitting ? "Publishing..." : "Publish my listing"}
+              {submitting ? t("publishing") : t("publishMine")}
             </button>
           </section>
         </form>
 
         <aside className="space-y-4">
           <div className="rounded-2xl border border-gold/35 bg-brand p-6 text-parchment shadow-card">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Why sell here</p>
-            <h2 className="mt-2 font-display text-3xl leading-tight text-cream">A stall with a reputation.</h2>
-            <p className="mt-3 text-sm leading-7 text-cream/75">
-              Buyers come for the story. Phone verification, clear payment records, and saved conversations help your stall
-              earn trust.
-            </p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">{t("whySellHere")}</p>
+            <h2 className="mt-2 font-display text-3xl leading-tight text-cream">{t("whySellBody")}</h2>
+            <p className="mt-3 text-sm leading-7 text-cream/75">{t("sellGuide")}</p>
             <div className="mt-5">
-              <TrustStrip items={["Verified buyers", "Secure payouts", "Saved chats"]} tone="dark" />
+              <TrustStrip items={[t("trustVerifiedBuyers"), t("trustPayouts"), t("trustChats")]} tone="dark" />
             </div>
           </div>
 
           <div className="rounded-2xl border border-border bg-cream/80 p-6">
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">Photo checklist</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">{t("photoChecklist")}</p>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-ink-soft">
-              {["The whole item", "A close-up of texture", "Every mark or flaw", "What comes with it"].map((item) => (
+              {[
+                t("checklistWhole"),
+                t("checklistTexture"),
+                t("checklistFlaws"),
+                t("checklistIncluded"),
+              ].map((item) => (
                 <li className="flex gap-2" key={item}>
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-xl bg-gold" />
                   {item}
@@ -331,13 +364,13 @@ export function SellForm({
               ))}
             </ul>
             <Link className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-brand" href="/help">
-              Read the full guide <ArrowRight />
+              {t("readFullGuide")} <ArrowRight />
             </Link>
           </div>
 
           <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5 text-sm leading-6 text-ink-soft">
-            <p className="font-bold text-ink">Need a hand?</p>
-            <p className="mt-1">Message the community team from Help. We usually reply the same day.</p>
+            <p className="font-bold text-ink">{t("needHand")}</p>
+            <p className="mt-1">{t("needHandBody")}</p>
           </div>
         </aside>
       </div>

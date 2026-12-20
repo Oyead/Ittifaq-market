@@ -1,12 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import {useTranslations} from "next-intl";
+import {useRouter} from "@/i18n/navigation";
 
 import { useAuth } from "./auth-provider";
 
 export function SignOutButton({ className = "" }: { className?: string }) {
   const router = useRouter();
   const { signOut } = useAuth();
+  const t = useTranslations("Ui.Auth.SignOut");
 
   return (
     <button
@@ -17,7 +19,7 @@ export function SignOutButton({ className = "" }: { className?: string }) {
       }}
       type="button"
     >
-      Sign out
+      {t("signOut")}
     </button>
   );
 }

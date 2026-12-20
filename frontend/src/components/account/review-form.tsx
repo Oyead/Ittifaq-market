@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { Star } from "@/components/icons";
 import { createReview, type ApiReview } from "@/lib/reviews";
@@ -21,6 +22,8 @@ export function ReviewForm({
   const [body, setBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const t = useTranslations("Ui.Reviews");
+  const tUiCommon = useTranslations("Ui.Common");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +36,7 @@ export function ReviewForm({
       setRating(5);
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save your review.");
+      setError(err instanceof Error ? err.message : t("saveError"));
     } finally {
       setSubmitting(false);
     }
@@ -46,7 +49,7 @@ export function ReviewForm({
         onClick={() => setOpen(true)}
         type="button"
       >
-        Write a review
+        {t("writeReview")}
       </button>
     );
   }
@@ -58,12 +61,12 @@ export function ReviewForm({
     >
       <p className="text-sm font-semibold text-ink">{orderLabel}</p>
       <div className="mt-3 flex items-center gap-1.5">
-        <span className="mr-1 text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">
-          Rating
+        <span className="me-1 text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">
+          {t("rating")}
         </span>
         {RATINGS.map((value) => (
           <button
-            aria-label={`${value} star${value === 1 ? "" : "s"}`}
+            aria-label={t("starAria", { count: value })}
             aria-pressed={value === rating}
             className={`rounded-xl p-1 transition ${
               value <= rating
@@ -80,14 +83,14 @@ export function ReviewForm({
       </div>
       <label className="mt-3 block">
         <span className="text-xs font-bold uppercase tracking-[0.14em] text-ink-soft">
-          Your review
+          {t("yourReview")}
         </span>
         <textarea
           className="mt-1.5 w-full rounded-xl border border-border bg-cream px-3 py-2 text-sm text-ink outline-none transition focus:border-gold/70"
           maxLength={2000}
           minLength={4}
           onChange={(event) => setBody(event.target.value)}
-          placeholder="How did the item and the delivery meet your expectations?"
+          placeholder={t("reviewPlaceholderDetailed")}
           required
           rows={3}
           value={body}
@@ -100,14 +103,14 @@ export function ReviewForm({
           disabled={submitting}
           type="submit"
         >
-          {submitting ? "Saving..." : "Post review"}
+          {submitting ? tUiCommon("saving") : t("postReview")}
         </button>
         <button
           className="btn-ghost min-h-0 px-4 py-2 text-sm"
           onClick={() => setOpen(false)}
           type="button"
         >
-          Cancel
+          {tUiCommon("cancel")}
         </button>
       </div>
     </form>

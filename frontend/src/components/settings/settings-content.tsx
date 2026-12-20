@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {Link, useRouter} from "@/i18n/navigation";
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { ArrowRight } from "@/components/icons";
@@ -65,7 +65,7 @@ function ToggleRow({
           type="checkbox"
         />
         <span className="h-7 w-12 rounded-md bg-sandstone/40 transition peer-checked:bg-teal peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-teal" />
-        <span className="absolute left-1 h-5 w-5 rounded-sm bg-cream shadow-sm transition peer-checked:translate-x-5" />
+        <span className="absolute start-1 h-5 w-5 rounded-sm bg-cream shadow-sm transition peer-checked:translate-x-5 rtl:peer-checked:-translate-x-5" />
       </span>
     </label>
   );
@@ -73,6 +73,10 @@ function ToggleRow({
 
 export function SettingsContent() {
   const router = useRouter();
+  const t = useTranslations("Ui.Settings");
+  const tCommon = useTranslations("Common");
+  const tAccount = useTranslations("Ui.Account");
+  const tUiCommon = useTranslations("Ui.Common");
   const { user, ready, signOut } = useAuth();
   const [prefs, setPrefs] = useState<NotificationPrefs>(() => loadPrefs());
   const [saved, setSaved] = useState(false);
@@ -91,7 +95,7 @@ export function SettingsContent() {
     window.setTimeout(() => setSaved(false), 1200);
   }
 
-  if (!ready || !user) return <LoadingScreen message="Opening settings..." />;
+  if (!ready || !user) return <LoadingScreen message={t("opening")} />;
 
   const phoneVerified = Boolean(user.phone_verified_at);
   const emailVerified = Boolean(user.email_verified_at);
@@ -99,11 +103,11 @@ export function SettingsContent() {
   return (
     <MarketShell>
       <PageIntro
-        description="Manage your account details and how Ittifaq keeps you in the loop."
-        eyebrow="Your account"
-        title="Settings."
+        description={t("pageDescription")}
+        eyebrow={tAccount("eyebrow")}
+        title={t("title")}
       >
-        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Settings" }]} />
+        <Breadcrumbs items={[{ label: tCommon("home"), href: "/" }, { label: tCommon("settings") }]} />
       </PageIntro>
 
       <div className="mx-auto max-w-4xl px-4 pb-16 sm:px-6 lg:px-10">
@@ -112,7 +116,7 @@ export function SettingsContent() {
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
-                  Profile
+                  {t("profile")}
                 </p>
                 <h2 className="mt-2 font-display text-3xl text-ink">{user.user_name}</h2>
                 <p className="mt-2 text-sm leading-6 text-ink-soft">
@@ -120,20 +124,20 @@ export function SettingsContent() {
                 </p>
               </div>
               <Link className="btn-ghost border border-border !px-4 !py-2 text-sm" href="/account">
-                View account <ArrowRight />
+                  {t("viewAccountShort")} <ArrowRight />
               </Link>
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">
               <Badge tone={phoneVerified ? "teal" : "clay"}>
-                {phoneVerified ? "Phone verified" : "Phone not verified"}
+                {phoneVerified ? tUiCommon("phoneVerified") : t("phoneNotVerified")}
               </Badge>
               {user.user_email ? (
                 <Badge tone={emailVerified ? "teal" : "clay"}>
-                  {emailVerified ? "Email verified" : "Email on file"}
+                  {emailVerified ? tUiCommon("emailVerified") : tUiCommon("emailOnFile")}
                 </Badge>
               ) : (
-                <Badge tone="clay">No email on file</Badge>
+                <Badge tone="clay">{t("noEmailOnFile")}</Badge>
               )}
             </div>
           </section>
@@ -142,33 +146,33 @@ export function SettingsContent() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
-                  Notifications
+                  {t("notifications")}
                 </p>
-                <h2 className="mt-2 font-display text-3xl text-ink">What you hear about.</h2>
+                <h2 className="mt-2 font-display text-3xl text-ink">{t("notificationHeadingDetailed")}</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
-                  Choose which alerts you want to see. These preferences are saved on this device.
+                  {t("notificationBodyDetailed")}
                 </p>
               </div>
-              {saved ? <span className="text-sm font-semibold text-teal">Saved</span> : null}
+              {saved ? <span className="text-sm font-semibold text-teal">{t("saved")}</span> : null}
             </div>
 
             <div className="mt-5 grid gap-3">
               <ToggleRow
                 checked={prefs.orderUpdates}
-                description="Updates when an order is placed, confirmed, or changes status."
-                label="Order updates"
+                description={t("orderUpdatesBodyDetailed")}
+                label={t("orderUpdates")}
                 onChange={(value) => updatePref("orderUpdates", value)}
               />
               <ToggleRow
                 checked={prefs.messages}
-                description="Alerts when a buyer or seller sends you a new message."
-                label="Messages"
+                description={t("messagesBodyDetailed")}
+                label={t("messages")}
                 onChange={(value) => updatePref("messages", value)}
               />
               <ToggleRow
                 checked={prefs.savedFinds}
-                description="Price drops and reminders for listings you saved."
-                label="Saved finds"
+                description={t("savedFindsBodyDetailed")}
+                label={t("savedFinds")}
                 onChange={(value) => updatePref("savedFinds", value)}
               />
             </div>
@@ -176,11 +180,11 @@ export function SettingsContent() {
 
           <section className="rounded-2xl border border-border bg-cream/85 p-6 shadow-soft sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
-              Session
+              {t("session")}
             </p>
-            <h2 className="mt-2 font-display text-3xl text-ink">Signed in on this device.</h2>
+            <h2 className="mt-2 font-display text-3xl text-ink">{t("sessionHeadingDetailed")}</h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">
-              Sign out if you are using a shared device.
+              {t("sessionBodyDetailed")}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <button
@@ -191,15 +195,15 @@ export function SettingsContent() {
                 }}
                 type="button"
               >
-                Sign out
+                {t("signOut")}
               </button>
               <Link className="btn-ghost border border-border !px-4 !py-2 text-sm" href="/help">
-                Get help
+                {t("getHelp")}
               </Link>
             </div>
           </section>
 
-          <TrustStrip items={["Your data stays private", "Secure sign-in", "You control alerts"]} />
+          <TrustStrip items={[t("trustPrivacy"), t("trustSignIn"), t("trustAlerts")]} />
         </div>
       </div>
     </MarketShell>

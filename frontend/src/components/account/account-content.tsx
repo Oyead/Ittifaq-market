@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {Link, useRouter} from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -20,31 +20,25 @@ import {
 } from "@/components/ui";
 import type { Listing, MarketTone } from "@/lib/marketplace";
 import { getMyListings, type MyListing } from "@/lib/my-listings";
+import { formatDate, formatPrice } from "@/lib/format";
 import { getMyOrders, type ApiOrder } from "@/lib/orders";
 
 function titleCase(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function formatOrderPrice(value: string): string {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-EG", {
-    maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  })}`;
-}
-
-function formatOrderDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Recently";
-  return new Intl.DateTimeFormat("en-EG", {
-    day: "numeric",
-    month: "short",
-  }).format(date);
-}
-
 export function AccountContent({ listings }: { listings: Listing[] }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Common");
+  const tAccount = useTranslations("Ui.Account");
+  const tUiCommon = useTranslations("Ui.Common");
+  const formatOrderPrice = (value: string) => formatPrice(value, locale);
+  const formatOrderDate = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return t("recently");
+    return formatDate(date, locale, { day: "numeric", month: "short" });
+  };
   const { user, ready } = useAuth();
   const [recentOrders, setRecentOrders] = useState<ApiOrder[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
@@ -93,7 +87,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
     };
   }, [ready, user]);
 
-  if (!ready || !user) return <LoadingScreen message="Opening your account..." />;
+  if (!ready || !user) return <LoadingScreen message={tAccount("opening")} />;
 
   const userListings = listings.filter(
     (listing) => listing.sellerUserId === user.user_id,
@@ -116,30 +110,30 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
     trusted: "gold",
   };
   const accountLabel = user.seller_tier
-    ? `${titleCase(user.seller_tier)} seller`
+    ? tAccount("accountSellerTier", { tier: user.seller_tier })
     : user.roles.length > 0
-      ? `${titleCase(user.roles[0])} account`
-      : "Marketplace member";
+      ? tAccount("accountRole", { role: user.roles[0] })
+      : tAccount("roleMember");
   const accountTone: MarketTone = user.seller_tier
     ? (tierTones[user.seller_tier] ?? "gold")
     : "teal";
   const trustItems = [
-    phoneVerified ? "Phone verified" : "Phone pending",
+    phoneVerified ? tUiCommon("phoneVerified") : tUiCommon("phonePending"),
     user.user_email
       ? user.email_verified_at
-        ? "Email verified"
-        : "Email on file"
-      : "Email missing",
+        ? tUiCommon("emailVerified")
+        : tUiCommon("emailOnFile")
+      : tUiCommon("emailMissing"),
   ];
 
   return (
     <>
       <PageIntro
-        description="Your stall, your deals, and the quiet details that keep them moving."
-        eyebrow="Your account"
-        title={`Welcome back, ${firstName}.`}
+        description={tAccount("description")}
+        eyebrow={tAccount("eyebrow")}
+        title={tAccount("welcome", { name: firstName })}
       >
-        <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Account" }]} />
+        <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("account") }]} />
       </PageIntro>
 
       <div className="page-measure pb-16">
@@ -173,7 +167,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                       />
                     ) : (
                       <p className="text-sm text-ink-soft">
-                        New account · no reviews yet
+                        {tAccount("newNoReviews")}
                       </p>
                     )}
                   </div>
@@ -183,22 +177,22 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                 className="btn-ghost shrink-0 self-start border border-border !px-4 !py-2 text-sm"
                 href="/account/reviews"
               >
-                View reviews <ArrowRight />
+                  {tAccount("viewReviews")} <ArrowRight />
               </Link>
             </div>
 
             <div className="border-t border-border px-6 pb-6 pt-5 sm:px-8">
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
-                At a glance
+                {tAccount("atAGlance")}
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <Stat label="listings" value={String(myListings.length || userListings.length)} />
+                <Stat label={tAccount("statListings")} value={String(myListings.length || userListings.length)} />
                 <Stat
-                  label="rating"
+                  label={tAccount("statRating")}
                   value={ratingCount > 0 ? ratingValue.toFixed(1) : "—"}
                 />
-                <Stat label="reviews" value={String(ratingCount)} />
-                <Stat label="member since" value={memberYear} />
+                <Stat label={tAccount("statReviews")} value={String(ratingCount)} />
+                <Stat label={tAccount("statMemberSince")} value={memberYear} />
               </div>
             </div>
 
@@ -209,26 +203,24 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
 
           <div className="relative overflow-hidden rounded-2xl border border-gold/35 bg-brand p-6 text-parchment shadow-card sm:p-8">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
-              Next on your shelf
+              {tAccount("nextShelf")}
             </p>
             <h2 className="mt-2 font-display text-3xl leading-tight text-cream">
               {(myListings.length || userListings.length) > 0
-                ? "Your stall is open."
-                : "Your shelf is waiting."}
+                ? tAccount("stallOpen")
+                : tAccount("shelfWaiting")}
             </h2>
             <p className="mt-3 text-sm leading-7 text-cream/75">
               {(myListings.length || userListings.length) > 0
-                ? `You have ${myListings.length || userListings.length} find${
-                    (myListings.length || userListings.length) === 1 ? "" : "s"
-                  } on the market. Keep an eye on messages and saved prices.`
-                : "List your first find and give it a story. Buyers can browse before they verify, so your stall can go live today."}
+                ? tAccount("findsOnMarketPlural", { count: myListings.length || userListings.length })
+                : tAccount("firstFind")}
             </p>
           </div>
         </div>
 
         <div className="mt-12 grid gap-8 lg:grid-cols-2">
           <section className="flex flex-col">
-            <h2 className="font-display text-3xl text-ink">Recent orders</h2>
+            <h2 className="font-display text-3xl text-ink">{tAccount("recentOrders")}</h2>
             <div className="mt-4 flex flex-1 flex-col gap-3">
               {ordersLoading ? (
                 <div className="h-24 animate-pulse rounded-2xl bg-brand/10" />
@@ -249,7 +241,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                       />
                       <div className="min-w-0 flex-1">
                         <h3 className="line-clamp-2 font-display text-lg leading-tight text-ink sm:text-xl">
-                          {listing?.title ?? `Order ${order.order_id}`}
+                          {listing?.title ?? tAccount("orderFallback", { id: order.order_id })}
                         </h3>
                         <p className="mt-0.5 text-xs text-ink-soft">
                           #{order.order_id} · {titleCase(order.status)} ·{" "}
@@ -261,17 +253,17 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                   );
                 })
               ) : (
-                <EmptyState
-                  body="When you buy or sell something, the order and its progress will appear here."
-                  className="flex flex-1 flex-col justify-center rounded-2xl"
-                  title="No orders yet."
-                />
+                  <EmptyState
+                    body={tAccount("noOrdersBody")}
+                    className="flex flex-1 flex-col justify-center rounded-2xl"
+                    title={tAccount("noOrdersTitle")}
+                  />
               )}
             </div>
           </section>
 
           <section className="flex flex-col">
-            <h2 className="font-display text-3xl text-ink">Your listings</h2>
+            <h2 className="font-display text-3xl text-ink">{tAccount("yourListings")}</h2>
             {listingsLoading ? (
               <div className="mt-4 h-24 animate-pulse rounded-2xl bg-brand/10" />
             ) : myListings.length > 0 ? (
@@ -298,7 +290,7 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
                         ) : null}
                       </div>
                       <p className="mt-0.5 text-xs text-ink-soft">
-                        {listing.views} views · {listing.saved} saves
+                        {listing.views} {tAccount("views")} · {listing.saved} {tAccount("saves")}
                       </p>
                     </div>
                     <PriceTag>{formatOrderPrice(listing.price)}</PriceTag>
@@ -307,11 +299,11 @@ export function AccountContent({ listings }: { listings: Listing[] }) {
               </div>
             ) : (
               <div className="mt-4 flex flex-1 flex-col">
-                <EmptyState
-                  body="Your stall is ready when you are. Add a photo, tell the story, and set your price."
-                  className="flex flex-1 flex-col justify-center rounded-2xl"
-                  title="No listings yet."
-                />
+                  <EmptyState
+                    body={tAccount("noListingsBody")}
+                    className="flex flex-1 flex-col justify-center rounded-2xl"
+                    title={tAccount("noListingsTitle")}
+                  />
               </div>
             )}
           </section>

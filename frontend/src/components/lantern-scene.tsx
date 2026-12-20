@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import "./lantern-scene.css";
 import { initLanterns } from "./lantern-interaction";
 
 export default function LanternScene({ framed = true }: { framed?: boolean }) {
+  const t = useTranslations("Ui.Common");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -15,7 +17,7 @@ export default function LanternScene({ framed = true }: { framed?: boolean }) {
 
   return (
     <div className="ls-wrap" ref={ref} data-framed={framed}>
-      <svg className="ls-svg" viewBox="0 0 400 520" role="img" aria-label="Brass lanterns swaying under a crescent moon above a Cairo skyline at dusk">
+      <svg className="ls-svg" viewBox="0 0 400 520" role="img" aria-label={t("lanternSceneAlt")}>
       <defs>
       <linearGradient id="ls-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7A1F2B"/><stop offset="1" stopColor="#3F0E17"/></linearGradient>
       <radialGradient id="ls-orb"><stop offset="0" stopColor="#F3C96A" stopOpacity=".7"/><stop offset=".6" stopColor="#E6B34A" stopOpacity=".16"/><stop offset="1" stopColor="#E6B34A" stopOpacity="0"/></radialGradient>

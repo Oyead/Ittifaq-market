@@ -1,32 +1,36 @@
-import Link from "next/link";
+import {Link} from "@/i18n/navigation";
+import {useTranslations} from "next-intl";
 
 import { FooterAccountLinks } from "./footer-account-links";
 
+
 const columns = [
   {
-    title: "Marketplace",
+    key: "marketplace",
     links: [
-      { label: "Browse the market", href: "/browse" },
-      { label: "Saved finds", href: "/favorites" },
-      { label: "Sell an item", href: "/sell" },
-      { label: "About Ittifaq", href: "/about" },
+      { labelKey: "browseMarket", href: "/browse" },
+      { labelKey: "savedFinds", href: "/favorites" },
+      { labelKey: "sellAnItem", href: "/sell" },
+      { labelKey: "aboutIttifaq", href: "/about" },
     ],
   },
   {
-    title: "Account",
+    key: "account",
     links: null,
   },
   {
-    title: "Trust",
+    key: "trust",
     links: [
-      { label: "Trust & safety", href: "/trust-safety" },
-      { label: "Help centre", href: "/help" },
-      { label: "Contact support", href: "/messages" },
+      { labelKey: "trustSafety", href: "/trust-safety" },
+      { labelKey: "helpCentre", href: "/help" },
+      { labelKey: "contactSupport", href: "/messages" },
     ],
   },
-];
+] as const;
 
 export function SiteFooter() {
+  const t = useTranslations("Common");
+  const tf = useTranslations("Footer");
   return (
     <footer className="border-t border-line bg-white text-ink-soft">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-[1.2fr_2fr] lg:px-10">
@@ -41,12 +45,11 @@ export function SiteFooter() {
               width={36}
             />
             <span className="font-display text-2xl font-semibold tracking-tight">
-              Ittifaq
+              {t("brand")}
             </span>
           </Link>
           <p className="mt-5 max-w-sm text-sm leading-7 text-ink-soft">
-            A market built on trust. Thoughtful finds, verified people, and a calm
-            place to buy and sell across Egypt.
+            {tf("tagline")}
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             {["Paymob", "InstaPay", "Mobile wallets", "Fawry"].map((provider) => (
@@ -62,19 +65,19 @@ export function SiteFooter() {
 
         <div className="grid gap-8 sm:grid-cols-3">
           {columns.map((column) => (
-            <div key={column.title}>
+            <div key={column.key}>
               <h2 className="font-display text-lg font-semibold text-charcoal">
-                {column.title}
+                {tf(column.key)}
               </h2>
               {column.links ? (
                 <ul className="mt-4 space-y-3 text-sm">
                   {column.links.map((link) => (
-                    <li key={link.label}>
+                    <li key={link.labelKey}>
                       <Link
                         className="text-ink-soft transition hover:text-charcoal"
                         href={link.href}
                       >
-                        {link.label}
+                        {t(link.labelKey)}
                       </Link>
                     </li>
                   ))}
@@ -88,8 +91,8 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-line px-6 pb-28 pt-6 text-xs text-ink-soft md:pb-6 lg:px-10">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Ittifaq. All rights reserved.</p>
-          <p>Made for the modern market in Egypt.</p>
+          <p>{tf("copyright")}</p>
+          <p>{tf("madeFor")}</p>
         </div>
       </div>
     </footer>

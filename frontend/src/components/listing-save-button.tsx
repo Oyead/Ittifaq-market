@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -19,6 +20,7 @@ type SavedState = {
 };
 
 export function ListingSaveButton({ listingId, className = "" }: ListingSaveButtonProps) {
+  const t = useTranslations("Ui.ListingSave");
   const router = useRouter();
   const { user, ready } = useAuth();
   const [isSaved, setIsSaved] = useState(false);
@@ -68,8 +70,8 @@ export function ListingSaveButton({ listingId, className = "" }: ListingSaveButt
           },
         }),
       );
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save this find.");
+    } catch {
+      setError(t("couldNotSave"));
     } finally {
       setBusy(false);
     }
@@ -90,7 +92,7 @@ export function ListingSaveButton({ listingId, className = "" }: ListingSaveButt
       >
         <span className="inline-flex items-center gap-2 whitespace-nowrap">
           <Heart className={isSaved ? "fill-current" : ""} />
-          {isSaved ? "Saved to your finds" : "Save this find"}
+          {isSaved ? t("savedToYourFinds") : t("saveThisFind")}
         </span>
       </button>
       {error ? <p className="mt-2 text-xs font-semibold text-error">{error}</p> : null}

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import {getTranslations} from "next-intl/server";
+import {Link} from "@/i18n/navigation";
 import type { ReactNode } from "react";
 
 type AuthShellProps = {
@@ -9,13 +10,15 @@ type AuthShellProps = {
   footer: ReactNode;
 };
 
-export function AuthShell({
+export async function AuthShell({
   eyebrow,
   title,
   description,
   children,
   footer,
 }: AuthShellProps) {
+  const t = await getTranslations("Ui.Auth.Shell");
+
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-parchment px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
       <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-7xl flex-col">
@@ -32,14 +35,14 @@ export function AuthShell({
               />
             </span>
             <span className="font-display text-2xl font-semibold tracking-tight text-charcoal">
-              Ittifaq
+              {t("brand")}
             </span>
           </Link>
           <Link
             className="rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-ink-soft transition hover:border-charcoal/30 hover:text-charcoal"
             href="/"
           >
-            Back to market
+            {t("backToMarket")}
           </Link>
         </header>
 
@@ -47,22 +50,21 @@ export function AuthShell({
           <section className="relative hidden overflow-hidden rounded-[1.5rem] bg-charcoal p-10 text-white shadow-card lg:flex lg:flex-col lg:justify-between">
             <div className="relative z-10">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">
-                A calmer marketplace
+                {t("eyebrow")}
               </p>
               <h2 className="mt-4 max-w-lg font-display text-5xl font-semibold leading-[1.02]">
-                Good finds. Real people. Clear prices.
+                {t("heroTitle")}
               </h2>
               <p className="mt-5 max-w-md text-base leading-8 text-white/70">
-                Join a marketplace where reputation matters, conversations feel
-                human, and every listing tells the truth about what it is.
+                {t("heroBody")}
               </p>
             </div>
 
             <div className="relative z-10 mt-10 space-y-3">
               {[
-                ["Phone-verified sellers", "A real number behind every listing."],
-                ["Local payments", "Clear records for buyer and seller."],
-                ["Saved conversations", "Keep the thread of every deal."],
+                [t("features.verifiedTitle"), t("features.verifiedBody")],
+                [t("features.paymentsTitle"), t("features.paymentsBody")],
+                [t("features.conversationsTitle"), t("features.conversationsBody")],
               ].map(([itemTitle, body], index) => (
                 <div
                   className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4"

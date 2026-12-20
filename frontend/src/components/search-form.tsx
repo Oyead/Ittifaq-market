@@ -1,10 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {Link, useRouter} from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
+import { formatPrice } from "@/lib/format";
 import { resolveImageUrl } from "@/lib/images";
 import { MarketSelect } from "./market-select";
 
@@ -31,44 +32,47 @@ type ApiListing = {
 
 type ListingPage = { results?: ApiListing[] };
 
-const navCategories = [
-  { slug: "", label: "All categories" },
-  { slug: "home-living", label: "Home & Living" },
-  { slug: "devices", label: "Devices" },
-  { slug: "fashion", label: "Fashion" },
-  { slug: "vehicles", label: "Vehicles" },
-  { slug: "services", label: "Services" },
-  { slug: "collectibles", label: "Collectibles" },
-];
-
+const navCategorySlugs: string[] = ["", "home-living", "devices", "fashion", "vehicles", "services", "collectibles"];
+const navCategoryLabelKeys: Record<string, string> = {
+  "": "allCategories",
+  "home-living": "home-living",
+  devices: "devices",
+  fashion: "fashion",
+  vehicles: "vehicles",
+  services: "services",
+  collectibles: "collectibles",
+};
+const englishCategoryNames: Record<string, string> = {
+  "home-living": "Home & Living",
+  devices: "Devices",
+  fashion: "Fashion",
+  vehicles: "Vehicles",
+  services: "Services",
+  collectibles: "Collectibles",
+};
 const categoryNameBySlug = new Map(
-  navCategories.filter((c) => c.slug).map((c) => [c.slug, c.label.toLowerCase()]),
+  Object.entries(englishCategoryNames).map(([slug, name]) => [slug, name.toLowerCase()]),
 );
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1";
 
-function formatPrice(value: string) {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-EG", {
-    maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  })}`;
-}
-
-function mapItem(record: ApiListing): SearchItem {
+function mapItem(record: ApiListing, locale: string, egypt: string): SearchItem {
   const image = record.images?.[0] ?? record.picture_url ?? null;
   return {
     id: record.slug || String(record.listing_id),
     title: record.title || record.category_name,
-    price: formatPrice(record.price),
+    price: formatPrice(record.price, locale),
     category: record.category_name,
     image,
-    location: record.location ?? record.seller?.location ?? "Egypt",
+    location: record.location ?? record.seller?.location ?? egypt,
   };
 }
 
 export function SearchForm({ className = "" }: { className?: string }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Ui.SearchForm");
+  const tCat = useTranslations("Ui.Header.categories");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [results, setResults] = useState<SearchItem[]>([]);
@@ -78,6 +82,10 @@ export function SearchForm({ className = "" }: { className?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const cacheRef = useRef<SearchItem[] | null>(null);
   const requestRef = useRef(0);
+  const navCategories = navCategorySlugs.map((slug) => ({
+    slug,
+    label: slug === "" ? t("allCategories") : tCat(navCategoryLabelKeys[slug]),
+  }));
 
   useEffect(() => {
     function onPointerDown(event: PointerEvent) {
@@ -104,7 +112,7 @@ export function SearchForm({ className = "" }: { className?: string }) {
           });
           if (!response.ok) throw new Error("search failed");
           const body = (await response.json()) as ListingPage;
-          cacheRef.current = (body.results ?? []).map(mapItem);
+          cacheRef.current = (body.results ?? []).map((record) => mapItem(record, locale, t("egypt")));
         }
         if (current !== requestRef.current) return;
         const filtered = (cacheRef.current ?? [])
@@ -131,7 +139,7 @@ export function SearchForm({ className = "" }: { className?: string }) {
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [query, category]);
+  }, [query, category, locale, t]);
 
   function submitSearch() {
     const params = new URLSearchParams();
@@ -184,14 +192,14 @@ export function SearchForm({ className = "" }: { className?: string }) {
         role="search"
       >
         <MarketSelect
-          ariaLabel="Category"
+          ariaLabel={t("categoryAria")}
           className="shrink-0"
           defaultValue=""
           menuClassName="w-56"
           name="category"
           onValueChange={(value) => setCategory(value)}
           options={navCategories.map((c) => ({ label: c.label, value: c.slug }))}
-          placeholder="All categories"
+          placeholder={t("allCategories")}
           size="compact"
           value={category}
         />
@@ -201,7 +209,7 @@ export function SearchForm({ className = "" }: { className?: string }) {
           aria-autocomplete="list"
           aria-controls="search-preview"
           aria-expanded={showPanel}
-          aria-label="Search the market"
+          aria-label={t("searchAria")}
           autoComplete="off"
           className="min-w-0 flex-1 bg-transparent text-sm text-charcoal outline-none placeholder:text-ink-soft/70"
           name="q"
@@ -220,13 +228,13 @@ export function SearchForm({ className = "" }: { className?: string }) {
           if (query.trim().length >= 2) setOpen(true);
         }}
           onKeyDown={onKeyDown}
-          placeholder="Search the market"
+          placeholder={t("searchAria")}
           role="combobox"
           type="search"
           value={query}
         />
         <button
-          aria-label="Search"
+          aria-label={t("searchButtonAria")}
           className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-charcoal text-[1rem] text-white transition hover:bg-charcoal-deep"
           type="submit"
         >
@@ -239,14 +247,14 @@ export function SearchForm({ className = "" }: { className?: string }) {
 
       {showPanel ? (
         <div
-          className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-line bg-cream shadow-card"
+          className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-2xl border border-line bg-cream shadow-card"
           id="search-preview"
           role="listbox"
         >
           {isLoading ? (
             <div className="flex items-center gap-3 px-4 py-4 text-sm text-ink-soft">
               <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-teal" />
-              Searching...
+              {t("searching")}
             </div>
           ) : visibleResults.length > 0 ? (
             <ul className="divide-y divide-line/70">
@@ -288,15 +296,15 @@ export function SearchForm({ className = "" }: { className?: string }) {
               ))}
               <li className="border-t border-line bg-mist/50">
                 <button
-                  className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm font-semibold text-teal-deep transition hover:bg-mist"
+                  className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-start text-sm font-semibold text-teal-deep transition hover:bg-mist"
                   onMouseDown={(event) => {
                     event.preventDefault();
                     submitSearch();
                   }}
                   type="button"
                 >
-                  <span>See all results for “{query.trim()}”</span>
-                  <svg aria-hidden="true" className="shrink-0" fill="none" viewBox="0 0 24 24" style={{ width: "1em", height: "1em" }}>
+                  <span>{t("viewAllResults")}</span>
+                  <svg aria-hidden="true" className="shrink-0 rtl:-scale-x-100" fill="none" viewBox="0 0 24 24" style={{ width: "1em", height: "1em" }}>
                     <path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" />
                   </svg>
                 </button>
@@ -304,7 +312,7 @@ export function SearchForm({ className = "" }: { className?: string }) {
             </ul>
           ) : (
             <div className="px-4 py-4 text-sm text-ink-soft">
-              No items found for “{query.trim()}”.
+              {t("noMatches", { query: query.trim() })}
             </div>
           )}
         </div>

@@ -1,12 +1,18 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
 type LoadingScreenProps = {
   message?: string;
   compact?: boolean;
 };
 
 export function LoadingScreen({
-  message = "Setting the stall...",
+  message,
   compact = false,
 }: LoadingScreenProps) {
+  const t = useTranslations("Ui.Loading");
+  const resolvedMessage = message ?? t("settingStall");
   return (
     <div
       aria-busy="true"
@@ -58,10 +64,10 @@ export function LoadingScreen({
           Ittifaq
         </p>
         <h2 className="mt-3 font-display text-3xl font-semibold leading-tight text-charcoal sm:text-4xl">
-          {message}
+          {resolvedMessage}
         </h2>
         <p className="mx-auto mt-3 max-w-xs text-sm leading-7 text-ink-soft">
-          Good things take a moment.
+          {t("goodThings")}
         </p>
 
         <div aria-hidden="true" className="mx-auto mt-7 flex w-28 items-center justify-center gap-2">

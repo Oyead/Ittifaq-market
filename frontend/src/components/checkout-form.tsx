@@ -1,13 +1,15 @@
 "use client";
 
+import {useLocale, useTranslations} from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { MarketSelect } from "@/components/market-select";
 import { createMockCheckout, type MockPaymentMethod } from "@/lib/checkout";
+import { formatPrice } from "@/lib/format";
 
-const cities = [
+const cityNames = [
   "Cairo",
   "Giza",
   "Alexandria",
@@ -17,45 +19,21 @@ const cities = [
   "Tanta",
   "Aswan",
   "Luxor",
-];
+] as const;
 
-const paymentOptions: {
-  id: MockPaymentMethod;
-  name: string;
-  description: string;
-  tag: string;
-}[] = [
-  {
-    id: "card",
-    name: "Paymob",
-    description: "Cards, Meeza, and Apple Pay",
-    tag: "Card",
-  },
-  {
-    id: "instapay",
-    name: "InstaPay",
-    description: "Instant bank transfer from your InstaPay app",
-    tag: "Bank",
-  },
-  {
-    id: "wallet",
-    name: "Mobile wallets",
-    description: "Vodafone Cash, Etisalat Cash, Orange Cash, and WE Pay",
-    tag: "Wallet",
-  },
-  {
-    id: "fawry",
-    name: "Fawry",
-    description: "Pay in cash at any Fawry outlet",
-    tag: "Cash",
-    },
-    {
-      id: "cashondelivery",
-      name: "Cash on delivery",
-      description: "Pay in cash when the item is delivered",
-      tag: "Cash",
-    },
-];
+const cityMessageKeys: Record<(typeof cityNames)[number], string> = {
+  Cairo: "Cairo",
+  Giza: "Giza",
+  Alexandria: "Alexandria",
+  "Port Said": "PortSaid",
+  Suez: "Suez",
+  Mansoura: "Mansoura",
+  Tanta: "Tanta",
+  Aswan: "Aswan",
+  Luxor: "Luxor",
+};
+
+const paymentOptionIds: MockPaymentMethod[] = ["card", "instapay", "wallet", "fawry", "cashondelivery"];
 
 export function CheckoutForm({
   total,
@@ -65,6 +43,10 @@ export function CheckoutForm({
   listingId: number;
 }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Ui.Checkout");
+  const tp = useTranslations("Ui.Checkout.paymentMethods");
+  const tc = useTranslations("Ui.Checkout.cityNames");
   const { user, ready } = useAuth();
   const [payment, setPayment] = useState<MockPaymentMethod>("card");
   const [agreed, setAgreed] = useState(false);
@@ -84,7 +66,7 @@ export function CheckoutForm({
     const form = event.currentTarget;
     if (!form.reportValidity() || !payment) return;
     if (!city) {
-      setError("Select a delivery city.");
+      setError(t("cityError"));
       return;
     }
 
@@ -112,7 +94,7 @@ export function CheckoutForm({
         `/mock-checkout/${result.order.order_id}?payment=${result.payment.id}&listing=${listingId}`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not start checkout.");
+      setError(err instanceof Error ? err.message : t("startError"));
       setSubmitting(false);
     }
   }
@@ -125,48 +107,48 @@ export function CheckoutForm({
       onSubmit={handleSubmit}
     >
       <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
-        <h2 className="font-display text-3xl text-ink">Delivery details</h2>
+        <h2 className="font-display text-3xl text-ink">{t("deliveryDetails")}</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <span className="field-label">Full name</span>
+            <span className="field-label">{t("fullName")}</span>
             <input
               autoComplete="name"
               className="input-market"
               minLength={2}
               name="name"
-              placeholder="Your full name"
+              placeholder={t("fullNamePlaceholder")}
               required
             />
           </label>
           <label className="block">
-            <span className="field-label">Phone</span>
+            <span className="field-label">{t("phone")}</span>
             <input
               autoComplete="tel"
               className="input-market"
               inputMode="tel"
               name="phone"
               pattern="[+0-9][0-9\s-]{9,16}"
-              placeholder="+20 10 0000 0000"
+              placeholder={t("phonePlaceholder")}
               required
-              title="Enter a valid phone number with country code."
+              title={t("phoneTitle")}
               type="tel"
             />
           </label>
           <label className="block sm:col-span-2">
-            <span className="field-label">Address</span>
+            <span className="field-label">{t("address")}</span>
             <input
               autoComplete="street-address"
               className="input-market"
               minLength={5}
               name="address"
-              placeholder="Street, building, apartment"
+              placeholder={t("addressPlaceholder")}
               required
             />
           </label>
           <div className="block">
-            <span className="field-label">City</span>
+            <span className="field-label">{t("city")}</span>
             <MarketSelect
-              ariaLabel="Delivery city"
+              ariaLabel={t("city")}
               defaultValue=""
               name="city"
               onValueChange={(nextCity) => {
@@ -174,21 +156,21 @@ export function CheckoutForm({
                 setError(null);
               }}
               options={[
-                { label: "Select a city", value: "" },
-                ...cities.map((cityOption) => ({
-                  label: cityOption,
+                { label: t("selectCity"), value: "" },
+                ...cityNames.map((cityOption) => ({
+                  label: tc(cityMessageKeys[cityOption]),
                   value: cityOption,
                 })),
               ]}
-              placeholder="Select a city"
+              placeholder={t("selectCity")}
             />
           </div>
           <label className="block">
-            <span className="field-label">Delivery note</span>
+            <span className="field-label">{t("deliveryNote")}</span>
             <input
               className="input-market"
               name="note"
-              placeholder="Landmark, preferred time..."
+              placeholder={t("deliveryNotePlaceholder")}
             />
           </label>
         </div>
@@ -196,13 +178,18 @@ export function CheckoutForm({
       </section>
 
       <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
-        <h2 className="font-display text-3xl text-ink">Payment</h2>
+        <h2 className="font-display text-3xl text-ink">{t("payment")}</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
-          Choose how you want to pay in Egypt. This is a local mock checkout: no real
-          money moves, but the order and payment state are recorded for testing.
+          {t("paymentBody")}
         </p>
-        <div className="mt-5 space-y-3" role="radiogroup" aria-label="Payment method">
-          {paymentOptions.map((option) => {
+        <div className="mt-5 space-y-3" role="radiogroup" aria-label={t("payment")}>
+          {paymentOptionIds.map((id) => {
+            const option = {
+              id,
+              name: tp(`${id}Name`),
+              description: tp(`${id}Desc`),
+              tag: tp(`${id}Tag`),
+            };
             const selected = payment === option.id;
             return (
               <label
@@ -238,7 +225,7 @@ export function CheckoutForm({
       </section>
 
       <section className="rounded-2xl border border-border bg-cream/85 p-5 shadow-soft sm:p-7">
-        <h2 className="font-display text-3xl text-ink">Review</h2>
+        <h2 className="font-display text-3xl text-ink">{t("review")}</h2>
         <label className="mt-5 flex items-start gap-3 text-sm leading-6 text-ink-soft">
           <input
             checked={agreed}
@@ -249,31 +236,28 @@ export function CheckoutForm({
             type="checkbox"
           />
           <span>
-            I have read the listing, understand the condition notes, and agree to
-            the marketplace terms. I know to keep payment and conversation inside
-            Ittifaq.
+            {t("agreeText")}
           </span>
         </label>
         {!agreed ? (
           <p className="mt-2 text-xs font-semibold text-ink-soft">
-            Confirm the statement above to enable payment.
+            {t("confirmEnable")}
           </p>
         ) : !formValid ? (
           <p className="mt-2 text-xs font-semibold text-ink-soft">
-            Complete every required field and choose a payment method to enable
-            payment.
+            {t("completeEnable")}
           </p>
         ) : !city ? (
           <p className="mt-2 text-xs font-semibold text-ink-soft">
-            Select a delivery city to enable payment.
+            {t("selectCityEnable")}
           </p>
         ) : null}
         {error ? <p className="mt-3 text-sm font-semibold text-ruby">{error}</p> : null}
         {!ready ? (
-          <p className="mt-3 text-xs font-semibold text-ink-soft">Checking your session…</p>
+          <p className="mt-3 text-xs font-semibold text-ink-soft">{t("checkingSession")}</p>
         ) : !user ? (
           <p className="mt-3 text-xs font-semibold text-ink-soft">
-            You’ll be asked to sign in before the mock payment starts.
+            {t("signInPrompt")}
           </p>
         ) : null}
         <button
@@ -281,7 +265,7 @@ export function CheckoutForm({
           disabled={!formValid || !city || submitting}
           type="submit"
         >
-          {submitting ? "Creating mock checkout…" : `Pay EGP ${total.toLocaleString()}`}
+          {submitting ? t("creating") : t("pay", {amount: formatPrice(total, locale)})}
         </button>
       </section>
     </form>

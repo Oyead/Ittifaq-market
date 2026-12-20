@@ -1,3 +1,7 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+
 import { ShieldCheck } from "./icons";
 import { IntentPrefetchLink } from "./intent-prefetch-link";
 import { LazyListingImage } from "./lazy-listing-image";
@@ -31,8 +35,8 @@ const placeholderColors = {
   ruby: "7d1a12",
 };
 
-function placeholderImage(title: string, tone: ListingCardProps["tone"]) {
-  return `https://placehold.co/800x600/${placeholderColors[tone]}/f4f7fa.png?text=${encodeURIComponent(title)}`;
+function placeholderImage(_title: string, tone: ListingCardProps["tone"]) {
+  return `https://placehold.co/800x600/${placeholderColors[tone]}/f4f7fa.png`;
 }
 
 export function ListingCard({
@@ -47,10 +51,11 @@ export function ListingCard({
   href,
   handmade = ["Home & Living", "Fashion", "Collectibles"].includes(category),
 }: ListingCardProps) {
+  const t = useTranslations("Ui.ListingCard");
   const card = (
     <article className="group flex h-full flex-col overflow-hidden rounded-[1.25rem] border border-line bg-white shadow-soft transition duration-200 hover:-translate-y-0.5 hover:border-charcoal/25 hover:shadow-card">
       <div
-        className={`relative aspect-[4/3] overflow-hidden bg-linear-to-br ${tones[tone]}`}
+        className={`relative aspect-[4/3] overflow-hidden bg-linear-to-br rtl:bg-linear-to-bl ${tones[tone]}`}
       >
         <div className="relative flex h-full flex-col items-center justify-center gap-4 p-8 text-white">
           <span className="grid h-20 w-20 place-items-center rounded-2xl border border-white/20 bg-white/10">
@@ -66,12 +71,12 @@ export function ListingCard({
           src={placeholderImage(title, tone)}
         />
         {handmade ? (
-          <span className="absolute left-4 top-4 z-20 whitespace-nowrap rounded-xl bg-[#F8DE7E] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-charcoal shadow-sm">
-            Handmade
+          <span className="absolute start-4 top-4 z-20 whitespace-nowrap rounded-xl bg-[#F8DE7E] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-charcoal shadow-sm">
+            {t("handmade")}
           </span>
         ) : null}
         {badge ? (
-          <span className="absolute right-4 top-4 z-20 whitespace-nowrap rounded-xl border border-line bg-white/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-teal-deep shadow-sm">
+          <span className="absolute end-4 top-4 z-20 whitespace-nowrap rounded-xl border border-line bg-white/95 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-teal-deep shadow-sm">
             {badge}
           </span>
         ) : null}
@@ -107,7 +112,7 @@ export function ListingCard({
           </div>
           <p className="flex items-center gap-1.5 text-[0.7rem] font-semibold text-green-deep">
             <ShieldCheck />
-            Buyer protection included
+            {t("buyerProtectionIncluded")}
           </p>
         </div>
       </div>

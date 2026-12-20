@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {Link, useRouter} from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { ReviewForm } from "@/components/account/review-form";
@@ -13,8 +13,8 @@ import {
   PriceTag,
   StarRating,
   Stat,
-  TrustStrip,
 } from "@/components/ui";
+import { formatDate, formatPrice } from "@/lib/format";
 import { getMyOrders, type ApiOrder } from "@/lib/orders";
 import {
   formatReviewDate,
@@ -28,25 +28,18 @@ import {
 
 type Tab = "received" | "left";
 
-function formatOrderDate(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Recently";
-  return new Intl.DateTimeFormat("en-EG", {
-    day: "numeric",
-    month: "short",
-  }).format(date);
-}
-
-function formatOrderPrice(value: string): string {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return "EGP —";
-  return `EGP ${amount.toLocaleString("en-EG", {
-    maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-  })}`;
-}
-
 export function AccountReviewsContent() {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useTranslations("Common");
+  const tReviews = useTranslations("Ui.Reviews");
+  const tUiCommon = useTranslations("Ui.Common");
+  const formatOrderDate = (value: string) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return t("recently");
+    return formatDate(date, locale, { day: "numeric", month: "short" });
+  };
+  const formatOrderPrice = (value: string) => formatPrice(value, locale);
   const { user, ready } = useAuth();
   const [tab, setTab] = useState<Tab>("received");
   const [received, setReceived] = useState<ApiReview[]>([]);
@@ -80,7 +73,7 @@ export function AccountReviewsContent() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Could not load your reviews.");
+        setError(err instanceof Error ? err.message : tReviews("loadError"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -91,7 +84,7 @@ export function AccountReviewsContent() {
     };
   }, [ready, user]);
 
-  if (!ready || !user) return <LoadingScreen message="Opening your reviews..." />;
+  if (!ready || !user) return <LoadingScreen message={tReviews("opening")} />;
 
   const ratingCount = summary?.count ?? user.rating_count ?? 0;
   const ratingValue =
@@ -115,10 +108,10 @@ export function AccountReviewsContent() {
   return (
     <div className="page-measure pb-16">
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="average rating" value={ratingCount > 0 ? ratingValue : "—"} />
-        <Stat label="reviews received" value={String(ratingCount)} />
+        <Stat label={tReviews("statAverageRating")} value={ratingCount > 0 ? ratingValue : "—"} />
+        <Stat label={tReviews("statReviewsReceived")} value={String(ratingCount)} />
         <Stat
-          label="would buy again"
+          label={tReviews("statWouldBuyAgain")}
           value={ratingCount > 0 ? `${positiveRatio}%` : "—"}
         />
       </div>
@@ -127,8 +120,8 @@ export function AccountReviewsContent() {
         <div className="flex flex-wrap gap-2" role="tablist">
           {(
             [
-              ["received", "Received"],
-              ["left", "Left by you"],
+              ["received", tReviews("received")],
+              ["left", tReviews("leftByYou")],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -144,7 +137,7 @@ export function AccountReviewsContent() {
               type="button"
             >
               {label}
-              {value === "received" && ratingCount > 0 ? ` (${ratingCount})` : ""}
+              {value === "received" && ratingCount > 0 ? ` ${tReviews("reviewCount", { count: ratingCount })}` : ""}
             </button>
           ))}
         </div>
@@ -174,9 +167,9 @@ export function AccountReviewsContent() {
             ))
           ) : (
             <EmptyState
-              body="When buyers complete an order and review their purchase, their words will appear here."
+              body={tReviews("emptyReceivedBodyDetailed")}
               className="lg:col-span-2"
-              title="No reviews yet."
+              title={tReviews("emptyReceivedTitle")}
             />
           )}
         </section>
@@ -184,7 +177,7 @@ export function AccountReviewsContent() {
         <section className="mt-6 space-y-6" role="tabpanel">
           {pendingOrders.length > 0 ? (
             <div>
-              <h2 className="font-display text-2xl text-ink">Orders awaiting your review</h2>
+              <h2 className="font-display text-2xl text-ink">{tReviews("ordersAwaiting")}</h2>
               <div className="mt-3 space-y-3">
                 {pendingOrders.map((order) => (
                   <div
@@ -194,7 +187,7 @@ export function AccountReviewsContent() {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold text-ink">
-                          Order #{order.order_id}
+                          {tReviews("orderNumber", { id: order.order_id })}
                         </p>
                         <p className="mt-0.5 text-xs text-ink-soft">
                           {formatOrderDate(order.created_at)}
@@ -205,7 +198,7 @@ export function AccountReviewsContent() {
                     <ReviewForm
                       onCreated={handleReviewCreated}
                       orderId={order.order_id}
-                      orderLabel={`Review order #${order.order_id}`}
+                      orderLabel={tReviews("reviewOrder", { id: order.order_id })}
                     />
                   </div>
                 ))}
@@ -221,9 +214,9 @@ export function AccountReviewsContent() {
                 ))
               ) : (
                 <EmptyState
-                  body="Reviews can only be left after a completed order. Once you review a purchase, it will appear here."
+                  body={tReviews("emptyLeftBodyDetailed")}
                   className="lg:col-span-2"
-                  title="You have not reviewed anything yet."
+                  title={tReviews("emptyLeftTitleDetailed")}
                 />
               )}
             </div>
@@ -243,6 +236,8 @@ function ReviewCard({
   role: "seller" | "buyer";
   onReplyUpdated?: (review: ApiReview) => void;
 }) {
+  const locale = useLocale();
+  const tReviews = useTranslations("Ui.Reviews");
   return (
     <article className="rounded-2xl border border-border bg-cream/85 p-6 shadow-soft">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -252,22 +247,22 @@ function ReviewCard({
             {review.listing_title}
           </h3>
           <p className="mt-1 text-xs text-ink-soft">
-            {role === "seller" ? `From ${review.buyer_name}` : `To ${review.seller_name}`}
+            {role === "seller" ? `${tReviews("from")} ${review.buyer_name}` : `${tReviews("to")} ${review.seller_name}`}
             {" · "}
-            {formatReviewDate(review.created_at)}
+            {formatReviewDate(review.created_at, locale)}
           </p>
         </div>
         <Link
           className="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-brand"
           href={`/listing/${review.listing_slug ?? review.listing_id}`}
         >
-          View find <ArrowRight />
+          {tReviews("viewFind")} <ArrowRight />
         </Link>
       </div>
       <p className="mt-4 text-sm leading-7 text-ink-soft">“{review.body}”</p>
       {review.reply ? (
         <div className="mt-4 rounded-2xl border border-gold/20 bg-gold/10 p-4 text-sm leading-6 text-ink-soft">
-          <p className="font-bold text-ink">Your reply</p>
+          <p className="font-bold text-ink">{tReviews("yourReply")}</p>
           <p className="mt-1">{review.reply}</p>
         </div>
       ) : role === "seller" && onReplyUpdated ? (
@@ -288,6 +283,8 @@ function ReplyForm({
   const [reply, setReply] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const tReviews = useTranslations("Ui.Reviews");
+  const tUiCommon = useTranslations("Ui.Common");
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -299,7 +296,7 @@ function ReplyForm({
       setReply("");
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not post your reply.");
+      setError(err instanceof Error ? err.message : tReviews("replyError"));
     } finally {
       setSubmitting(false);
     }
@@ -312,7 +309,7 @@ function ReplyForm({
         onClick={() => setOpen(true)}
         type="button"
       >
-        Reply to this review
+        {tReviews("replyToThisReview")}
       </button>
     );
   }
@@ -324,7 +321,7 @@ function ReplyForm({
         maxLength={2000}
         minLength={1}
         onChange={(event) => setReply(event.target.value)}
-        placeholder="Thank the buyer or add a little context."
+        placeholder={tReviews("replyPrompt")}
         required
         rows={2}
         value={reply}
@@ -336,18 +333,17 @@ function ReplyForm({
           disabled={submitting}
           type="submit"
         >
-          {submitting ? "Saving..." : "Post reply"}
+          {submitting ? tReviews("saving") : tReviews("postReply")}
         </button>
         <button
           className="btn-ghost min-h-0 px-4 py-2 text-sm"
           onClick={() => setOpen(false)}
           type="button"
         >
-          Cancel
+          {tUiCommon("cancel")}
         </button>
       </div>
     </form>
   );
 }
-
 

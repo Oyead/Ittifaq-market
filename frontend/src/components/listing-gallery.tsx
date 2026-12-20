@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import type { MarketTone } from "@/lib/marketplace";
@@ -32,6 +33,7 @@ export function ListingGallery({
   tone,
   images,
 }: ListingGalleryProps) {
+  const t = useTranslations("Ui.ListingGallery");
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
   const photoList = (images?.filter(Boolean) ?? []).map(resolveImageUrl);
@@ -63,8 +65,8 @@ export function ListingGallery({
   return (
     <>
       <button
-        aria-label={`Enlarge image of ${title}`}
-        className={`arch-card group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden border border-line bg-linear-to-br ${toneClasses[tone]} text-left shadow-card`}
+        aria-label={t("enlargeImage", { title })}
+        className={`arch-card group relative block aspect-[4/3] w-full cursor-pointer overflow-hidden border border-line bg-linear-to-br rtl:bg-linear-to-bl ${toneClasses[tone]} text-start shadow-card`}
         onClick={() => enlarge(active)}
         type="button"
       >
@@ -91,8 +93,8 @@ export function ListingGallery({
         {hasPhotos
           ? photoList.map((photo, image) => (
               <button
-                aria-label={`Enlarge image ${image + 1} of ${title}`}
-                className={`relative aspect-square cursor-pointer overflow-hidden rounded-2xl border bg-linear-to-br ${toneClasses[tone]} ${
+                aria-label={t("enlargeImageN", { n: image + 1, title })}
+                className={`relative aspect-square cursor-pointer overflow-hidden rounded-2xl border bg-linear-to-br rtl:bg-linear-to-bl ${toneClasses[tone]} ${
                   image === active
                     ? "border-teal opacity-100"
                     : "border-border opacity-70 hover:opacity-100"
@@ -103,7 +105,7 @@ export function ListingGallery({
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  alt={`${title} photo ${image + 1}`}
+                  alt={t("photoAlt", { n: image + 1, title })}
                   className="h-full w-full object-cover"
                   src={photo}
                 />
@@ -111,8 +113,8 @@ export function ListingGallery({
             ))
           : Array.from({ length: gallerySize }, (_, image) => (
               <button
-                aria-label={`Enlarge image ${image + 1} of ${title}`}
-                className={`relative aspect-square cursor-pointer overflow-hidden rounded-2xl border bg-linear-to-br ${toneClasses[tone]} ${
+                aria-label={t("enlargeImageN", { n: image + 1, title })}
+                className={`relative aspect-square cursor-pointer overflow-hidden rounded-2xl border bg-linear-to-br rtl:bg-linear-to-bl ${toneClasses[tone]} ${
                   image === active
                     ? "border-teal opacity-100"
                     : "border-border opacity-70 hover:opacity-100"
@@ -136,22 +138,22 @@ export function ListingGallery({
           role="presentation"
         >
           <div
-            aria-label={`${title} enlarged`}
+            aria-label={t("enlargedLabel", { title })}
             aria-modal="true"
             className="relative w-full max-w-[min(64rem,calc((100dvh_-_2rem)*4/3))]"
             onClick={(event) => event.stopPropagation()}
             role="dialog"
           >
             <button
-              aria-label="Close enlarged image"
-              className="absolute -top-3 -right-3 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-xl border border-line bg-white text-xl text-charcoal shadow-soft transition hover:bg-mist"
+              aria-label={t("closeEnlarged")}
+              className="absolute -top-3 -end-3 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-xl border border-line bg-white text-xl text-charcoal shadow-soft transition hover:bg-mist"
               onClick={() => setOpen(false)}
               type="button"
             >
               ×
             </button>
             <div
-              className={`arch-card relative aspect-[4/3] overflow-hidden border border-line bg-linear-to-br ${toneClasses[tone]} shadow-card`}
+              className={`arch-card relative aspect-[4/3] overflow-hidden border border-line bg-linear-to-br rtl:bg-linear-to-bl ${toneClasses[tone]} shadow-card`}
             >
               {activePhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element

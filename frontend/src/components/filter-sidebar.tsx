@@ -1,4 +1,7 @@
-import Link from "next/link";
+"use client";
+
+import {Link} from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 
 import type { Category } from "@/lib/marketplace";
 import { FilterCheckbox } from "./filter-checkbox";
@@ -30,7 +33,12 @@ type FilterSidebarProps = {
   className?: string;
 };
 
-const conditionOptions = ["Like new", "Excellent", "Good", "For parts"];
+const conditionOptions = [
+  { value: "Like new", key: "conditionLikeNew" },
+  { value: "Excellent", key: "conditionExcellent" },
+  { value: "Good", key: "conditionGood" },
+  { value: "For parts", key: "conditionForParts" },
+] as const;
 
 function categoryHref({
   category,
@@ -64,7 +72,7 @@ function categoryHref({
 
 export function FilterSidebar({
   categories = [],
-  title = "Filters",
+  title,
   showSearch = false,
   showCategories = true,
   category,
@@ -80,13 +88,15 @@ export function FilterSidebar({
   location,
   className = "",
 }: FilterSidebarProps) {
+  const t = useTranslations("Ui.Filter");
+  const resolvedTitle = title ?? t("filters");
   return (
     <aside className={`space-y-4 ${className}`}>
       <div className="rounded-2xl border border-line bg-cream p-5 shadow-soft">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-charcoal">
             <SlidersHorizontal className="text-ink-soft" />
-            {title}
+            {resolvedTitle}
           </h2>
           <PlatformTag source="Vinted" />
         </div>
@@ -100,30 +110,30 @@ export function FilterSidebar({
           {showSearch ? (
             <div>
               <label className="field-label" htmlFor="filter-search">
-                Search
+                {t("search")}
               </label>
               <input
                 className="input-market"
                 defaultValue={q ?? ""}
                 id="filter-search"
                 name="q"
-                placeholder="Ceramic bowl, linen shirt..."
+                placeholder={t("searchPlaceholder")}
                 type="search"
               />
             </div>
           ) : null}
 
           <div>
-            <p className="field-label">Condition</p>
+            <p className="field-label">{t("condition")}</p>
             <div className="mt-1">
               {conditionOptions.map((condition) => (
                 <FilterCheckbox
-                  defaultChecked={conditions.includes(condition)}
-                  key={condition}
+                  defaultChecked={conditions.includes(condition.value)}
+                  key={condition.value}
                   name="condition"
-                  value={condition}
+                  value={condition.value}
                 >
-                  {condition}
+                  {t(condition.key)}
                 </FilterCheckbox>
               ))}
             </div>
@@ -152,26 +162,26 @@ export function FilterSidebar({
           ) : null}
 
           <div>
-            <p className="field-label">Price (EGP)</p>
+            <p className="field-label">{t("priceEgp")}</p>
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
                 <span className="mb-1 block text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                  Min
+                  {t("min")}
                 </span>
                 <IntegerInput
-                  aria-label="Minimum price"
-                  className="input-market !h-11 !min-h-11 !px-3 !py-0 text-left text-sm"
+                  aria-label={t("minimumPrice")}
+                  className="input-market !h-11 !min-h-11 !px-3 !py-0 text-start text-sm"
                   defaultValue={min ?? ""}
                   name="min"
                 />
               </label>
               <label className="block">
                 <span className="mb-1 block text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ink-soft">
-                  Max
+                  {t("max")}
                 </span>
                 <IntegerInput
-                  aria-label="Maximum price"
-                  className="input-market !h-11 !min-h-11 !px-3 !py-0 text-left text-sm"
+                  aria-label={t("maximumPrice")}
+                  className="input-market !h-11 !min-h-11 !px-3 !py-0 text-start text-sm"
                   defaultValue={max ?? ""}
                   name="max"
                 />
@@ -180,24 +190,24 @@ export function FilterSidebar({
           </div>
 
           <div>
-            <p className="field-label">Seller</p>
+            <p className="field-label">{t("seller")}</p>
             <FilterCheckbox
               defaultChecked={verified}
               name="verified"
               value="1"
             >
-              Verified only
+              {t("verifiedOnly")}
             </FilterCheckbox>
           </div>
 
           <button className="btn-primary w-full !rounded-xl !py-3 text-sm" type="submit">
-            Apply filters
+            {t("applyFilters")}
           </button>
         </form>
 
         {showCategories ? (
           <div className="mt-6 border-t border-line pt-5">
-            <p className="field-label">Categories</p>
+            <p className="field-label">{t("categories")}</p>
             <div className="mt-1 space-y-0.5">
               <Link
                 className={`block rounded-lg px-3 py-2 text-sm transition hover:bg-mist hover:text-charcoal ${
@@ -215,7 +225,7 @@ export function FilterSidebar({
                   location,
                 })}
               >
-                All categories
+                {t("allCategories")}
               </Link>
               {categories.map((item) => (
                 <Link

@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export const PASSWORD_PATTERN = /^(?=.{8,}$)(?=.*[A-Z])(?=.*\d).*$/;
 
@@ -11,10 +12,11 @@ type PasswordRequirementsProps = {
 };
 
 export function PasswordRequirements({ password }: PasswordRequirementsProps) {
+  const t = useTranslations("Ui.Auth.Password");
   const rules = [
-    { label: "At least 8 characters", met: password.length >= 8 },
-    { label: "At least 1 uppercase letter", met: /[A-Z]/.test(password) },
-    { label: "At least 1 number", met: /\d/.test(password) },
+    { label: t("minLength"), met: password.length >= 8 },
+    { label: t("uppercase"), met: /[A-Z]/.test(password) },
+    { label: t("number"), met: /\d/.test(password) },
   ];
 
   return (

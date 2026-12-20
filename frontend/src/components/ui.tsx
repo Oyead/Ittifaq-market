@@ -1,4 +1,7 @@
-import Link from "next/link";
+"use client";
+
+import {Link} from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
 import type { MarketTone } from "@/lib/marketplace";
@@ -66,7 +69,7 @@ export function Medallion({
 }) {
   return (
     <span
-      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/20 bg-linear-to-br ${toneClasses[tone]} text-cream shadow-sm ${className}`}
+      className={`relative grid shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/20 bg-linear-to-br rtl:bg-linear-to-bl ${toneClasses[tone]} text-cream shadow-sm ${className}`}
     >
       <MashrabiyaOverlay
         className="pointer-events-none absolute inset-0 opacity-[0.16]"
@@ -153,19 +156,21 @@ export function EmptyState({
 }
 
 export function TrustStrip({
-  items = ["Phone-verified sellers", "Secure local payments", "Saved conversations"],
+  items,
   tone = "light",
 }: {
   items?: string[];
   tone?: "light" | "dark";
 }) {
+  const t = useTranslations("Ui.Common");
+  const resolvedItems = items ?? [t("trustVerified"), t("trustPayments"), t("trustConversations")];
   const chip =
     tone === "dark"
       ? "border-white/20 bg-white/10 text-cream"
       : "border-success/20 bg-success/5 text-success";
   return (
     <div className="flex flex-wrap gap-2">
-      {items.map((item) => (
+      {resolvedItems.map((item) => (
         <span
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${chip}`}
           key={item}
@@ -183,9 +188,10 @@ export function Breadcrumbs({
 }: {
   items: { label: string; href?: string }[];
 }) {
+  const t = useTranslations("Ui.Common");
   return (
     <nav
-      aria-label="Breadcrumb"
+      aria-label={t("breadcrumbAria")}
       className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-cream/75 px-4 py-2 text-xs font-semibold text-ink-soft shadow-sm backdrop-blur-sm"
     >
       {items.map((item, index) => {
@@ -246,7 +252,7 @@ export function ProgressSteps({
         return (
           <li className="relative" key={step}>
             <div
-              className={`h-1.5 rounded-xl ${done ? "bg-linear-to-r from-teal to-teal-deep" : "bg-sand"}`}
+              className={`h-1.5 rounded-xl ${done ? "bg-linear-to-r from-teal to-teal-deep rtl:bg-linear-to-l" : "bg-sand"}`}
             />
             <p className={`mt-2 text-xs font-semibold ${done ? "text-ink" : "text-ink-soft/60"}`}>
               {step}
