@@ -26,17 +26,6 @@ const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE ?? "/api/v1").replace(
   "",
 );
 
-const PLACEHOLDER_COLORS = ["3a4048", "2f6f82", "a4581f", "7d1a12"] as const;
-
-function placeholderImageUrl(value: string): string {
-  let hash = 0;
-  for (let index = 0; index < value.length; index += 1) {
-    hash = (hash * 31 + value.charCodeAt(index)) | 0;
-  }
-  const color = PLACEHOLDER_COLORS[Math.abs(hash) % PLACEHOLDER_COLORS.length];
-  return `https://placehold.co/800x600/${color}/f4f7fa.png`;
-}
-
 export function imageIdFromUrl(value: string): string | null {
   const match = IMAGE_ID_PATTERN.exec(value);
   return match?.[1] ?? null;
@@ -47,7 +36,7 @@ export function resolveImageUrl(value: string): string {
   if (/^(https?:)?\/\//i.test(value) || value.startsWith("data:") || value.startsWith("blob:")) {
     return value;
   }
-  if (value.startsWith("/media/")) return placeholderImageUrl(value);
+  if (value.startsWith("/media/")) return "";
   if (value.startsWith("/")) return `${API_ORIGIN}${value}`;
   return value;
 }
