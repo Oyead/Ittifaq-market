@@ -30,6 +30,7 @@ ALLOWED_HOSTS = [
 
 INSTALLED_APPS = [
     "daphne",
+    "modeltranslation",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -47,6 +48,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -263,9 +265,19 @@ R2_MAX_UPLOAD_BYTES = int(
 R2_ALLOWED_CONTENT_TYPES = ("image/jpeg", "image/png", "image/webp")
 R2_PRESIGN_TTL_SECONDS = int(os.environ.get("R2_PRESIGN_TTL_SECONDS", "300"))
 
-LANGUAGE_CODE = "en-eg"
+LANGUAGE_CODE = "en"
 TIME_ZONE = "UTC"
+LANGUAGES = [
+    ("en", "English"),
+    ("ar", "Arabic"),
+]
+LOCALE_PATHS = [BASE_DIR / "locale"]
 USE_I18N = True
+
+MODELTRANSLATION_DEFAULT_LANGUAGE = "en"
+MODELTRANSLATION_LANGUAGES = ("en", "ar")
+MODELTRANSLATION_FALLBACK_LANGUAGES = {"default": ("en",), "ar": ("en",)}
+MODELTRANSLATION_PREPOPULATE_LANGUAGE = "en"
 USE_TZ = True
 
 STATIC_URL = "static/"
