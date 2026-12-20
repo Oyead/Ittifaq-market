@@ -92,11 +92,6 @@ function CollectionCard({
                   className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
                   src={collectionImage(listing)}
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/55 to-transparent px-2 pb-2 pt-8">
-                  <p className="line-clamp-2 text-[0.62rem] font-semibold leading-4 text-white">
-                    {listing.title}
-                  </p>
-                </div>
               </div>
             ))
           : Array.from({ length: 3 }).map((_, index) => (
