@@ -69,10 +69,7 @@ function CollectionCard({
   exploreLabel: string;
 }) {
   return (
-    <Link
-      className="group flex flex-col overflow-hidden rounded-[1.5rem] border border-line bg-cream p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-charcoal/25 hover:shadow-card sm:p-7"
-      href={href}
-    >
+    <div className="flex flex-col overflow-hidden rounded-[1.5rem] border border-line bg-cream p-5 shadow-soft sm:p-7">
       <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-copper-deep">
         {eyebrow}
       </p>
@@ -80,42 +77,31 @@ function CollectionCard({
         {title}
       </h3>
       <p className="mt-2 max-w-md text-sm leading-6 text-ink-soft">{description}</p>
-      <div className="mt-5 grid grid-cols-3 gap-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-3">
         {listings.length > 0
           ? listings.slice(0, 3).map((listing) => (
-              <div
-                className={`relative aspect-square overflow-hidden rounded-xl bg-linear-to-br rtl:bg-linear-to-bl ${heroTones[listing.tone]}`}
+              <ListingCard
+                badge={listing.badge}
+                category={listing.category}
+                glyph={listing.glyph}
+                href={`/listing/${listing.id}`}
+                image={listing.images?.[0]}
                 key={listing.id}
-              >
-                <LazyListingImage
-                  alt={listing.title}
-                  className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
-                  src={collectionImage(listing)}
-                />
-              </div>
+                location={listing.location}
+                note={listing.note}
+                patternId={`collection-${listing.id}`}
+                price={listing.price}
+                title={listing.title}
+                tone={listing.tone}
+              />
             ))
-          : Array.from({ length: 3 }).map((_, index) => (
-              <div
-                className={`relative aspect-square overflow-hidden rounded-xl bg-linear-to-br rtl:bg-linear-to-bl ${
-                  index === 0
-                    ? "from-copper to-copper-deep"
-                    : index === 1
-                      ? "from-teal to-teal-deep"
-                      : "from-brand to-brand-deep"
-                }`}
-                key={index}
-              >
-                <span className="absolute inset-0 grid place-items-center text-white/85">
-                  <MarketGlyph className="h-8 w-8" name={index === 1 ? "fashion" : "home"} />
-                </span>
-              </div>
-            ))}
+          : null}
       </div>
-      <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-teal-deep">
+      <Link className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-teal-deep" href={href}>
         {exploreLabel}
         <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-      </span>
-    </Link>
+      </Link>
+    </div>
   );
 }
 

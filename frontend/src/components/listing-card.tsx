@@ -6,6 +6,7 @@ import { ShieldCheck } from "./icons";
 import { IntentPrefetchLink } from "./intent-prefetch-link";
 import { LazyListingImage } from "./lazy-listing-image";
 import { MarketGlyph, type MarketGlyphName } from "./ornaments";
+import { resolveImageUrl } from "@/lib/images";
 
 type ListingCardProps = {
   title: string;
@@ -36,7 +37,8 @@ const placeholderColors = {
   ruby: "7d1a12",
 };
 
-function placeholderImage(_title: string, tone: ListingCardProps["tone"]) {
+function listingImage(src: string | undefined, tone: ListingCardProps["tone"]) {
+  if (src) return resolveImageUrl(src);
   return `https://placehold.co/800x600/${placeholderColors[tone]}/f4f7fa.png`;
 }
 
@@ -59,19 +61,16 @@ export function ListingCard({
       <div
         className={`relative aspect-[4/3] overflow-hidden bg-linear-to-br rtl:bg-linear-to-bl ${tones[tone]}`}
       >
-        <div className="relative flex h-full flex-col items-center justify-center gap-4 p-8 text-white">
-          <span className="grid h-20 w-20 place-items-center rounded-2xl border border-white/20 bg-white/10">
-            <MarketGlyph className="text-[2.5rem]" name={glyph} />
-          </span>
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/75">
+        <LazyListingImage
+          alt={title}
+          className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+          src={listingImage(image, tone)}
+        />
+        <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/45 to-transparent px-4 pb-3 pt-10">
+          <span className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-white/85">
             {category}
           </span>
         </div>
-        <LazyListingImage
-          alt={title}
-          className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
-          src={image || placeholderImage(title, tone)}
-        />
         {handmade ? (
           <span className="absolute start-4 top-4 z-20 whitespace-nowrap rounded-xl bg-[#F8DE7E] px-3 py-1 text-[0.64rem] font-bold uppercase tracking-[0.1em] text-charcoal shadow-sm">
             {t("handmade")}
