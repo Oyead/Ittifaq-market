@@ -1,30 +1,38 @@
 import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 
-export async function serverApiUrl(path: string): Promise<string> {
-  let base =
-    process.env.API_BASE ||
-    process.env.BACKEND_URL ||
-    "";
+function withApiBase(base: string): string {
+  const normalized = base.replace(/\/+$/, "");
+  return normalized.endsWith("/api/v1") ? normalized : `${normalized}/api/v1`;
+}
 
-  if (!base && (process.env.VERCEL || process.env.VERCEL_URL)) {
+export async function serverApiUrls(path: string): Promise<string[]> {
+  const urls: string[] = [];
+  const add = (base?: string) => {
+    if (!base) return;
+    const url = `${withApiBase(base)}${path}`;
+    if (!urls.includes(url)) urls.push(url);
+  };
+
+  add(process.env.API_BASE);
+  add(process.env.BACKEND_URL);
+
+  if (process.env.VERCEL || process.env.VERCEL_URL) {
     const requestHeaders = await headers();
     const host =
       requestHeaders.get("x-forwarded-host") || requestHeaders.get("host");
     const proto = requestHeaders.get("x-forwarded-proto") || "https";
-    if (host) base = `${proto}://${host}`;
-    else if (process.env.VERCEL_URL) base = `https://${process.env.VERCEL_URL}`;
+    if (host) add(`${proto}://${host}`);
+    else if (process.env.VERCEL_URL) add(`https://${process.env.VERCEL_URL}`);
   }
 
-  if (!base) {
-    base = process.env.NEXT_PUBLIC_API_BASE || "";
-  }
+  add(process.env.NEXT_PUBLIC_API_BASE);
+  return urls;
+}
 
-  const normalized = base.replace(/\/+$/, "");
-  const withApi = normalized.endsWith("/api/v1")
-    ? normalized
-    : `${normalized}/api/v1`;
-  return `${withApi}${path}`;
+export async function serverApiUrl(path: string): Promise<string> {
+  const urls = await serverApiUrls(path);
+  return urls[0] ?? `${withApiBase("")}${path}`;
 }
 
 export async function serverApiHeaders(extra?: HeadersInit): Promise<Headers> {

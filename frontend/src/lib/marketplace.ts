@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 
-import { serverApiHeaders, serverApiUrl } from "./server-api";
+import { serverApiHeaders, serverApiUrl, serverApiUrls } from "./server-api";
 
 export type MarketTone = "clay" | "teal" | "gold" | "ruby";
 
@@ -189,8 +189,6 @@ export const sellers: Seller[] = [
   },
 ];
 
-const INTERNAL_API_KEY = process.env.INTERNAL_API_KEY;
-
 async function serverFetch(
   url: string,
   options: { cache?: RequestCache; acceptLanguage?: string } = {},
@@ -198,9 +196,6 @@ async function serverFetch(
   const headers = await serverApiHeaders(
     options.acceptLanguage ? { "Accept-Language": options.acceptLanguage } : undefined,
   );
-  if (INTERNAL_API_KEY) {
-    headers.set("X-Ittifaq-Internal-Key", INTERNAL_API_KEY);
-  }
   if (options.cache === "no-store") {
     return fetch(url, { headers, cache: "no-store" });
   }
@@ -208,6 +203,27 @@ async function serverFetch(
     headers,
     next: { revalidate: 60 },
   });
+}
+
+async function serverFetchApi(
+  path: string,
+  options: { cache?: RequestCache; acceptLanguage?: string } = {},
+): Promise<Response | null> {
+  const urls = await serverApiUrls(path);
+  for (const url of urls) {
+    try {
+      const response = await serverFetch(url, options);
+      if (response.ok) return response;
+      if (response.status === 429) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const retry = await serverFetch(url, options);
+        if (retry.ok) return retry;
+      }
+    } catch {
+      // try next base
+    }
+  }
+  return null;
 }
 
 type ApiListing = {
@@ -369,15 +385,8 @@ function mapListing(record: ApiListing, now: number, locale = "en"): Listing | n
 
 async function fetchListings(query = ""): Promise<ApiListing[]> {
   try {
-    const response = await serverFetch(await serverApiUrl(`/listings/${query}`));
-    if (response.status === 429) {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      const retry = await serverFetch(await serverApiUrl(`/listings/${query}`));
-      if (!retry.ok) return [];
-      const body = (await retry.json()) as ListingPage;
-      return body.results ?? [];
-    }
-    if (!response.ok) return [];
+    const response = await serverFetchApi(`/listings/${query}`);
+    if (!response) return [];
     const body = (await response.json()) as ListingPage;
     return body.results ?? [];
   } catch {
@@ -407,16 +416,10 @@ export async function getListings(locale = "en"): Promise<Listing[]> {
 
 async function fetchCategories(): Promise<ApiCategory[]> {
   try {
-    const url = await serverApiUrl("/categories/?page_size=100");
-    let response = await serverFetch(url, { acceptLanguage: "en" });
-    if (response.status === 429) {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      response = await serverFetch(url, { acceptLanguage: "en" });
-    }
-    if (!response.ok) {
-      response = await serverFetch(url);
-    }
-    if (!response.ok) return [];
+    const response =
+      (await serverFetchApi("/categories/?page_size=100", { acceptLanguage: "en" })) ??
+      (await serverFetchApi("/categories/?page_size=100"));
+    if (!response) return [];
     const body = (await response.json()) as CategoryPage;
     return body.results ?? [];
   } catch {
@@ -427,22 +430,31 @@ async function fetchCategories(): Promise<ApiCategory[]> {
 export async function getCategories(locale = "en"): Promise<Category[]> {
   await connection();
 
-  const [records, tNames, tBlurbs] = await Promise.all([
+  const [records, listings, tNames, tBlurbs] = await Promise.all([
     fetchCategories(),
+    fetchAllListings(locale),
     getTranslations({ locale, namespace: "Ui.Header.categories" }),
     getTranslations({ locale, namespace: "Ui.CategoryBlurbs" }),
   ]);
   const bySlug = new Map(
     records.map((record) => [slugify(record.name), record]),
   );
+  const countsFromListings = new Map<string, number>();
+  for (const listing of listings) {
+    countsFromListings.set(
+      listing.category,
+      (countsFromListings.get(listing.category) ?? 0) + 1,
+    );
+  }
   return categoryDefinitions.map((category) => {
     const record = bySlug.get(category.slug);
+    const apiCount = record?.listing_count ?? 0;
     return {
       ...category,
       name: tNames(category.slug),
       blurb: tBlurbs(category.slug),
       id: record?.id,
-      count: record?.listing_count ?? 0,
+      count: apiCount > 0 ? apiCount : (countsFromListings.get(category.slug) ?? 0),
     };
   });
 }
@@ -452,11 +464,10 @@ export const getListing = cache(
     await connection();
 
     try {
-      const response = await serverFetch(
-        await serverApiUrl(`/listings/?slug=${encodeURIComponent(id)}`),
-        { cache: "no-store" },
-      );
-      if (!response.ok) return undefined;
+      const response = await serverFetchApi(`/listings/?slug=${encodeURIComponent(id)}`, {
+        cache: "no-store",
+      });
+      if (!response) return undefined;
       const body = (await response.json()) as ListingPage;
       const record = body.results?.[0];
       if (!record) return undefined;
@@ -562,11 +573,10 @@ export const getSellerProfile = cache(
     await connection();
 
     try {
-      const response = await serverFetch(
-        await serverApiUrl(`/sellers/${encodeURIComponent(id)}/`),
-        { cache: "no-store" },
-      );
-      if (!response.ok) return undefined;
+      const response = await serverFetchApi(`/sellers/${encodeURIComponent(id)}/`, {
+        cache: "no-store",
+      });
+      if (!response) return undefined;
 
       const record = (await response.json()) as ApiSeller;
       return {
