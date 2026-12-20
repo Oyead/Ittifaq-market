@@ -82,7 +82,7 @@ function CollectionCard({
                 {listing?.category ?? ""}
               </span>
             </div>
-            {listing?.images?.[0] ? (
+            {listing?.images?.[0] && resolveImageUrl(listing.images[0]) ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 alt={listing.title}
