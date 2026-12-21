@@ -78,9 +78,8 @@ async function getInitialSession() {
   const cookieName = process.env.REFRESH_COOKIE_NAME ?? "ittifaq_refresh";
   const hasRefresh = cookieStore.getAll(cookieName).length > 0;
   if (!hasRefresh) {
-    // Can't see refresh cookie on the Next origin (common in cross-origin dev
-    // where cookie path/domain belongs to the backend). Let client bootstrap
-    // decide via BFF/direct refresh fallback.
+    // Refresh cookie path is /api/v1/auth, so Next.js page/layout requests
+    // won't receive it. Let client bootstrap refresh via /api/v1/auth/refresh.
     return { user: null, accessToken: null, ready: false };
   }
   const cookieHeader = cookieStore.toString();
@@ -98,10 +97,9 @@ async function getInitialSession() {
     forwardedFor: headerStore.get("x-forwarded-for") ?? undefined,
   });
 
-  // Read-only: validates cookie without rotating it, so it's safe during SSR
-  // (Server Components cannot persist Set-Cookie). The client AuthProvider
-  // then calls POST /api/auth/session (Route Handler) which rotates and
-  // forwards Set-Cookie to the browser.
+  // Read-only: validates cookie without rotating it (SSR can't persist
+  // Set-Cookie). Client then refreshes via backend /auth/refresh to rotate and
+  // persist the cookie + get a fresh access token.
   if (result.ok) return { ...result.data, ready: true };
   const definitive = result.status === 401 || result.status === 403;
   return { user: null, accessToken: null, ready: definitive };

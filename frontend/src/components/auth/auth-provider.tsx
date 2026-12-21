@@ -48,8 +48,7 @@ export function AuthProvider({
     bootstrapSession()
       .then((next) => {
         if (!active) return;
-        // A definitive "no session" (401) returns null; clear it.
-        // Transient failures throw and are handled below.
+        // Definitive no-session (401) => null. Transient failures throw.
         setUser(next);
       })
       .catch(() => {

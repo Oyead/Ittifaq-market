@@ -63,45 +63,21 @@ function isAuthEndpoint(path: string): boolean {
 }
 
 async function performRefresh(): Promise<SessionPayload | null> {
-  // Same-origin BFF route forwards the httpOnly refresh cookie to the backend
-  // and copies rotated Set-Cookie headers back to the browser response.
-  const response = await fetch("/api/auth/session", {
+  // Call backend refresh directly. Cookie path is /api/v1/auth so the browser
+  // only sends it to /api/v1/auth/* (not to Next /api/* routes or pages).
+  // Vercel also rewrites /api/* to backend, so a Next BFF route is not viable.
+  // Refresh response already includes {accessToken, user} (no /auth/me needed).
+  const headers = new Headers();
+  const csrf = getCsrfToken();
+  if (csrf) headers.set("X-CSRFToken", csrf);
+
+  const response = await fetch(`${API_BASE}/auth/refresh/`, {
     method: "POST",
+    headers,
     credentials: "include",
     cache: "no-store",
-    headers: { Accept: "application/json" },
   });
-
-  // Cross-origin dev fallback: when frontend/backend are on different origins
-  // the refresh cookie isn't sent to the Next.js origin, so the BFF can't see it.
-  // Fall back to direct backend refresh (browser sends cookie to backend origin).
-  if (response.status === 401) {
-    const headers = new Headers();
-    const csrf = getCsrfToken();
-    if (csrf) headers.set("X-CSRFToken", csrf);
-    const direct = await fetch(`${API_BASE}/auth/refresh/`, {
-      method: "POST",
-      headers,
-      credentials: "include",
-      cache: "no-store",
-    });
-    if (direct.status === 401 || direct.status === 403) {
-      accessToken = null;
-      return null;
-    }
-    if (!direct.ok) {
-      throw new Error(`Session refresh failed (${direct.status})`);
-    }
-    const body = (await direct.json()) as Partial<SessionPayload>;
-    if (typeof body.accessToken !== "string" || !body.accessToken || !body.user) {
-      accessToken = null;
-      return null;
-    }
-    accessToken = body.accessToken;
-    return { accessToken: body.accessToken, user: body.user as SessionUser };
-  }
-
-  if (response.status === 403) {
+  if (response.status === 401 || response.status === 403) {
     accessToken = null;
     return null;
   }

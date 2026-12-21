@@ -25,6 +25,8 @@ function backendBases(): string[] {
   // Server-side only: prefer internal/service URLs, never expose secrets.
   add(process.env.API_BASE);
   add(process.env.BACKEND_URL);
+  // NEXT_PUBLIC_API_BASE may point at a public origin that doesn't reach the
+  // backend in the same way; keep as fallback.
   add(process.env.NEXT_PUBLIC_API_BASE);
   add("http://backend:8000/api/v1");
   add("http://127.0.0.1:8000/api/v1");
@@ -41,6 +43,12 @@ function getSetCookies(headers: Headers): string[] {
   return single ? [single] : [];
 }
 
+function hasRefreshCookie(cookieHeader: string): boolean {
+  const name = process.env.REFRESH_COOKIE_NAME ?? "ittifaq_refresh";
+  // Match `name=` as a cookie pair boundary.
+  return cookieHeader.split(/;\s*/).some((part) => part.startsWith(`${name}=`) && part.length > name.length + 1);
+}
+
 async function postAuthEndpoint(
   endpoint: "refresh" | "session",
   options: {
@@ -52,7 +60,10 @@ async function postAuthEndpoint(
   },
 ): Promise<SessionResult> {
   const cookieHeader = options.cookieHeader?.trim();
-  if (!cookieHeader) {
+  if (!cookieHeader || !hasRefreshCookie(cookieHeader)) {
+    // No refresh cookie present for this origin/path. Do NOT call backend,
+    // otherwise backend will respond with "missing refresh token" + a
+    // Set-Cookie that clears the real cookie.
     return { ok: false, status: 401, data: null, setCookies: [] };
   }
 
