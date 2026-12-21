@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import {cookies, headers} from "next/headers";
 import {notFound} from "next/navigation";
 import {NextIntlClientProvider, hasLocale} from "next-intl";
 import {getMessages, getTranslations, setRequestLocale} from "next-intl/server";
@@ -7,6 +8,7 @@ import {getMessages, getTranslations, setRequestLocale} from "next-intl/server";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { OfflineBanner } from "@/components/offline-banner";
 import {routing} from "@/i18n/routing";
+import { readSessionCookie } from "@/lib/auth-session";
 
 import "./globals.css";
 
@@ -71,6 +73,40 @@ export async function generateMetadata({
   };
 }
 
+async function getInitialSession() {
+  const cookieStore = await cookies();
+  const cookieName = process.env.REFRESH_COOKIE_NAME ?? "ittifaq_refresh";
+  const hasRefresh = cookieStore.getAll(cookieName).length > 0;
+  if (!hasRefresh) {
+    // Can't see refresh cookie on the Next origin (common in cross-origin dev
+    // where cookie path/domain belongs to the backend). Let client bootstrap
+    // decide via BFF/direct refresh fallback.
+    return { user: null, accessToken: null, ready: false };
+  }
+  const cookieHeader = cookieStore.toString();
+
+  const headerStore = await headers();
+  const proto = headerStore.get("x-forwarded-proto") ?? "http";
+  const host = headerStore.get("x-forwarded-host") ?? headerStore.get("host");
+  const origin = host ? `${proto}://${host}` : undefined;
+
+  const result = await readSessionCookie({
+    cookieHeader,
+    origin,
+    referer: origin,
+    userAgent: headerStore.get("user-agent") ?? undefined,
+    forwardedFor: headerStore.get("x-forwarded-for") ?? undefined,
+  });
+
+  // Read-only: validates cookie without rotating it, so it's safe during SSR
+  // (Server Components cannot persist Set-Cookie). The client AuthProvider
+  // then calls POST /api/auth/session (Route Handler) which rotates and
+  // forwards Set-Cookie to the browser.
+  if (result.ok) return { ...result.data, ready: true };
+  const definitive = result.status === 401 || result.status === 403;
+  return { user: null, accessToken: null, ready: definitive };
+}
+
 export default async function RootLayout({
   children,
   params,
@@ -81,7 +117,10 @@ export default async function RootLayout({
   const {locale} = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const messages = await getMessages();
+  const [messages, initialSession] = await Promise.all([
+    getMessages(),
+    getInitialSession(),
+  ]);
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
@@ -94,7 +133,13 @@ export default async function RootLayout({
     >
       <body>
         <NextIntlClientProvider messages={messages}>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider
+            initialAccessToken={initialSession.accessToken}
+            initialUser={initialSession.user}
+            initialReady={initialSession.ready}
+          >
+            {children}
+          </AuthProvider>
           <OfflineBanner />
         </NextIntlClientProvider>
       </body>

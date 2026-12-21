@@ -1,26 +1,11 @@
 import {
   apiFetch,
-  refreshAccessToken,
+  refreshSession,
   setAccessToken,
+  type SessionUser,
 } from "./api";
 
-export type CurrentUser = {
-  user_id: number;
-  phone: string;
-  user_email: string | null;
-  user_name: string;
-  user_dob?: string | null;
-  picture_url?: string | null;
-  location?: string | null;
-  is_verified?: boolean;
-  phone_verified_at: string | null;
-  email_verified_at?: string | null;
-  rating_avg?: string | number;
-  rating_count?: number;
-  created_at?: string;
-  roles: string[];
-  seller_tier: string | null;
-};
+export type CurrentUser = SessionUser;
 
 export type OtpRequestResult = {
   detail: string;
@@ -111,14 +96,8 @@ export function getCurrentUser(): Promise<CurrentUser> {
 }
 
 export async function bootstrapSession(): Promise<CurrentUser | null> {
-  const refreshed = await refreshAccessToken();
-  if (!refreshed) return null;
-  try {
-    return await getCurrentUser();
-  } catch {
-    setAccessToken(null);
-    return null;
-  }
+  const session = await refreshSession();
+  return session?.user ?? null;
 }
 
 export async function logout(): Promise<void> {

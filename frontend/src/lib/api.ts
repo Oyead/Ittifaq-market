@@ -10,8 +10,28 @@ const AUTH_ENDPOINTS = [
   "/auth/logout-all/",
 ];
 
+export type SessionUser = {
+  user_id: number;
+  phone: string;
+  user_email: string | null;
+  user_name: string;
+  user_dob?: string | null;
+  picture_url?: string | null;
+  location?: string | null;
+  is_verified?: boolean;
+  phone_verified_at: string | null;
+  email_verified_at?: string | null;
+  rating_avg?: string | number;
+  rating_count?: number;
+  created_at?: string;
+  roles: string[];
+  seller_tier: string | null;
+};
+
+type SessionPayload = { accessToken: string; user: SessionUser };
+
 let accessToken: string | null = null;
-let refreshPromise: Promise<boolean> | null = null;
+let refreshPromise: Promise<SessionPayload | null> | null = null;
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
@@ -42,41 +62,72 @@ function isAuthEndpoint(path: string): boolean {
   return AUTH_ENDPOINTS.some((endpoint) => path.startsWith(endpoint));
 }
 
-async function performRefresh(): Promise<boolean> {
-  const headers = new Headers();
-  const csrf = getCsrfToken();
-  if (csrf) headers.set("X-CSRFToken", csrf);
+async function performRefresh(): Promise<SessionPayload | null> {
+  // Same-origin BFF route forwards the httpOnly refresh cookie to the backend
+  // and copies rotated Set-Cookie headers back to the browser response.
+  const response = await fetch("/api/auth/session", {
+    method: "POST",
+    credentials: "include",
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
 
-  try {
-    const response = await fetch(`${API_BASE}/auth/refresh/`, {
+  // Cross-origin dev fallback: when frontend/backend are on different origins
+  // the refresh cookie isn't sent to the Next.js origin, so the BFF can't see it.
+  // Fall back to direct backend refresh (browser sends cookie to backend origin).
+  if (response.status === 401) {
+    const headers = new Headers();
+    const csrf = getCsrfToken();
+    if (csrf) headers.set("X-CSRFToken", csrf);
+    const direct = await fetch(`${API_BASE}/auth/refresh/`, {
       method: "POST",
       headers,
       credentials: "include",
+      cache: "no-store",
     });
-    if (!response.ok) {
+    if (direct.status === 401 || direct.status === 403) {
       accessToken = null;
-      return false;
+      return null;
     }
-    const body = (await response.json()) as { accessToken?: string };
-    if (!body.accessToken) {
+    if (!direct.ok) {
+      throw new Error(`Session refresh failed (${direct.status})`);
+    }
+    const body = (await direct.json()) as Partial<SessionPayload>;
+    if (typeof body.accessToken !== "string" || !body.accessToken || !body.user) {
       accessToken = null;
-      return false;
+      return null;
     }
     accessToken = body.accessToken;
-    return true;
-  } catch {
-    accessToken = null;
-    return false;
+    return { accessToken: body.accessToken, user: body.user as SessionUser };
   }
+
+  if (response.status === 403) {
+    accessToken = null;
+    return null;
+  }
+  if (!response.ok) {
+    throw new Error(`Session refresh failed (${response.status})`);
+  }
+  const body = (await response.json()) as Partial<SessionPayload>;
+  if (typeof body.accessToken !== "string" || !body.accessToken || !body.user) {
+    accessToken = null;
+    return null;
+  }
+  accessToken = body.accessToken;
+  return { accessToken: body.accessToken, user: body.user as SessionUser };
 }
 
-export function refreshAccessToken(): Promise<boolean> {
+export function refreshSession(): Promise<SessionPayload | null> {
   if (!refreshPromise) {
     refreshPromise = performRefresh().finally(() => {
       refreshPromise = null;
     });
   }
   return refreshPromise;
+}
+
+export async function refreshAccessToken(): Promise<boolean> {
+  return (await refreshSession()) !== null;
 }
 
 async function send(url: string, options: RequestInit): Promise<Response> {

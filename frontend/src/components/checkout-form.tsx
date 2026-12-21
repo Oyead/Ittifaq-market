@@ -70,8 +70,8 @@ export function CheckoutForm({
       return;
     }
 
-    if (!ready) return;
     if (!user) {
+      if (!ready) return;
       router.push(`/login?next=${encodeURIComponent(`/checkout?listing=${listingId}`)}`);
       return;
     }

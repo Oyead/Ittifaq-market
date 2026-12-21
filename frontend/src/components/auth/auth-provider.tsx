@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { bootstrapSession, logout, type CurrentUser } from "@/lib/auth";
+import { setAccessToken } from "@/lib/api";
 
 type AuthContextValue = {
   user: CurrentUser | null;
@@ -22,18 +23,38 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<CurrentUser | null>(null);
-  const [ready, setReady] = useState(false);
+export function AuthProvider({
+  children,
+  initialUser = null,
+  initialAccessToken = null,
+  initialReady = false,
+}: {
+  children: ReactNode;
+  initialUser?: CurrentUser | null;
+  initialAccessToken?: string | null;
+  initialReady?: boolean;
+}) {
+  const [user, setUser] = useState<CurrentUser | null>(initialUser);
+  const [ready, setReady] = useState(initialReady);
+
+  useEffect(() => {
+    if (initialAccessToken) {
+      setAccessToken(initialAccessToken);
+    }
+  }, [initialAccessToken]);
 
   useEffect(() => {
     let active = true;
     bootstrapSession()
       .then((next) => {
-        if (active) setUser(next);
+        if (!active) return;
+        // A definitive "no session" (401) returns null; clear it.
+        // Transient failures throw and are handled below.
+        setUser(next);
       })
       .catch(() => {
-        if (active) setUser(null);
+        // Keep SSR-provided user on transient refresh failure.
+        if (active && initialUser === null) setUser(null);
       })
       .finally(() => {
         if (active) setReady(true);
@@ -41,7 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialUser]);
 
   const setSessionUser = useCallback((next: CurrentUser | null) => {
     setUser(next);

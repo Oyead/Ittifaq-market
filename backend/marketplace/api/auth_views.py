@@ -257,6 +257,45 @@ class RefreshView(APIView):
         return response
 
 
+class SessionView(APIView):
+    """Read-only session bootstrap for SSR.
+
+    Validates the refresh cookie and returns {accessToken, user} WITHOUT
+    rotating the refresh token and WITHOUT setting a Set-Cookie. This is safe
+    to call from a Next.js Server Component render (which cannot persist
+    Set-Cookie). The client follows up with /auth/refresh (via the BFF route)
+    to rotate/persist the cookie.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_scope = "refresh"
+
+    def post(self, request):
+        forbidden = _origin_forbidden(request)
+        if forbidden:
+            return forbidden
+        raw_token = tokens.read_refresh_cookie(request)
+        if not raw_token:
+            return Response(
+                {"detail": "Refresh token is missing"},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+        try:
+            access_token, user = tokens.read_session(raw_token)
+        except tokens.RefreshError as exc:
+            return Response(
+                {"detail": str(exc)}, status=status.HTTP_401_UNAUTHORIZED
+            )
+
+        return Response(
+            {
+                "accessToken": access_token,
+                "user": UserSelfSerializer(user, context={"request": request}).data,
+            }
+        )
+
+
 class LogoutView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]

@@ -419,9 +419,9 @@
         "fawryName": "Fawry",
         "fawryDesc": "Pay in cash at any Fawry outlet",
         "fawryTag": "Cash",
-        "codName": "Cash on delivery",
-        "codDesc": "Pay in cash when the item is delivered",
-        "codTag": "Cash"
+        "cashondeliveryName": "Cash on delivery",
+        "cashondeliveryDesc": "Pay in cash when the item is delivered",
+        "cashondeliveryTag": "Cash"
       },
       "review": "Review",
       "agreeText": "I have read the listing, understand the condition notes, and agree to the marketplace terms. I know to keep payment and conversation inside Ittifaq.",

@@ -145,6 +145,43 @@ def _current_user(token):
     return User.objects.only("user_id", "token_version").get(pk=token.user_id)
 
 
+def read_session(raw_token):
+    """Validate a refresh cookie without rotating it.
+
+    Used for server-side session bootstrap (SSR). Returns (access_token, user)
+    or raises RefreshError. Does not mutate token state, so it is safe to call
+    from a Server Component render that cannot persist rotated Set-Cookie.
+    """
+    token_hash = hash_refresh_token(raw_token)
+    now = timezone.now()
+    token = RefreshToken.objects.filter(token_hash=token_hash).first()
+    if token is None:
+        raise RefreshError("Invalid refresh token")
+
+    family = RefreshTokenFamily.objects.filter(pk=token.family_id).first()
+    if family is None or family.revoked_at is not None:
+        raise RefreshError("Session has been revoked")
+    if family.absolute_expires_at <= now:
+        raise RefreshError("Session has expired")
+
+    # Accept the current token, or a just-rotated token still within grace
+    # (benign replay window), but never a reused/expired token.
+    if token.revoked_at is not None:
+        grace = int(settings.JWT_REFRESH_GRACE_SECONDS)
+        benign = (
+            token.revoked_reason == RefreshTokenFamily.RevokedReason.ROTATED
+            and grace > 0
+            and (now - token.revoked_at).total_seconds() <= grace
+        )
+        if not benign:
+            raise RefreshError("Refresh token has already been used")
+    elif token.expires_at <= now:
+        raise RefreshError("Refresh token has expired")
+
+    user = User.objects.get(pk=token.user_id)
+    return issue_access_token(user, family.id), user
+
+
 def _revoke_family_locked(family, reason, now=None):
     now = now or timezone.now()
     if family.revoked_at is None:

@@ -13,6 +13,7 @@ from .auth_views import (
     RegisterView,
     RoleGrantView,
     SellerVerificationView,
+    SessionView,
     SetPasswordView,
 )
 
@@ -33,6 +34,7 @@ urlpatterns = [
         name="auth-password-reset-confirm",
     ),
     path("refresh/", RefreshView.as_view(), name="auth-refresh"),
+    path("session/", SessionView.as_view(), name="auth-session"),
     path("logout/", LogoutView.as_view(), name="auth-logout"),
     path("logout-all/", LogoutAllView.as_view(), name="auth-logout-all"),
     path("me/", MeView.as_view(), name="auth-me"),
