@@ -23,6 +23,16 @@ function acceptAuthResponse(response: AuthResponse): CurrentUser {
   return response.user;
 }
 
+export function sanitizeNextPath(value?: string | string[] | null): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (typeof raw !== "string") return undefined;
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) {
+    return undefined;
+  }
+  if (raw.includes("\\") || /[\u0000-\u001f]/.test(raw)) return undefined;
+  return raw;
+}
+
 export async function register(input: {
   user_name: string;
   user_email: string;

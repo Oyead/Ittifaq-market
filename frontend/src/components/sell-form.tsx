@@ -1,7 +1,7 @@
 "use client";
 
 import {Link, useRouter} from "@/i18n/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { useAuth } from "@/components/auth/auth-provider";
@@ -10,6 +10,11 @@ import { MarketSelect } from "@/components/market-select";
 import { SellPhotoPicker } from "@/components/sell-photo-picker";
 import { TrustStrip } from "@/components/ui";
 import { createListing } from "@/lib/listings";
+import {
+  clearQuickSellDraft,
+  readQuickSellDraft,
+  saveQuickSellDraft,
+} from "@/lib/quick-sell-draft";
 import type { Category } from "@/lib/marketplace";
 
 const CONDITION_OPTIONS = [
@@ -61,39 +66,60 @@ function slugify(value: string): string {
     .slice(0, 120);
 }
 
+type SellFormProps = {
+  categories: Category[];
+  defaultTitle?: string;
+  defaultPrice?: string;
+  defaultCategory?: string;
+};
+
+function resolveInitialCategory(categories: Category[], slug: string): string {
+  return categories.some((category) => category.slug === slug)
+    ? slug
+    : (categories[0]?.slug ?? "");
+}
+
 export function SellForm({
   categories,
   defaultTitle = "",
   defaultPrice = "",
   defaultCategory,
-}: {
-  categories: Category[];
-  defaultTitle?: string;
-  defaultPrice?: string;
-  defaultCategory?: string;
-}) {
+}: SellFormProps) {
   const router = useRouter();
   const t = useTranslations("Ui.SellForm");
   const tHeader = useTranslations("Ui.Header");
   const tSeller = useTranslations("Ui.Seller");
   const { user, ready } = useAuth();
+  const [draft] = useState(readQuickSellDraft);
 
-  const [title, setTitle] = useState(defaultTitle);
-  const [categorySlug, setCategorySlug] = useState(
-    categories.some((category) => category.slug === defaultCategory)
-      ? (defaultCategory as string)
-      : (categories[0]?.slug ?? ""),
+  const [title, setTitle] = useState(() =>
+    defaultTitle || (draft?.title ? draft.title.slice(0, 140) : ""),
   );
+  const [categorySlug, setCategorySlug] = useState(() => {
+    if (defaultCategory) return resolveInitialCategory(categories, defaultCategory);
+    if (draft?.category) return resolveInitialCategory(categories, draft.category);
+    return categories[0]?.slug ?? "";
+  });
   const [condition, setCondition] = useState("Excellent");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
   const [delivery, setDelivery] = useState("Pickup or local delivery");
-  const [price, setPrice] = useState(defaultPrice);
+  const [price, setPrice] = useState(() =>
+    defaultPrice || (draft?.price ? draft.price.replace(/[^\d.]/g, "").slice(0, 12) : ""),
+  );
   const [offers, setOffers] = useState("Yes, quietly");
   const [agreed, setAgreed] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!title && !price) {
+      clearQuickSellDraft();
+      return;
+    }
+    saveQuickSellDraft({ title, category: categorySlug, price });
+  }, [title, categorySlug, price]);
 
   const categoryOptions = useMemo(
     () => categories.map((c) => ({ label: c.name, value: c.slug })),
@@ -118,7 +144,7 @@ export function SellForm({
 
     if (!ready) return;
     if (!user) {
-      router.push("/login?next=/sell");
+      router.push("/login?next=%2Fsell");
       return;
     }
     if (!title.trim()) {
@@ -166,6 +192,7 @@ export function SellForm({
         slug,
         images: photos,
       });
+      clearQuickSellDraft();
       const destination = created.slug || slug;
       if (created.status && created.status !== "active") {
         setError(t("needsReview"));
@@ -223,10 +250,10 @@ export function SellForm({
               <div className="block">
                 <span className="field-label">{t("category")}</span>
                 <MarketSelect
-                  defaultValue={categorySlug}
                   name="category"
                   onValueChange={setCategorySlug}
                   options={categoryOptions}
+                  value={categorySlug}
                 />
               </div>
               <div className="block">
@@ -321,7 +348,7 @@ export function SellForm({
 
             {!ready ? null : !user ? (
               <p className="mt-4 text-sm text-ink-soft">
-                <Link className="font-bold text-brand underline decoration-brand/30" href="/login?next=/sell">
+                <Link className="font-bold text-brand underline decoration-brand/30" href="/login?next=%2Fsell">
                   {t("signIn")}
                 </Link>{" "}
                 {t("signInSuffix")}

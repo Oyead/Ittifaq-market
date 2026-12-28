@@ -1,7 +1,7 @@
 "use client";
 
 import {useTranslations} from "next-intl";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { useState, type FormEvent } from "react";
 
 import { register, type CurrentUser } from "@/lib/auth";
@@ -13,7 +13,7 @@ import {
 } from "./password-requirements";
 import { VerifyPhone } from "./verify-phone";
 
-export function RegisterForm() {
+export function RegisterForm({ nextPath }: { nextPath?: string }) {
   const router = useRouter();
   const t = useTranslations("Ui.Auth.Register");
   const { setSessionUser } = useAuth();
@@ -62,7 +62,7 @@ export function RegisterForm() {
         <VerifyPhone
           onVerified={(next) => {
             setSessionUser(next);
-            router.push("/");
+            router.push(nextPath || "/");
           }}
           phone={user.phone}
         />

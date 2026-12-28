@@ -4,6 +4,7 @@ import {Link} from "@/i18n/navigation";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
+import { sanitizeNextPath } from "@/lib/auth";
 export const instant = false;
 
 export async function generateMetadata({params}: {params: Promise<{locale: string}>}): Promise<Metadata> {
@@ -15,8 +16,16 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
   };
 }
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
   const t = await getTranslations("Ui.Auth.Pages");
+  const nextPath = sanitizeNextPath((await searchParams).next);
+  const registerHref = nextPath
+    ? `/register?next=${encodeURIComponent(nextPath)}`
+    : "/register";
 
   return (
     <AuthShell
@@ -27,7 +36,7 @@ export default async function LoginPage() {
           {t("loginFooterNew")}{" "}
           <Link
             className="font-bold text-copper-deep underline decoration-copper/40 underline-offset-4 transition hover:text-teal-deep"
-            href="/register"
+            href={registerHref}
           >
             {t("loginFooterCreate")}
           </Link>
@@ -35,7 +44,7 @@ export default async function LoginPage() {
       }
       title={t("loginTitle")}
     >
-      <LoginForm />
+      <LoginForm nextPath={nextPath} />
     </AuthShell>
   );
 }

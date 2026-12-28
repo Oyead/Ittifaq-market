@@ -1,8 +1,8 @@
 "use client";
 
 import {useLocale, useTranslations} from "next-intl";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter } from "@/i18n/navigation";
+import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth/auth-provider";
 import { MarketSelect } from "@/components/market-select";
@@ -53,7 +53,16 @@ export function CheckoutForm({
   const [city, setCity] = useState("");
   const [formValid, setFormValid] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [navigating, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const activeRef = useRef(false);
+
+  useEffect(() => {
+    activeRef.current = true;
+    return () => {
+      activeRef.current = false;
+    };
+  }, []);
 
   function refreshValidity(event: FormEvent<HTMLFormElement>) {
     setFormValid(event.currentTarget.checkValidity());
@@ -90,11 +99,15 @@ export function CheckoutForm({
         note: String(data.get("note") ?? ""),
         location: [data.get("address"), data.get("city")].filter(Boolean).join(", "),
       });
-      router.push(
-        `/mock-checkout/${result.order.order_id}?payment=${result.payment.id}&listing=${listingId}`,
-      );
+      if (!activeRef.current) return;
+      startTransition(() => {
+        router.push(
+          `/mock-checkout/${result.order.order_id}?payment=${result.payment.id}&listing=${listingId}`,
+        );
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : t("startError"));
+    } finally {
       setSubmitting(false);
     }
   }
@@ -127,7 +140,7 @@ export function CheckoutForm({
               className="input-market"
               inputMode="tel"
               name="phone"
-              pattern="[+0-9][0-9\s-]{9,16}"
+              pattern="[+0-9][0-9\s\-]{9,16}"
               placeholder={t("phonePlaceholder")}
               required
               title={t("phoneTitle")}
@@ -262,10 +275,12 @@ export function CheckoutForm({
         ) : null}
         <button
           className="btn-primary mt-5 w-full disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-          disabled={!formValid || !city || submitting}
+          disabled={!formValid || !city || submitting || navigating}
           type="submit"
         >
-          {submitting ? t("creating") : t("pay", {amount: formatPrice(total, locale)})}
+          {submitting || navigating
+            ? t("creating")
+            : t("pay", {amount: formatPrice(total, locale)})}
         </button>
       </section>
     </form>

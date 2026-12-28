@@ -9,7 +9,7 @@ import { loginWithPassword, type CurrentUser } from "@/lib/auth";
 import { useAuth } from "./auth-provider";
 import { VerifyPhone } from "./verify-phone";
 
-export function LoginForm() {
+export function LoginForm({ nextPath }: { nextPath?: string }) {
   const router = useRouter();
   const t = useTranslations("Ui.Auth.Login");
   const { setSessionUser } = useAuth();
@@ -28,7 +28,7 @@ export function LoginForm() {
       const next = await loginWithPassword(identifier, password);
       setSessionUser(next);
       if (next.phone_verified_at) {
-        router.push("/");
+        router.push(nextPath || "/");
         return;
       }
       setUser(next);
@@ -51,7 +51,7 @@ export function LoginForm() {
         <VerifyPhone
           onVerified={(next) => {
             setSessionUser(next);
-            router.push("/");
+            router.push(nextPath || "/");
           }}
           phone={user.phone}
         />

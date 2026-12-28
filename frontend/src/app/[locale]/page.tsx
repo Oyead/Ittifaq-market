@@ -11,8 +11,8 @@ import {
   MessageCircle,
   ShieldCheck,
 } from "@/components/icons";
+import { HomeQuickSellForm } from "@/components/home-quick-sell-form";
 import { ListingCard } from "@/components/listing-card";
-import { MarketSelect } from "@/components/market-select";
 import { MarketGlyph } from "@/components/ornaments";
 import { PlatformTag } from "@/components/platform-tag";
 import { SiteFooter } from "@/components/site-footer";
@@ -190,48 +190,7 @@ export default async function Home({params}: {params: Promise<{locale: string}>}
               <p className="mt-2 text-sm leading-6 text-ink-soft">
                 {t("sellBody")}
               </p>
-              <form action="/sell" className="mt-5 space-y-3" method="get">
-                <label className="block">
-                  <span className="field-label">{t("whatSelling")}</span>
-                  <input
-                    className="input-market"
-                    name="title"
-                    placeholder={t("whatSellingPlaceholder")}
-                    type="text"
-                  />
-                </label>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="block">
-                    <span className="field-label">{t("category")}</span>
-                    <MarketSelect
-                      defaultValue=""
-                      name="category"
-                      options={[
-                        { label: tUi("chooseOne"), value: "" },
-                        ...marketCategories.map((category) => ({
-                          label: category.name,
-                          value: category.slug,
-                        })),
-                      ]}
-                      placeholder={tUi("chooseOne")}
-                    />
-                  </div>
-                  <label className="block">
-                    <span className="field-label">{tUi("priceEgp")}</span>
-                    <input
-                      className="input-market"
-                      inputMode="numeric"
-                      name="price"
-                      placeholder={tUi("pricePlaceholder")}
-                      type="text"
-                    />
-                  </label>
-                </div>
-                <button className="btn-primary w-full" type="submit">
-                  {t("quickSell")}
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </form>
+              <HomeQuickSellForm categories={marketCategories} />
             </div>
           </div>
         </div>
