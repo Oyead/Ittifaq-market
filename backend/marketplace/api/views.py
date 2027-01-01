@@ -886,6 +886,7 @@ MOCK_PAYMENT_METHODS = {
     "instapay": (Payment.Method.BANK_TRANSFER, "instapay"),
     "wallet": (Payment.Method.WALLET, "mobile_wallet"),
     "fawry": (Payment.Method.CASH, "fawry"),
+    "cashondelivery": (Payment.Method.CASH, "cash_on_delivery"),
 }
 
 

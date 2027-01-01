@@ -429,7 +429,7 @@ class MockCheckoutCreateSerializer(serializers.Serializer):
     )
     location = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     payment_method = serializers.ChoiceField(
-        choices=["card", "instapay", "wallet", "fawry"]
+        choices=["card", "instapay", "wallet", "fawry", "cashondelivery"]
     )
     name = serializers.CharField(max_length=200, required=False, allow_blank=True)
     phone = serializers.CharField(max_length=32, required=False, allow_blank=True)

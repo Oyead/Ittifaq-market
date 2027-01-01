@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/format";
 import {
   addToCart,
   cartCount,
+  DELIVERY_FEE,
   getCartSnapshot,
   getEmptyCartSnapshot,
   MAX_CART_QUANTITY,
@@ -20,8 +21,6 @@ import {
   writeCart,
   type CartListing,
 } from "@/lib/cart";
-
-const DELIVERY_FEE = 35;
 
 const emptySubscribe = () => () => {};
 const getClient = () => true;

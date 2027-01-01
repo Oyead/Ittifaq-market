@@ -405,6 +405,16 @@ class OrderTests(APITestCase):
         response = self.client.get(reverse("order-detail", args=[order.order_id]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_mock_checkout_accepts_cash_on_delivery(self):
+        self.client.force_authenticate(user=self.buyer)
+        response = self.client.post(
+            reverse("order-mock-checkout"),
+            {"listing": self.listing.listing_id, "payment_method": "cashondelivery"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["payment"]["provider"], "cash_on_delivery")
+
     def test_order_status_transitions(self):
         order = Order.objects.create(
             listing=self.listing,

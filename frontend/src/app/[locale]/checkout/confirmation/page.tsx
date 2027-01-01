@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import {getLocale, getTranslations} from "next-intl/server";
 import {Link} from "@/i18n/navigation";
-import {notFound} from "next/navigation";
 import { MashrabiyaOverlay, OrnateDivider } from "@/components/ornaments";
 import { ArrowRight } from "@/components/icons";
 import { MarketShell } from "@/components/market-shell";
@@ -25,11 +24,10 @@ export default async function ConfirmationPage({ searchParams }: ConfirmationPag
   const t = await getTranslations("Ui.Confirmation");
   const params = await searchParams;
   const allListings = await getListings(locale);
-  const item =
-    (params.listing ? allListings.find((listing) => listing.id === params.listing) : undefined) ??
-    allListings[0];
-  if (!item) notFound();
-  const seller = getSeller(item.sellerId, locale);
+  const item = params.listing
+    ? allListings.find((listing) => listing.id === params.listing)
+    : undefined;
+  const seller = item ? getSeller(item.sellerId, locale) : undefined;
 
   return (
     <MarketShell>
@@ -63,14 +61,22 @@ export default async function ConfirmationPage({ searchParams }: ConfirmationPag
 
         <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-center">
           <div className="rounded-2xl border border-border bg-cream/85 p-6 shadow-soft">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            {item ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">{t("theFind")}</p>
+                  <h2 className="mt-1 font-display text-2xl text-ink">{item.title}</h2>
+                  <p className="mt-1 text-xs text-ink-soft">{item.category} · {item.condition}</p>
+                </div>
+                <PriceTag>{item.price}</PriceTag>
+              </div>
+            ) : (
               <div>
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand">{t("theFind")}</p>
-                <h2 className="mt-1 font-display text-2xl text-ink">{item.title}</h2>
-                <p className="mt-1 text-xs text-ink-soft">{item.category} · {item.condition}</p>
+                <h2 className="mt-1 font-display text-2xl text-ink">{t("multipleFindsTitle")}</h2>
+                <p className="mt-1 text-sm text-ink-soft">{t("multipleFindsBody")}</p>
               </div>
-              <PriceTag>{item.price}</PriceTag>
-            </div>
+            )}
             <OrnateDivider className="my-5 opacity-60" />
             <ProgressSteps active={1} steps={[t("steps.placed"), t("steps.confirmed"), t("steps.packed"), t("steps.transit"), t("steps.delivered")]} />
           </div>

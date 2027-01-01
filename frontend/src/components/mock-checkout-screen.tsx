@@ -10,6 +10,8 @@ import { getOrder, getPayment, sendMockWebhook, type Order, type Payment } from 
 import { formatPrice } from "@/lib/format";
 
 type MethodTab = "card" | "wallet" | "instapay" | "fawry";
+type OrderPaymentPair = { orderId: number; paymentId: number };
+type OrderPaymentState = { order: Order; payment: Payment };
 
 const tabIds: MethodTab[] = ["card", "wallet", "instapay", "fawry"];
 
@@ -26,12 +28,10 @@ function statusLabel(status: string) {
 }
 
 export function MockCheckoutScreen({
-  orderId,
-  paymentId,
+  pairs,
   listingId,
 }: {
-  orderId: number;
-  paymentId: number;
+  pairs: OrderPaymentPair[];
   listingId?: string;
 }) {
   const router = useRouter();
@@ -39,26 +39,35 @@ export function MockCheckoutScreen({
   const t = useTranslations("Ui.MockCheckout");
   const tt = useTranslations("Ui.MockCheckout.tabs");
   const { user, ready } = useAuth();
-  const [order, setOrder] = useState<Order | null>(null);
-  const [payment, setPayment] = useState<Payment | null>(null);
+  const [states, setStates] = useState<OrderPaymentState[]>([]);
   const [tab, setTab] = useState<MethodTab>("card");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState<"success" | "failure" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const primary = pairs[0];
+  const order = states[0]?.order ?? null;
+  const payment = states[0]?.payment ?? null;
+  const totalAmount = states.reduce((sum, state) => sum + Number(state.payment.price), 0);
+
   useEffect(() => {
     if (!ready) return;
     if (!user) {
-      router.replace(`/login?next=${encodeURIComponent(`/mock-checkout/${orderId}?payment=${paymentId}`)}`);
+      const next = `/mock-checkout/${primary.orderId}?payment=${primary.paymentId}&orders=${encodeURIComponent(JSON.stringify(pairs))}${listingId ? `&listing=${encodeURIComponent(listingId)}` : ""}`;
+      router.replace(`/login?next=${encodeURIComponent(next)}`);
       return;
     }
     let active = true;
-    Promise.all([getOrder(orderId), getPayment(paymentId)])
-      .then(([nextOrder, nextPayment]) => {
+    Promise.all(
+      pairs.map(async (pair) => ({
+        order: await getOrder(pair.orderId),
+        payment: await getPayment(pair.paymentId),
+      })),
+    )
+      .then((nextStates) => {
         if (!active) return;
-        setOrder(nextOrder);
-        setPayment(nextPayment);
-        setTab(methodToTab(nextPayment.method));
+        setStates(nextStates);
+        setTab(methodToTab(nextStates[0]?.payment.method));
       })
       .catch((err) => {
         if (!active) return;
@@ -70,27 +79,39 @@ export function MockCheckoutScreen({
     return () => {
       active = false;
     };
-  }, [orderId, paymentId, ready, router, user, t]);
+  }, [pairs, primary.orderId, primary.paymentId, listingId, ready, router, user, t]);
 
   const reference = useMemo(() => {
-    const base = `${orderId}${paymentId}`.padStart(10, "7").slice(-10);
+    const base = `${primary.orderId}${primary.paymentId}`.padStart(10, "7").slice(-10);
     return `${base.slice(0, 4)} ${base.slice(4, 7)} ${base.slice(7)}`;
-  }, [orderId, paymentId]);
+  }, [primary.orderId, primary.paymentId]);
 
   async function simulate(result: "success" | "failure") {
     setSubmitting(result);
     setError(null);
     try {
-      const response = await sendMockWebhook({
-        order_id: orderId,
-        payment_id: paymentId,
-        result,
-        provider_ref: result === "success" ? `mock-paid-${orderId}-${paymentId}` : `mock-failed-${orderId}-${paymentId}`,
-      });
-      setOrder(response.order);
-      setPayment(response.payment);
+      const responses = await Promise.all(
+        pairs.map((pair) =>
+          sendMockWebhook({
+            order_id: pair.orderId,
+            payment_id: pair.paymentId,
+            result,
+            provider_ref:
+              result === "success"
+                ? `mock-paid-${pair.orderId}-${pair.paymentId}`
+                : `mock-failed-${pair.orderId}-${pair.paymentId}`,
+          }),
+        ),
+      );
+      setStates(responses.map((response) => ({ order: response.order, payment: response.payment })));
       if (result === "success") {
-        router.push(`/checkout/confirmation?order=${orderId}&payment=${paymentId}${listingId ? `&listing=${listingId}` : ""}`);
+        const query = new URLSearchParams({
+          order: String(primary.orderId),
+          payment: String(primary.paymentId),
+          orders: JSON.stringify(pairs),
+        });
+        if (listingId) query.set("listing", listingId);
+        router.push(`/checkout/confirmation?${query.toString()}`);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("simulateError"));
@@ -103,7 +124,7 @@ export function MockCheckoutScreen({
     return <LoadingScreen compact message={t("opening")} />;
   }
 
-  if (error && !order) {
+  if (error && states.length === 0) {
     return <div className="rounded-2xl border border-ruby/30 bg-ruby/5 p-8 text-sm text-ruby">{error}</div>;
   }
 
@@ -180,8 +201,8 @@ export function MockCheckoutScreen({
                 </div>
                 <div className="space-y-2 text-sm text-ink-soft">
                   <p><span className="font-semibold text-ink">{t("payTo")}</span> Ittifaq Market</p>
-                  <p><span className="font-semibold text-ink">{t("reference")}</span> ITQ-{orderId}</p>
-                  <p><span className="font-semibold text-ink">{t("amount")}</span> {formatPrice(Number(order?.price ?? 0), locale)}</p>
+                  <p><span className="font-semibold text-ink">{t("reference")}</span> ITQ-{primary.orderId}</p>
+                  <p><span className="font-semibold text-ink">{t("amount")}</span> {formatPrice(totalAmount, locale)}</p>
                 </div>
               </div>
             </div>
@@ -225,12 +246,12 @@ export function MockCheckoutScreen({
         <div className="rounded-2xl border border-border bg-cream/85 p-6 shadow-soft">
           <h3 className="font-display text-2xl text-ink">{t("orderState")}</h3>
           <dl className="mt-4 space-y-3 text-sm">
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("order")}</dt><dd className="font-semibold text-ink">#{orderId}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("payment")}</dt><dd className="font-semibold text-ink">#{paymentId}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("order")}</dt><dd className="font-semibold text-ink">#{primary.orderId}{pairs.length > 1 ? ` +${pairs.length - 1}` : ""}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("payment")}</dt><dd className="font-semibold text-ink">#{primary.paymentId}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("orderStatus")}</dt><dd className="font-semibold capitalize text-ink">{statusLabel(order?.status ?? "unknown")}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("paymentStatus")}</dt><dd className="font-semibold capitalize text-ink">{statusLabel(payment?.status ?? "unknown")}</dd></div>
             <div className="flex justify-between gap-4"><dt className="text-ink-soft">{t("provider")}</dt><dd className="font-semibold text-ink">{payment?.provider ?? "mock"}</dd></div>
-            <div className="flex justify-between gap-4 border-t border-border pt-3"><dt className="text-ink-soft">{t("amountLabel")}</dt><dd className="font-display text-2xl text-brand">{formatPrice(Number(payment?.price ?? order?.price ?? 0), locale)}</dd></div>
+            <div className="flex justify-between gap-4 border-t border-border pt-3"><dt className="text-ink-soft">{t("amountLabel")}</dt><dd className="font-display text-2xl text-brand">{formatPrice(totalAmount, locale)}</dd></div>
           </dl>
         </div>
         <div className="rounded-2xl border border-gold/25 bg-gold/10 p-5 text-sm leading-6 text-ink-soft">

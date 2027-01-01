@@ -5,6 +5,7 @@ import type { MarketTone } from "./marketplace";
 export const CART_STORAGE_KEY = "ittifaq:cart";
 export const CART_EVENT = "ittifaq:cart-changed";
 export const MAX_CART_QUANTITY = 10;
+export const DELIVERY_FEE = 35;
 
 export type CartEntry = {
   id: string;
@@ -21,6 +22,10 @@ export type CartListing = {
   glyph: MarketGlyphName;
   tone: MarketTone;
   sellerId: string;
+};
+
+export type CheckoutListing = CartListing & {
+  listingId: number;
 };
 
 export type CartDetail = {

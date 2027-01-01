@@ -37,10 +37,12 @@ const paymentOptionIds: MockPaymentMethod[] = ["card", "instapay", "wallet", "fa
 
 export function CheckoutForm({
   total,
-  listingId,
+  items,
+  directListing,
 }: {
   total: number;
-  listingId: number;
+  items: number[];
+  directListing?: string;
 }) {
   const router = useRouter();
   const locale = useLocale();
@@ -81,29 +83,38 @@ export function CheckoutForm({
 
     if (!user) {
       if (!ready) return;
-      router.push(`/login?next=${encodeURIComponent(`/checkout?listing=${listingId}`)}`);
+      const next = directListing ? `/checkout?listing=${encodeURIComponent(directListing)}` : "/checkout";
+      router.push(`/login?next=${encodeURIComponent(next)}`);
       return;
     }
 
     const data = new FormData(form);
     setSubmitting(true);
     try {
-      const result = await createMockCheckout({
-        listing: listingId,
-        fulfillment_method: "delivery",
-        payment_method: payment,
-        name: String(data.get("name") ?? ""),
-        phone: String(data.get("phone") ?? ""),
-        address: String(data.get("address") ?? ""),
-        city: String(data.get("city") ?? ""),
-        note: String(data.get("note") ?? ""),
-        location: [data.get("address"), data.get("city")].filter(Boolean).join(", "),
+      const pairs: { orderId: number; paymentId: number }[] = [];
+      for (const listing of items) {
+        const result = await createMockCheckout({
+          listing,
+          fulfillment_method: "delivery",
+          payment_method: payment,
+          name: String(data.get("name") ?? ""),
+          phone: String(data.get("phone") ?? ""),
+          address: String(data.get("address") ?? ""),
+          city: String(data.get("city") ?? ""),
+          note: String(data.get("note") ?? ""),
+          location: [data.get("address"), data.get("city")].filter(Boolean).join(", "),
+        });
+        if (!activeRef.current) return;
+        pairs.push({ orderId: result.order.order_id, paymentId: result.payment.id });
+      }
+      const first = pairs[0];
+      const query = new URLSearchParams({
+        payment: String(first.paymentId),
+        orders: JSON.stringify(pairs),
       });
-      if (!activeRef.current) return;
+      if (directListing) query.set("listing", directListing);
       startTransition(() => {
-        router.push(
-          `/mock-checkout/${result.order.order_id}?payment=${result.payment.id}&listing=${listingId}`,
-        );
+        router.push(`/mock-checkout/${first.orderId}?${query.toString()}`);
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : t("startError"));
