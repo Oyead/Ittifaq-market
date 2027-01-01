@@ -438,31 +438,22 @@ async function fetchCategories(): Promise<ApiCategory[]> {
 export async function getCategories(locale = "en"): Promise<Category[]> {
   await connection();
 
-  const [records, listings, tNames, tBlurbs] = await Promise.all([
+  const [records, tNames, tBlurbs] = await Promise.all([
     fetchCategories(),
-    fetchAllListings(locale),
     getTranslations({ locale, namespace: "Ui.Header.categories" }),
     getTranslations({ locale, namespace: "Ui.CategoryBlurbs" }),
   ]);
   const bySlug = new Map(
     records.map((record) => [slugify(record.name), record]),
   );
-  const countsFromListings = new Map<string, number>();
-  for (const listing of listings) {
-    countsFromListings.set(
-      listing.categorySlug,
-      (countsFromListings.get(listing.categorySlug) ?? 0) + 1,
-    );
-  }
   return categoryDefinitions.map((category) => {
     const record = bySlug.get(category.slug);
-    const apiCount = record?.listing_count ?? 0;
     return {
       ...category,
       name: tNames(category.slug),
       blurb: tBlurbs(category.slug),
       id: record?.id,
-      count: apiCount > 0 ? apiCount : (countsFromListings.get(category.slug) ?? 0),
+      count: record?.listing_count ?? 0,
     };
   });
 }

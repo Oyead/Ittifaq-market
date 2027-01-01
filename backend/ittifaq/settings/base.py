@@ -2,6 +2,8 @@ import os
 from pathlib import Path
 from urllib.parse import parse_qsl, urlparse
 
+from django.contrib.auth.hashers import Argon2PasswordHasher
+
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 
@@ -108,11 +110,26 @@ else:
         }
     }
 
+DATABASES["default"].update(
+    {
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+        "DISABLE_SERVER_SIDE_CURSORS": True,
+    }
+)
+
 AUTH_USER_MODEL = "marketplace.User"
 AUTHENTICATION_BACKENDS = ["marketplace.auth.backends.EmailOrPhoneBackend"]
 
+
+class TunedArgon2PasswordHasher(Argon2PasswordHasher):
+    memory_cost = 19456
+    time_cost = 2
+    parallelism = 1
+
+
 PASSWORD_HASHERS = [
-    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "ittifaq.settings.base.TunedArgon2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
 ]

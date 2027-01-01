@@ -1,5 +1,6 @@
 from django.db import transaction
-from django.db.models import Avg, Count, F, OuterRef, Q, Subquery
+from django.db.models import Avg, Count, F, IntegerField, OuterRef, Q, Subquery, TextField
+from django.db.models.functions import Coalesce
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -81,6 +82,7 @@ from .serializers import (
     InquirySerializer,
     ListingContactSerializer,
     ListingDetailSerializer,
+    ListingListSerializer,
     ListingModerationSerializer,
     ListingSerializer,
     ListingWriteSerializer,
@@ -106,6 +108,17 @@ STAFF_ROLES = {Role.MODERATOR, Role.ADMIN, Role.SUPERADMIN, Role.SUPPORT, Role.F
 class ScopedThrottleMixin:
     read_scope = "public_read"
     write_scope = "listing_write"
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        if (
+            request.method in ("GET", "HEAD")
+            and response.status_code == 200
+            and not request.user.is_authenticated
+            and getattr(self, "action", None) in ("list", "retrieve", "view")
+        ):
+            response["Cache-Control"] = "public, s-maxage=60"
+        return response
 
     def get_throttles(self):
         is_read = self.request.method in ("GET", "HEAD", "OPTIONS")
@@ -140,13 +153,45 @@ class CategoryViewSet(ScopedThrottleMixin, ModelViewSet):
         return [CanManageCategories()]
 
 
+def _count_for(qs, fk):
+    sub = (
+        qs.filter(**{fk: OuterRef("pk")})
+        .order_by()
+        .values(fk)
+        .annotate(n=Count("pk"))
+        .values("n")
+    )
+    return Coalesce(Subquery(sub, output_field=IntegerField()), 0)
+
+
+def _first_active_listing_field(field):
+    sub = (
+        Listing.objects.filter(seller=OuterRef("pk"), status=Listing.Status.ACTIVE)
+        .order_by("listing_id")
+        .values(field)[:1]
+    )
+    return Subquery(sub, output_field=TextField())
+
+
 class SellerViewSet(ScopedThrottleMixin, ReadOnlyModelViewSet):
     serializer_class = SellerPublicSerializer
     http_method_names = ["get", "head", "options"]
 
     def get_queryset(self):
-        return User.objects.select_related("seller_profile").filter(
-            seller_profile__isnull=False
+        return (
+            User.objects.select_related("seller_profile")
+            .filter(seller_profile__isnull=False)
+            .annotate(
+                sales_count=_count_for(
+                    Order.objects.filter(status=Order.Status.COMPLETED), "seller"
+                ),
+                active_listings_count=_count_for(
+                    Listing.objects.filter(status=Listing.Status.ACTIVE), "seller"
+                ),
+                active_listing_glyph=_first_active_listing_field("glyph"),
+                active_listing_tone=_first_active_listing_field("tone"),
+            )
+            .order_by("user_id")
         )
 
     def get_object(self):
@@ -219,6 +264,26 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
                 .order_by("-favorited_at", "-listing_id")
             )
 
+        category = self.request.query_params.get("category")
+        if category:
+            if category.isdigit():
+                queryset = queryset.filter(category_id=int(category))
+            else:
+                matching_ids = [
+                    c.pk for c in Category.objects.all() if slugify(c.name) == category
+                ]
+                queryset = queryset.filter(category_id__in=matching_ids)
+
+        search = self.request.query_params.get("search") or self.request.query_params.get("q")
+        if search:
+            queryset = queryset.filter(
+                Q(title__icontains=search)
+                | Q(description__icontains=search)
+                | Q(note__icontains=search)
+                | Q(category__name__icontains=search)
+                | Q(seller__user_name__icontains=search)
+            )
+
         slug = self.request.query_params.get("slug")
         if slug:
             queryset = queryset.filter(slug=slug)
@@ -235,6 +300,8 @@ class ListingViewSet(ScopedThrottleMixin, ModelViewSet):
             return ListingDetailSerializer
         if self.action == "list" and self.request.query_params.get("slug"):
             return ListingDetailSerializer
+        if self.action == "list":
+            return ListingListSerializer
         return ListingSerializer
 
     def get_permissions(self):

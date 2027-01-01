@@ -157,10 +157,18 @@ class SellerPublicSerializer(serializers.ModelSerializer):
     def get_rating(self, obj):
         return f"{float(obj.rating_avg or 0):.1f}"
 
+    _MISSING = object()
+
     def get_sales(self, obj):
+        annotated = getattr(obj, "sales_count", self._MISSING)
+        if annotated is not self._MISSING:
+            return annotated
         return obj.sales.filter(status=Order.Status.COMPLETED).count()
 
     def get_active_listings(self, obj):
+        annotated = getattr(obj, "active_listings_count", self._MISSING)
+        if annotated is not self._MISSING:
+            return annotated
         return self._active_listings(obj).count()
 
     def get_bio(self, obj):
@@ -173,10 +181,16 @@ class SellerPublicSerializer(serializers.ModelSerializer):
         return f"Selling on Ittifaq since {obj.created_at:%B %Y}."
 
     def get_glyph(self, obj):
+        annotated = getattr(obj, "active_listing_glyph", self._MISSING)
+        if annotated is not self._MISSING:
+            return annotated or "home"
         listing = self._active_listings(obj).only("glyph").first()
         return listing.glyph if listing and listing.glyph else "home"
 
     def get_tone(self, obj):
+        annotated = getattr(obj, "active_listing_tone", self._MISSING)
+        if annotated is not self._MISSING:
+            return annotated or "clay"
         listing = self._active_listings(obj).only("tone").first()
         return listing.tone if listing and listing.tone else "clay"
 
@@ -266,6 +280,36 @@ class ListingSerializer(serializers.ModelSerializer):
         if annotated is not None:
             return annotated
         return obj.favorites.count()
+
+
+class ListingListSerializer(ListingSerializer):
+    class Meta(ListingSerializer.Meta):
+        fields = [
+            "listing_id",
+            "title",
+            "slug",
+            "price",
+            "category",
+            "category_name",
+            "category_slug",
+            "seller",
+            "description",
+            "note",
+            "picture_url",
+            "images",
+            "glyph",
+            "tone",
+            "badge",
+            "condition_label",
+            "views",
+            "saved",
+            "negotiable",
+            "delivery",
+            "specs",
+            "includes",
+            "location",
+            "created_at",
+        ]
 
 
 class ListingDetailSerializer(ListingSerializer):

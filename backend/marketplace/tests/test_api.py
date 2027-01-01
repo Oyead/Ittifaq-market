@@ -330,6 +330,36 @@ class SellerPublicProfileTests(APITestCase):
         response = self.client.get(reverse("seller-detail", args=["nobody"]))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_seller_list_avoids_n_plus_one_queries(self):
+        for index in range(5):
+            seller = make_user(f"+2010010000{40 + index}", f"Seller {index}")
+            SellerProfile.objects.get_or_create(user=seller)
+            listing = Listing.objects.create(
+                price="50.00",
+                category=self.category,
+                seller=seller,
+                title=f"Item {index}",
+                status=Listing.Status.ACTIVE,
+                glyph="fashion",
+                tone="gold",
+            )
+            Order.objects.create(
+                listing=listing,
+                price="50.00",
+                seller=seller,
+                buyer=self.buyer,
+                status=Order.Status.COMPLETED,
+            )
+
+        with self.assertNumQueries(2):
+            response = self.client.get(reverse("seller-list"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        by_name = {row["name"]: row for row in response.data["results"]}
+        self.assertEqual(by_name["Seller 0"]["sales"], 1)
+        self.assertEqual(by_name["Seller 0"]["active_listings"], 1)
+        self.assertEqual(by_name["Seller 0"]["glyph"], "fashion")
+        self.assertEqual(by_name["Seller 0"]["tone"], "gold")
+
 
 class OrderTests(APITestCase):
     def setUp(self):
