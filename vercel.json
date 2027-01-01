@@ -22,19 +22,19 @@
   },
   "rewrites": [
     {
-      "source": "/api/:path*",
+      "source": "/api(/.*)?",
       "destination": { "service": "backend" }
     },
     {
-      "source": "/health/:path*",
+      "source": "/health(/.*)?",
       "destination": { "service": "backend" }
     },
     {
-      "source": "/.well-known/:path*",
+      "source": "/.well-known(/.*)?",
       "destination": { "service": "backend" }
     },
     {
-      "source": "/ws/:path*",
+      "source": "/ws(/.*)?",
       "destination": { "service": "backend" }
     },
     {
